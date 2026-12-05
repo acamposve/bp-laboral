@@ -46,8 +46,9 @@ webServer command (useful when the app runs in a container).
 
 - Only Chromium and the default desktop viewport are configured.
 - The axe scan checks `wcag2a` + `wcag2aa`; it does not yet run best-practice rules or mobile.
-- A visual snapshot is environment-sensitive. It is generated on Linux/Chromium; if CI uses a
-  different font stack, inspect the diff rather than blindly updating.
+- A visual snapshot is environment-sensitive. It is generated on Linux/Chromium; if local
+  screenshots differ, inspect the diff rather than blindly updating. CI sets `ignoreSnapshots` because
+  the GitHub runner's font stack differs; axe, route, and overflow checks still run in CI.
 - The showcase table scrolls horizontally on mobile; the test asserts page-level overflow is absent,
   not that all four columns fit at 390 px.
 - No CI step installs Node/Playwright yet. B0-36 remains partial until the login/dashboard routes
