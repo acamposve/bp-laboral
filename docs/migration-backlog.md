@@ -241,7 +241,7 @@ For tasks that have meaningful uncertainty, record **Best / Expected / Worst** a
   - Depends: B0-31, B0-32, B0-33.
   - Run migrations, seeds, formatting, static analysis, and tests.
   - Acceptance: pull request and main branch checks block failures.
-  - Evidence: remote `acamposve/bp-laboral` is private; `main` tracks `origin/main`. GitHub Actions run `47515100618` is green: `Backend quality & tests` and `Frontend build & browser checks` both success. Local PG16 migration, Pint, PHPStan, Pest, and Playwright/axe also pass. `release-validation.yml` is manual and secret-free. Protection payload/script in `scripts/`.
+  - Evidence: remote `acamposve/bp-laboral` is private; `main` tracks `origin/main`. GitHub Actions run `47515193949` is green: `Backend quality & tests` and `Frontend build & browser checks` both success. Local PG16 migration, Pint, PHPStan, Pest, and Playwright/axe also pass. `release-validation.yml` is manual and secret-free. Protection payload/script in `scripts/`; local `scripts/hooks/pre-push` blocks accidental direct pushes to `main` and is installed only under the untracked `.git/hooks/`.
   - Blocked: branch protection and rulesets both return HTTP 403 on this **private** repository on the GitHub Free plan: “Upgrade to GitHub Pro or make this repository public to enable this feature.” No protection is live. B0-34 remains partial; either GitHub Pro or a public repository is required. Classic protection also has no user-level bypass list: `enforce_admins:false` is owner/admin bypass, and `acamposve` is the only collaborator/admin.
 - [x] **B0-35 · Configure Tailwind and Vite** — 3 h.
   - Depends: B0-30.
@@ -259,10 +259,11 @@ For tasks that have meaningful uncertainty, record **Best / Expected / Worst** a
   - Render representative buttons, fields, tables, states, dialogs, and alerts.
   - Acceptance: component showcase works at three breakpoints.
   - Evidence: `GET /showcase` + `resources/views/showcase.blade.php` render buttons, form fields/validation, responsive table, empty/loading states, dialogs, and alerts with Tailwind utilities. `tests/Feature/ShowcaseTest.php` covers the route; `tests/Browser/showcase.spec.js` covers axe WCAG 2 A/AA and desktop/tablet/mobile snapshots with no page-level horizontal overflow (4 browser tests). Static primitives only; B0-22 still owns the approved visual direction.
-- [ ] **B0-38 · Record UI baseline metrics** — 2 h.
+- [x] **B0-38 · Record UI baseline metrics** — 2 h.
   - Depends: B0-36.
   - Capture Lighthouse and accessibility baselines.
   - Acceptance: baseline report is committed and excluded from product secrets.
+  - Evidence: `docs/phase0/b0-38-ui-baseline.md` + `.json` — local Lighthouse 13.7.0, external fonts blocked, sample run for `/` and `/showcase`: `/` mobile 99/100/100/91 (LCP 1683 ms, CLS 0, TBT 22 ms); `/` desktop 100/100/100/91 (LCP 476 ms); `/showcase` mobile 99/100/100/91 (LCP 785 ms, TBT 126 ms); `/showcase` desktop 100/100/100/91 (LCP 237 ms). Raw reports live under git-ignored `artifacts/phase0/b0-38/`; only the small summary is committed. Reproduce with `node tools/phase0/lighthouse-baseline.mjs` or `npm --prefix platform run test:metrics`.
 - [x] **B0-39 · Write application architecture ADR** — 3 h.
   - Depends: B0-30.
   - Decide presentation, application, domain, and infrastructure boundaries; include dependency rules and the limited role of repositories.

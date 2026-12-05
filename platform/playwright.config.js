@@ -10,9 +10,10 @@ import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
     testDir: './tests/Browser',
     fullyParallel: true,
-    // Snapshot baselines are generated on Linux/Chromium locally. GitHub's
-    // runner has a different font stack, so CI ignores screenshot bytes while
-    // still running axe and responsive/overflow assertions.
+    // TEMPORARY: local snapshots are generated on Linux/Chromium, while the
+    // ubuntu-latest runner has a different font stack. CI ignores screenshot
+    // bytes until CI-generated PNG baselines are committed; axe and responsive/
+    // overflow assertions still run.
     ignoreSnapshots: Boolean(process.env.CI),
     forbidOnly: Boolean(process.env.CI),
     retries: process.env.CI ? 2 : 0,
