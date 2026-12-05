@@ -1,13 +1,13 @@
 # Phase 0 — execution report
 
 **Executed:** 2026-12-02 · **Backlog:** [`docs/migration-backlog.md`](../migration-backlog.md) (B0-01 … B0-46)
-**Scoreboard:** **13 done · 13 partial · 20 not started** (re-verified 2026-12-05)
+**Scoreboard:** **18 done · 15 partial · 13 not started** (re-verified 2026-12-05)
 
 > The plan used `M0-xx` ids; the backlog uses `B0-xx`. This report uses the backlog ids, which are authoritative.
 
 ## Current position — 2026-12-05
 
-**Verified this session:** the platform still boots (Laravel 12 on PG16, `migrate:status` shows all three migrations ran), `php artisan test` passes 12 tests (3 feature, 3 unit, 6 architecture), the public/showcase Playwright/axe baseline passes 7 tests, PHPStan level 8 and Pint are clean, and the docker stack restarts cleanly. No new dump, credentials or source artefacts have appeared since 2026-12-02; the current workspace changes are the B0-33/B0-36/B0-37/B0-45/B0-46 test scaffolding and documentation.
+**Verified this session:** the platform still boots (Laravel 12 on PG16, `migrate:status` shows all three migrations ran), `php artisan test` passes 12 tests (3 feature, 3 unit, 6 architecture), the public/showcase Playwright/axe baseline passes 7 tests, PHPStan level 8 and Pint are clean, `main` is protected on the public GitHub repository, and the docker stack restarts cleanly. No new dump, credentials or source artefacts have appeared since 2026-12-02; the current workspace changes are the B0-33/B0-36/B0-37/B0-45/B0-46 test scaffolding and documentation.
 
 **Where the migration stands:** Phase 0 is **31% complete by effort** (38 h of 122 h accepted), with another 28% (34 h) partially done; **Phase 1 has not started**, because the backlog gates it on B0-14 (table classification sign-off) and B0-10 (live table inventory) — both of which need production access.
 
@@ -84,7 +84,7 @@ These need no credentials and are backlog-compliant (dependencies already met):
 | B0-16 permission audit | full static behaviour map (12 rules to preserve) | live verification with 3 real profiles |
 | B0-18/19 captures | login, registration, root captured with HTML+PNG | authenticated sessions |
 | B0-28 fixture runner | `tools/phase0/golden-masters.mjs` record/verify | running it needs credentials |
-| B0-34 CI | private remote + green GitHub Actions `main` run; protection payload + local pre-push guard installed | GitHub Pro (or public repo) to enable server-side branch protection/rulesets |
+| B0-34 CI | public remote, green GitHub Actions, live `main` protection, and local pre-push guard | — |
 | B0-20/21 personas, workflows | drafted from flags and modules | product-owner validation (feeds B0-22) |
 | B0-23 components | inventory drafted with states and a11y | visual direction sign-off (B0-22) |
 
@@ -104,7 +104,7 @@ These need no credentials and are backlog-compliant (dependencies already met):
 | B0-33 Pest | Feature and unit tests stay **class-based PHPUnit style**, run by Pest; B0-46 architecture tests use Pest `arch()` | Pest dynamic macros (`TestCall::expect`, expectation `not`) are invisible to PHPStan level 8; two scoped `ignoreErrors` entries in `platform/phpstan.neon` cover only `tests/Architecture/BoundaryTest.php`. |
 | ADR 0001 layout | `app/Application` and `app/Infrastructure` do not exist yet; `App\Models\User` remains under `app/Models` | Phase 1 has not started. B0-46 enforces the Domain boundary now and registers forward-looking Application/Infrastructure assertions; outer-layer allowlists exclude `App\Models`, so the future move is enforced rather than silently permitted. |
 | B0-36 browser baseline | Playwright + axe-core covers `/` and the B0-37 `/showcase` page; no `/login` or `/dashboard` route exists yet | Phase 2 authentication has not started, so the login/dashboard acceptance and CI wiring remain open. B0-36 is partial, not complete. |
-| B0-34 CI | Workflows, private remote, and GitHub Actions are green; branch protection blocked | GitHub Free does not enable branch protection/rulesets on private repositories. Classic protection also lacks per-user bypass; owner/admin bypass is the closest option. |
+| B0-34 CI | Public repository + live classic `main` protection; no per-user bypass API in classic protection | Public visibility was required for GitHub Free. `enforce_admins:false` leaves owner/admin bypass; `acamposve` is the sole collaborator/admin. |
 | Docker config | Build needs `DOCKER_CONFIG=$PWD/.docker-cfg` | the sandbox cannot write `~/.docker`; documented in the compose README section below |
 | B0-35 assets | Vite build verified; no app UI yet | UI foundation lands in Phase 2 |
 
@@ -120,7 +120,6 @@ committed**. Visual regression must not be assumed active in CI today. See
 |---|---|
 | cPanel/SSH access + DB credentials | B0-01/03/04/06/07/08/09/10/11, then all of Phase 1 |
 | One read-only login per profile (admin, adm-only, taller-only) | B0-16/18/19, B0-24…29, and all golden masters |
-| GitHub Pro or public visibility | branch protection/rulesets for B0-34; CI and private push are already verified |
 | Owner answers to the 5 questions in `table-map.md` | B0-14 sign-off and the Phase 1 keep/drop list |
 
 ## How to resume
