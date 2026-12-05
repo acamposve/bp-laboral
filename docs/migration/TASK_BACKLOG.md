@@ -1,0 +1,1327 @@
+# BPlaboral — Vertical-Slice Task Backlog
+
+| Field | Value |
+|---|---|
+| Status | **Planning draft — not approved for implementation** |
+| Version | 0.8 |
+| Date | 2026-12-05 |
+| Companion plan | [`MIGRATION_PLAN.md`](./MIGRATION_PLAN.md) |
+| Governing document | [`constitution.md`](../../constitution.md) |
+| Total tasks | **84** (S0: 15, S1: 16, S2: 16, S3: 16, S4: 9, S5: 12) |
+| Changes made | Planning document only. No source, schema, fixture, or existing documentation modified. |
+
+> **No PII or secrets.** Tasks name sensitive tables/columns only to scope controls. No real users, workers, salaries, documents, passwords, keys, or connection strings are included.
+
+---
+
+## How to use this backlog
+
+- Each task is **independently executable** once its dependencies and gates are cleared. Do not start a task whose gate says **BLOCKED**.
+- If a task grows beyond roughly 2–3 execution days, split it before starting (e.g., by screen, command, or table) and keep the same evidence/gates. The ID stays the parent; child IDs use `T1-12a` style.
+- Every task names its **target layer/project**, **legacy evidence**, **required tests**, **gates**, and **acceptance criteria**.
+- A task is not complete because code compiles or a page renders (`constitution.md:137`). Record the exact commands run and their results.
+- Tasks are ordered for planning; the dependency graph and gates govern actual sequencing.
+- If evidence is missing, the task stops and records the gap. Do not infer a formula, disposition, or tenant rule.
+
+### Test legend
+
+| Code | Required test type |
+|---|---|
+| **D** | Domain unit (pure .NET; no HTTP/EF/Postgres/Aspire) |
+| **PG** | PostgreSQL integration (real migrations/constraints/queries) |
+| **W** | Web (auth, authz, antiforgery, validation, routes) |
+| **GM** | Golden-master (structured legacy input/intermediate/output comparison) |
+| **ETL** | ETL (deterministic rerun, counts/checksums, zero dates, encoding, orphans) |
+| **SEC** | Security/Tenancy (cross-tenant reads/writes/exports/uploads/background) |
+| **A11Y** | Accessibility (WCAG 2.2 AA, keyboard, axe, responsive) |
+| **n/a** | Not applicable; reason stated |
+
+### Gate legend
+
+`D-01`…`D-08` are Section 10 decisions (`constitution.md:181-190`). `G-NET` = .NET LTS pin; `G-EVID` = missing evidence pack; `G-FRESH` = fresh production dump. See plan §6.
+
+### Status legend
+
+- `Ready (pending prerequisites/owner input)` — the task's immediate next action is owner input or preparation; this is **not** implementation approval.
+- `Blocked (gate)` — at least one named decision gate must close before the task can start.
+- `In progress` · `Done` · `Deferred` — execution states; **T0-01 and T0-02 are Done**, no task is in progress or deferred.
+
+---
+
+## Summary and sequencing
+
+| Slice | Tasks | Can start when | Primary gates |
+|---|---:|---|---|
+| S0 Foundation/evidence | 15 | T0-01/T0-02 done; T0-03/T0-04 evidence work; other S0 tasks per prerequisites | D-01, G-EVID, D-08 (deploy only) |
+| S1 Company/auth/tenancy/catalogs | 16 | Core S0 tasks T0-05/06/07/10 done; T0-15 acceptance does not freeze S1 start | D-06, D-07, D-01 |
+| S2 Departments/scales/jobs/valuation | 16 | S1 tenancy + permissions done | D-02, D-03, D-01 |
+| S3 Payroll/bands/results/percentiles | 16 | S2 jobs + S1 tenancy/permissions | D-04, D-05, D-06, D-01 |
+| S4 Benefits | 9 | S1 levels/catalogs (calculation after D-04) | D-04, D-06, D-01 |
+| S5 Performance | 12 | S1 competencies + S3 payroll link | D-04, D-06, D-01 |
+
+### Dependency graph
+
+```text
+T0-01 → T0-02 → T0-05/T0-06 → T0-07 → T0-09/T0-10 → T0-15
+T0-03/T0-04 (evidence) ──────────────────────────────┘
+T0-12/T0-13/T0-14 can run in parallel after T0-02.
+
+T0-05/T0-06/T0-07/T0-10 → T1-01 → T1-02 → T1-03/T1-04/T1-09/T1-10/T1-11
+T1-07/T1-08 after T1-01; T1-12/T1-13 after T1-11; T1-14 after T1-03..T1-13
+T1-15 after T1-01..T1-13; T1-16 after T1-01..T1-15.
+T0-15 remains Slice 0 acceptance; it does not gate S1 start.
+
+T1-16 → T2-01 → T2-02/T2-03 → T2-04/T2-05 → T2-06/T2-07/T2-08
+T2-08 → T2-09/T2-10/T2-11/T2-12 → T2-13 → T2-14 → T2-16.
+
+T2-16 → T3-01 → T3-02/T3-03 → T3-04/T3-05 → T3-06
+T3-01/T3-07/T3-08/T3-09/T3-10/T3-11/T3-13 → T3-12 → T3-14/T3-15 → T3-16.
+
+T1-16 → T4-01 → T4-02/T4-03 → T4-04 → T4-05 → T4-06/T4-07/T4-08 → T4-09.
+T3-01 (payroll identity) informs T4-04 worker counts; S4 may overlap S3 after T1-16.
+
+T3-16 + T1-16 → T5-01/T5-02 → T5-03/T5-04 → T5-05/T5-06 → T5-07/T5-08 → T5-09 → T5-10/T5-11 → T5-12.
+```
+
+---
+
+# Slice 0 — Solution foundation and evidence gate
+
+## T0-01 — Pin the .NET LTS SDK and record the ADR
+
+- **Layer:** repository root, `BPlaboral.slnx`, CI
+- **Depends on:** none · **Parallel:** yes
+- **Status:** **Done (2026-12-05)** — ADR 0001 Accepted; `.NET 10 LTS` SDK `10.0.115`
+- **Evidence:** `constitution.md:6`, `:20`, `:25-39`; `docs/adr/0001-pin-dotnet-lts.md` (Accepted); `global.json` (SDK `10.0.115`, `latestPatch`, `allowPrerelease: false`); `dotnet --info` reports SDK `10.0.115` and runtime `10.0.15`.
+- **Gates:** **G-NET — resolved.**
+- **Tests:** D — n/a (no domain code); PG — n/a; W — n/a; GM — n/a; ETL — n/a; SEC — n/a; A11Y — n/a. CI — `dotnet --info`; local restore/build smoke (CI clean-clone check remains T0-09).
+- **Acceptance criteria:**
+  - ADR records exact LTS SDK/runtime, roll-forward policy, package-version policy, and upgrade rule requiring a new ADR.
+  - `global.json` pins the SDK; a clean restore/build works with that SDK locally (CI clean-clone check remains T0-09).
+  - No framework version is guessed from the constitution placeholder.
+  - Verified: ADR Accepted; `dotnet --version` returns `10.0.115`.
+
+## T0-02 — Create solution skeleton and build conventions
+
+- **Layer:** `src/Bplaboral.Domain`, `Application`, `Infrastructure`, `Web`; `tests/*`; repository root (AppHost/ServiceDefaults remain T0-05)
+- **Depends on:** T0-01 · **Parallel:** no
+- **Status:** **Done (2026-12-05)** — build, test, and format pass with zero warnings
+- **Evidence:** `constitution.md:25-44`; `BPlaboral.slnx`; `Directory.Build.props`; `Directory.Packages.props`; `packages.lock.json`; `dotnet restore --locked-mode` (pass); `dotnet build BPlaboral.slnx -warnaserror` (0 warnings/0 errors); `dotnet test` (16 passed); `dotnet format --verify-no-changes` (pass).
+- **Gates:** **G-NET — resolved.**
+- **Tests:** D — architecture/domain marker tests pass; PG — n/a; W — web assembly smoke (HomeController); GM — n/a; ETL — n/a; SEC — n/a; A11Y — n/a. Local build/format/analyzers pass (zero warnings).
+- **Acceptance criteria:**
+  - Solution builds with nullable enabled, warnings-as-errors, deterministic builds, central package management.
+  - Domain has no ASP.NET/EF Core/PostgreSQL/Aspire reference; an architecture test enforces inward dependencies.
+  - `dotnet format --verify-no-changes` and analyzers pass locally (CI pipeline remains T0-09).
+  - No generic `IRepository<T>` or per-table interface is introduced.
+  - Verified: solution/projects, CPM, lock files, Domain architecture test, build/test/format all pass.
+
+## T0-03 — Reconcile legacy evidence pack and table map (D-01)
+
+- **Layer:** documentation/evidence; `tests/Bplaboral.IntegrationTests` evidence checks (no production code)
+- **Depends on:** none · **Parallel:** yes
+- **Status:** Ready (owner input required)
+- **Evidence:** `constitution.md:88-98` (36 keep / 11 owner-confirmation / 27 dead-or-archive; table map); 74 `CREATE TABLE` statements in `Legacy/u790948797_sidecoms (2).sql`; working snapshot SHA-256 `aaf49d3610966f10fc2e65b3656331a4a021cdb8240352b0af00f9eaeaac301a`; Appendix A of the plan; ADR 0001 exists, but no table map/migration report. Helper: `scripts/reconcile_legacy_evidence.py`; generated `docs/migration/table_reconciliation.template.csv` and `.md` (74 tables, all `UNRESOLVED`).
+- **Gates:** **D-01**, **G-EVID**.
+- **Tests:** D — n/a; PG — n/a; W — n/a; GM — n/a; ETL — a written validation script compares table list/counts against the signed map; SEC — n/a; A11Y — n/a.
+- **Acceptance criteria:**
+  - Owner-supplied or owner-authorized recovery of the table map and migration reports is recorded with source and hash; ADR 0001 is already available.
+  - Every one of the 74 tables has a signed disposition (`keep`, `owner-confirmation`, `dead/archive`, `new-only`) **or** is explicitly `UNRESOLVED` and blocks D-01.
+  - The reconciliation template is regenerated deterministically (`python3 scripts/reconcile_legacy_evidence.py --check`) and contains 74 tables, all starting `UNRESOLVED`.
+  - The signed counts reconcile to the constitution’s 36/11/27 or the owner records a superseding decision.
+  - No table is dropped, merged, or omitted based only on Appendix A.
+  - Archive location, retention owner, and recoverability are documented for any dead/archive table.
+
+## T0-04 — Define fresh production dump intake and chain of custody (D-01)
+
+- **Layer:** Infrastructure/operations documentation; `tests/Bplaboral.IntegrationTests` ETL harness
+- **Depends on:** T0-03 · **Parallel:** yes
+- **Status:** Blocked (D-01 sign-off; production authorization) — working snapshot anchored, fresh production dump not supplied
+- **Evidence:** `constitution.md:88-100`; dump header confirms 2024-04-26; working snapshot SHA-256 `aaf49d3610966f10fc2e65b3656331a4a021cdb8240352b0af00f9eaeaac301a`; no fresh production dump.
+- **Gates:** **D-01**; **G-FRESH** anchored (working snapshot only).
+- **Tests:** D — n/a; PG — n/a; W — n/a; GM — n/a; ETL — dry-run intake checklist against a synthetic dump; SEC — secret handling/no PII in logs; A11Y — n/a.
+- **Acceptance criteria:**
+  - Written intake procedure: authorization, checksum, storage in approved secret/data location, access log, retention.
+  - Sanitization/irreversible-anonymization procedure approved before any fixture derivation.
+  - Fresh dump validates schema inventory against the legacy snapshot; every difference is logged.
+  - No credential, connection string, or production row is committed or pasted into a prompt/log.
+
+## T0-05 — Aspire AppHost, ServiceDefaults, and PostgreSQL resource
+
+- **Layer:** `Bplaboral.AppHost`, `Bplaboral.ServiceDefaults`, `Bplaboral.Web`, `Bplaboral.Infrastructure`
+- **Depends on:** T0-02 · **Parallel:** yes
+- **Status:** **Done (2026-12-05)** — AppHost/ServiceDefaults wiring; Web resource reached Running; optional PostgreSQL container path not exercised
+- **Evidence:** `constitution.md:22` (Aspire for local composition/health/telemetry), `:25-39`; `src/Bplaboral.AppHost`, `src/Bplaboral.ServiceDefaults`, `BPlaboral.slnx`; optional Postgres wiring defaults to disabled; `/alive` and `/health` tests in `tests/Bplaboral.WebTests/HealthEndpointTests.cs`.
+- **Gates:** G-NET resolved; D-08 for production topology only.
+- **Tests:** D — n/a; PG — resource starts and accepts a connection; W — `/health`/`/alive`; GM — n/a; ETL — n/a; SEC — no secrets in AppHost config; A11Y — n/a.
+- **Acceptance criteria:**
+  - `dotnet run --project src/Bplaboral.AppHost --launch-profile http` starts the dashboard and the Web resource with `Aspire:UsePostgres=false`. The optional `Aspire:UsePostgres=true` PostgreSQL container path remains to be exercised.
+  - Health/readiness endpoints distinguish database readiness.
+  - Local secrets come from user-secrets/environment, never `appsettings` committed values.
+  - Aspire is not used as a justification for microservices.
+
+## T0-06 — EF Core baseline, naming, and first migration
+
+- **Layer:** `Bplaboral.Infrastructure`, `Bplaboral.Application`, `Bplaboral.Domain`
+- **Depends on:** T0-05 · **Parallel:** yes
+- **Status:** Blocked (D-01 schema content)
+- **Evidence:** `constitution.md:24` (EF Core migrations are schema source of truth), `:94-98` (identity, precision, encoding), dump `empresas`/`permisos` DDL.
+- **Gates:** G-NET resolved; D-01 for business tables.
+- **Tests:** D — value-object persistence conventions; PG — migration up/down on empty PostgreSQL; W — n/a; GM — n/a; ETL — n/a; SEC — n/a; A11Y — n/a.
+- **Acceptance criteria:**
+  - `DbContext` with explicit configurations; no generic repository.
+  - Baseline migration applies cleanly to an empty PostgreSQL database and rolls back.
+  - Naming, `numeric` precision, `timestamptz`, collation, and identity strategy conventions are documented and tested.
+  - No legacy table is recreated before its signed disposition.
+
+## T0-07 — Test harness for all seven test types
+
+- **Layer:** `tests/Bplaboral.UnitTests`, `IntegrationTests`, `WebTests`; CI
+- **Depends on:** T0-06 · **Parallel:** no
+- **Status:** Blocked (prerequisite T0-06; D-01 schema content)
+- **Evidence:** `constitution.md:126-137` (test categories), `:131` (structured golden masters, not pixels).
+- **Gates:** G-NET resolved; prerequisite T0-06 (blocked by D-01).
+- **Tests:** D — sample test; PG — Testcontainers PostgreSQL; W — `WebApplicationFactory` smoke; GM — JSON comparator skeleton; ETL — rerun harness; SEC — cross-tenant matrix skeleton; A11Y — axe/Playwright skeleton.
+- **Acceptance criteria:**
+  - All seven test projects/harnesses exist and run in CI; no SQLite substitute for PostgreSQL.
+  - Golden-master comparator supports decimals, nulls, rounding metadata, and explicit exceptions.
+  - Accessibility harness runs at least one page scan and fails on serious violations.
+  - Test data is synthetic; a guard test fails if a real-looking PII fixture is committed.
+
+## T0-08 — Synthetic fixture generator and anonymization toolkit
+
+- **Layer:** `tests/*`, `Bplaboral.Infrastructure` (test-only fixture builder)
+- **Depends on:** T0-07 · **Parallel:** yes
+- **Status:** Blocked (prerequisite T0-07; synthetic-only; D-01 blocks only real-data derivation)
+- **Evidence:** `constitution.md:113`, `:135` (synthetic/irreversibly anonymized only); snapshot PII columns (`matriz_nomina.nombre/documento`, `usuarios.email/password`). Specification: `docs/migration/SYNTHETIC_FIXTURES_SPEC.md` (deterministic scenarios, `83`/`0`, `ca=1`/`ca=2`, edge cases, prohibitions).
+- **Gates:** G-NET resolved; D-01 only for any real-data derivation.
+- **Tests:** D — generator invariants; PG — load into test schema; W — n/a; GM — fixture determinism; ETL — repeatable output; SEC — PII scan; A11Y — n/a.
+- **Acceptance criteria:**
+  - Deterministic seed produces companies, users, departments, jobs, scales, payroll-like rows, benefits, and evaluations without real data.
+  - Generator covers exceptional tenants (`83`, `0`) and category split (`1`/`2`).
+  - No production row, name, document, salary, email, password, or key is present.
+  - Anonymization procedure, if used, is irreversible and owner-approved.
+  - The specification in `docs/migration/SYNTHETIC_FIXTURES_SPEC.md` is followed: synthetic markers, fixed seed/clock, all 30 permission columns represented without deciding the 22/8 mapping, and no real PII/secrets.
+
+## T0-09 — CI quality, security, and privacy gates
+
+- **Layer:** `Tests`, `AppHost` (CI job definitions), repository CI configuration
+- **Depends on:** T0-07 · **Parallel:** yes
+- **Status:** Blocked (prerequisite T0-07; G-NET resolved; CI pipeline not yet created)
+- **Evidence:** `constitution.md:137` (state checks/results), `:113` (no PII/secrets in artifacts).
+- **Gates:** G-NET resolved.
+- **Tests:** D — n/a; PG — integration job; W — web tests; GM — golden tests; ETL — ETL tests; SEC — secret scan, dependency audit, PII scan; A11Y — a11y job.
+- **Acceptance criteria:**
+  - Required checks: build, format, analyzers, unit, PostgreSQL integration, web, a11y, secret scan, PII scan, dependency audit, migration drift.
+  - Failing checks block merge; results are retained.
+  - No job prints environment secrets or production data.
+
+## T0-10 — Security baseline for the new application
+
+- **Layer:** `Bplaboral.Web`, `Bplaboral.Application`, `Bplaboral.Infrastructure`
+- **Depends on:** T0-05/T0-06 · **Parallel:** yes
+- **Status:** Blocked (D-07 permission policy)
+- **Evidence:** plan §2.10 SEC-01…SEC-12; `constitution.md:102-113`. Specification: `docs/migration/SECURITY_BASELINE_SPEC.md` (SEC-01…SEC-12 mapping, controls, open D-06/D-07 notes).
+- **Gates:** G-NET resolved; D-07 for policy names.
+- **Tests:** D — password policy/clock abstractions; PG — user/security stamp; W — login/logout/antiforgery/lockout; GM — n/a; ETL — n/a; SEC — cross-tenant, CSRF, session fixation, headers; A11Y — n/a.
+- **Acceptance criteria:**
+  - ASP.NET Core Identity with supported hashing; no reversible password storage.
+  - Cookies: `HttpOnly`, `Secure`, `SameSite`, session rotation on login, idle/absolute timeout.
+  - Antiforgery required for all state-changing browser requests; global validation filter.
+  - Rate limiting/lockout on login; inactive users rejected; generic error messages.
+  - Security headers (CSP, HSTS, frame-ancestors, nosniff, referrer policy) tested.
+  - The control mapping in `docs/migration/SECURITY_BASELINE_SPEC.md` is followed; D-06/D-07 policy gaps remain explicit.
+
+## T0-11 — Configuration, secret storage, and environment matrix
+
+- **Layer:** `Bplaboral.AppHost`, `Bplaboral.Web`, `Bplaboral.Infrastructure`; docs
+- **Depends on:** T0-05 · **Parallel:** yes
+- **Status:** Blocked (D-08 production targets)
+- **Evidence:** `constitution.md:90` (credentials only in approved secret storage), `:108-109` (bridge key/rotation). Matrix: `docs/migration/ENVIRONMENT_MATRIX.md` (environment boundaries, secret categories, fail-closed startup, rotation/sunset).
+- **Gates:** G-NET resolved; D-08 for production.
+- **Tests:** D — options validation; PG — connection from secret source; W — startup fails on missing secret; GM — n/a; ETL — n/a; SEC — secret scan; A11Y — n/a.
+- **Acceptance criteria:**
+  - Environment matrix (local/CI/staging/production) with required settings and owners.
+  - No connection string/key in repository, prompts, logs, or docs.
+  - Startup validates required configuration and fails closed with a non-sensitive message.
+  - Legacy bridge key rotation and sunset metrics are designed (implementation in T1-05).
+  - The environment/secret matrix in `docs/migration/ENVIRONMENT_MATRIX.md` is followed; no real values, keys, or connection strings are committed.
+
+## T0-12 — Legacy route inventory and redirect/compatibility contract
+
+- **Layer:** `Bplaboral.Web`; `tests/Bplaboral.WebTests`
+- **Depends on:** T0-02 · **Parallel:** yes
+- **Status:** Ready (inventory tests added; actual route/redirect implementation pending)
+- **Evidence:** `constitution.md:70` (explicit old→new map), `:141`; `layouts/menu.php`; plan §2.8/Appendix E; `docs/migration/ROUTE_INVENTORY.md` (100 entries: 92 route files, 3 static/upload paths, 5 stale menu variants; all target routes/redirect codes provisional); `tests/Bplaboral.WebTests/RouteInventoryTests.cs` validates 100 rows, unique IDs, provisional markers, disposition counts, redirect types, query/auth fields.
+- **Gates:** G-NET resolved.
+- **Tests:** D — route map value object; PG — n/a; W — every legacy route resolves/redirects; GM — n/a; ETL — n/a; SEC — redirects do not leak auth; A11Y — n/a.
+- **Acceptance criteria:**
+  - A checked-in route inventory lists every legacy URL and its new route/redirect/“not migrated” decision; `docs/migration/ROUTE_INVENTORY.md` is the T0-12 baseline and must be reconciled before implementation.
+  - A test fails when a legacy route is unmapped.
+  - 301/302 choices and query-string preservation are documented.
+  - No open redirect is introduced.
+
+## T0-13 — Observability and privacy-safe logging baseline
+
+- **Layer:** `Bplaboral.ServiceDefaults`, `Bplaboral.Web`, `Bplaboral.Infrastructure`
+- **Depends on:** T0-05 · **Parallel:** yes
+- **Status:** **Done (2026-12-05)** — PII-safe JSON logging, correlation IDs, health endpoints, and redaction tests
+- **Evidence:** `constitution.md:22` (telemetry defaults), `:110` (non-sensitive errors), `:113` (no PII in logs); `docs/migration/OBSERVABILITY_SPEC.md`; `src/Bplaboral.ServiceDefaults` (`PiiRedaction`, `CorrelationIdMiddleware`, `RedactingConsoleLoggerProvider`, `Extensions`); `/alive`/`/health` in `Bplaboral.Web`; `PiiRedactionTests` and `HealthEndpointTests`.
+- **Gates:** G-NET resolved.
+- **Tests:** D — PII redaction/control-character tests; PG — n/a (no DB health check in baseline); W — `/alive`, `/health`, correlation ID; GM — n/a; ETL — n/a; SEC — PII redaction/log safety; A11Y — n/a.
+- **Acceptance criteria:**
+  - Structured logs, traces, and metrics with correlation IDs.
+  - Redaction rules for names, documents, emails, salaries, tokens, connection strings.
+  - Health endpoints do not reveal schema/secrets.
+  - A test submits PII-like input and asserts it is absent from captured logs.
+  - The rules in `docs/migration/OBSERVABILITY_SPEC.md` are followed; D-08 telemetry/retention choices remain open.
+
+## T0-14 — Backup, restore, and rollback drill harness
+
+- **Layer:** `Bplaboral.Infrastructure`; operations docs; CI/local scripts
+- **Depends on:** T0-06 · **Parallel:** yes
+- **Status:** Blocked (D-08 production objectives)
+- **Evidence:** `constitution.md:97` (restoration drill), `:146` (rollback exercised; separate app/data plans). Specification: `docs/migration/BACKUP_ROLLBACK_SPEC.md` (separate app/data rollback, post-switch writes/files, no-dual-write, checksum/row-count verification, local/staging drills; D-01/D-08 open).
+- **Gates:** G-NET resolved; D-08 for production RPO/RTO.
+- **Tests:** D — n/a; PG — backup/restore into a fresh database; W — n/a; GM — n/a; ETL — restore verification counts/checksums; SEC — backup access restricted; A11Y — n/a.
+- **Acceptance criteria:**
+  - Local backup/restore procedure executed and timed.
+  - Application rollback and data rollback documented separately, including post-switch writes/files.
+  - Restore verification compares counts/checksums.
+  - No destructive production test; the rules in `docs/migration/BACKUP_ROLLBACK_SPEC.md` are followed and D-01/D-08 gaps remain explicit.
+
+## T0-15 — Slice 0 acceptance review
+
+- **Layer:** all
+- **Depends on:** T0-01…T0-14 · **Parallel:** no
+- **Status:** Blocked (D-01 evidence) — Slice 0 acceptance; does **not** freeze S1 start (see T1-01)
+- **Evidence:** plan §4.1 exit criteria; `constitution.md:137` (state checks/results).
+- **Gates:** G-NET resolved; D-01 for evidence closure.
+- **Tests:** D — full unit; PG — full integration; W — smoke/routes; GM — harness; ETL — harness; SEC — baseline matrix; A11Y — smoke.
+- **Acceptance criteria:**
+  - All Slice 0 exit criteria pass with recorded commands/results.
+  - Evidence register, gate status, and unresolved items are reviewed with the owner.
+  - No business module is declared complete.
+
+---
+
+# Slice 1 — Company setup, authentication/authorization bridge, tenancy, reference catalogs
+
+## T1-01 — Tenant domain model with explicit exceptional kinds
+
+- **Layer:** `Bplaboral.Domain`, `Bplaboral.Application`
+- **Depends on:** T0-05, T0-06, T0-07, T0-10 · **Parallel:** no
+- **Status:** Blocked (D-06; core S0 prerequisites T0-05/06/07/10)
+- **Evidence:** `constitution.md:64` (83 shared catalog, 0 unassigned); snapshot: 56 users/202 cargos/152 payroll/110 departments on `0`; 5 users/56 cargos/48 payroll/30 departments on `83`.
+- **Gates:** **D-06**.
+- **Tests:** D — invariants for `Customer`/`SharedCatalog`/`Unassigned`; PG — constraints; W — n/a; GM — n/a; ETL — classification rules; SEC — no cross-kind access; A11Y — n/a.
+- **Acceptance criteria:**
+  - `TenantKind` is explicit; `0` and `83` cannot be constructed as ordinary customers by accident.
+  - Operations that require a customer reject shared/unassigned kinds with a clear domain error.
+  - Tests cover every kind transition and forbid implicit conversion.
+  - No seed data is created until the owner signs the policy.
+
+## T1-02 — Tenant resolution, query filters, and cross-tenant test matrix
+
+- **Layer:** `Bplaboral.Web`, `Bplaboral.Application`, `Bplaboral.Infrastructure`
+- **Depends on:** T1-01 · **Parallel:** no
+- **Status:** Blocked (D-06)
+- **Evidence:** `constitution.md:104-105` (resolve from principal; filters are safety net; raw SQL explicit constraint); legacy session-only tenant (`layouts/session.php:9-18`; `login/class.crud.php:63-64`).
+- **Gates:** **D-06**; D-07 for role claims.
+- **Tests:** D — tenant context invariants; PG — filters and raw SQL; W — 403/404; GM — n/a; ETL — n/a; SEC — full cross-tenant matrix; A11Y — n/a.
+- **Acceptance criteria:**
+  - Tenant is resolved per request from the authenticated principal, not trusted from a form/query.
+  - Application queries/writes include explicit tenant scope; EF filters are defense-in-depth.
+  - Cross-tenant read/create/update/delete/export/upload/background tests fail closed.
+  - Raw SQL has an explicit tenant parameter and a test.
+  - Unauthenticated requests never fall back to a default tenant.
+
+## T1-03 — Transactional company onboarding
+
+- **Layer:** `Bplaboral.Application`, `Bplaboral.Domain`, `Bplaboral.Infrastructure`, `Bplaboral.Web`
+- **Depends on:** T1-02 · **Parallel:** yes
+- **Status:** Blocked (D-06, D-07)
+- **Evidence:** `insert-empresa/class.crud.php:178-330` (company insert, user link, `tipo_sector_empresa`/`productos_servicios` inserts, `matriz_resultados` row, default `matriz_jerarquizacion` row); no transaction; scales intentionally not set.
+- **Gates:** **D-06** (global catalog writes), **D-07** (trial), D-01 (import).
+- **Tests:** D — onboarding invariants; PG — atomic rollback; W — form validation; GM — n/a; ETL — n/a; SEC — tenant isolation; A11Y — form labels/errors.
+- **Acceptance criteria:**
+  - Company, admin link, and required defaults commit atomically or not at all.
+  - Onboarding does not write shared catalogs unless the D-06 policy allows it.
+  - Scale assignment is validated; the user is guided to scales before jobs (legacy behavior).
+  - Duplicate/blank/invalid inputs are rejected server-side with Spanish messages.
+  - No partial company/user row on failure.
+
+## T1-04 — Company profile and salary-scale assignment
+
+- **Layer:** `Bplaboral.Application`, `Bplaboral.Infrastructure`, `Bplaboral.Web`
+- **Depends on:** T1-03 · **Parallel:** yes
+- **Status:** Blocked (D-06)
+- **Evidence:** `empresa/class.crud.php:199-282` (tenant-scoped company update); `escalas/class.crud.php:206-256`; `empresas.id_escala_administrativo/planta` strings; 48/47 companies empty.
+- **Gates:** **D-06**.
+- **Tests:** D — scale-reference validation; PG — tenant-scoped update; W — profile form; GM — n/a; ETL — n/a; SEC — no cross-tenant ID; A11Y — labels/errors.
+- **Acceptance criteria:**
+  - Profile updates are scoped to the authenticated company.
+  - Scale references are validated against the company/category scale catalog; missing/invalid references block save.
+  - Changes are audited (actor/time/before-after without sensitive values).
+  - No open redirect or mass-assignment vulnerability.
+
+## T1-05 — Identity bridge: legacy verification, rehash, status, lockout
+
+- **Layer:** `Bplaboral.Infrastructure` (isolated compatibility component), `Bplaboral.Application`, `Bplaboral.Web`
+- **Depends on:** T1-02, T0-10 · **Parallel:** no
+- **Status:** Blocked (G-NET; D-07 for policy; T0-11 for key storage)
+- **Evidence:** `login/class.crud.php:4-6` (hardcoded reversible constants; values not reproduced), `:43-139` (login), `:52-58` (no status check); `registration/class.crud.php:25-41`; snapshot password lengths 32/60/62 (legacy format indicators).
+- **Gates:** **D-07** (policy); G-NET; T0-11 (key custody/rotation) prerequisite.
+- **Tests:** D — bridge decision logic with fake clock/hasher; PG — user migration state; W — login/rehash/lockout; GM — n/a; ETL — account measurement; SEC — no reversible storage, no secret leakage; A11Y — login form.
+- **Acceptance criteria:**
+  - New credentials use supported password hashing only.
+  - Legacy verification is isolated in one component; key comes only from secret storage; hash upgraded immediately after success.
+  - Inactive users are rejected; failed attempts are throttled/locked; messages are non-enumerating.
+  - Remaining legacy accounts and sunset date are measurable; bridge removal is planned.
+  - No legacy secret is printed, copied, or tested in documentation.
+
+## T1-06 — Registration and trial workflow (owner policy)
+
+- **Layer:** `Bplaboral.Application`, `Bplaboral.Web`, `Bplaboral.Domain`
+- **Depends on:** T1-05 · **Parallel:** yes
+- **Status:** **Blocked (D-07)** — do not implement default behavior
+- **Evidence:** `registration/index.php:29-55`; `registration/class.crud.php:44-120` (user insert without `id_empresa`; 30-day `prueba`; all 29 flags granted; no email verification enforcement); `login/index.php:37-43` (tenant `0`/empty redirects to onboarding).
+- **Gates:** **D-07**, D-06.
+- **Tests:** D — trial state machine; PG — user/permission creation; W — signup/verify/login; GM — n/a; ETL — n/a; SEC — abuse/rate limit/permission default; A11Y — form.
+- **Acceptance criteria:**
+  - Written owner policy for trial length, default permissions, verification, and conversion to `Customer`.
+  - New users receive least privilege, not all 29 flags, unless the owner explicitly approves otherwise.
+  - Trial expiry is enforced server-side, not only by the legacy client-side alert/date column.
+  - Duplicate email/weak password/abuse cases tested.
+
+## T1-07 — Permission catalog and policy provider
+
+- **Layer:** `Bplaboral.Domain`, `Bplaboral.Application`, `Bplaboral.Web`
+- **Depends on:** T1-01 · **Parallel:** yes
+- **Status:** Blocked (D-07)
+- **Evidence:** `permisos` DDL (30 `p_*` columns); `layouts/session.php:13-18`; `layouts/menu.php:130-300`; `usuarios/class.crud.php:408-445` (21 editable flags); plan Appendix B.
+- **Gates:** **D-07**.
+- **Tests:** D — policy/resolution logic; PG — grants persistence; W — allow/deny per policy; GM — n/a; ETL — legacy grant mapping; SEC — default deny/cross-tenant; A11Y — n/a.
+- **Acceptance criteria:**
+  - All 30 columns are represented as named policies/flags with descriptions and owners.
+  - Default deny; unknown/legacy flags do not grant access.
+  - Policies are enforced server-side on every route/action, not only menu visibility.
+  - Policy tests cover allow, deny, missing grant, inactive user, and cross-tenant.
+
+## T1-08 — Reconcile the 22+8 permission mapping
+
+- **Layer:** documentation + `Bplaboral.Domain` policy catalog; `tests/Bplaboral.WebTests`
+- **Depends on:** T1-07 · **Parallel:** no
+- **Status:** **Blocked (D-07)** — authoritative 22/8 list missing
+- **Evidence:** `constitution.md:65` (30 columns, 22 documented enforced); code use: **24** `$seccion` guards incl. generic save flags, 1 menu-only, 1 data scope, 4 never referenced; arithmetic candidate (24 − 2 generic save flags = 22; those 2 + 1 menu + 1 scope + 4 unreferenced = 8) is **unapproved** and must be confirmed or replaced; snapshot 100 permission rows/91 users; 38 non-empty `p_departamentos`.
+- **Gates:** **D-07**.
+- **Tests:** D — mapping integrity (all 30 accounted); PG — legacy values preserved; W — matrix of 30 flags × allow/deny; GM — n/a; ETL — mapping report; SEC — no privilege escalation; A11Y — n/a.
+- **Acceptance criteria:**
+  - Owner-signed table partitions all 30 columns into the **22 enforced** and **8 other/undocumented** (or a superseding partition).
+  - Every flag has: policy name, route/action scope, category applicability, default, and migration rule.
+  - No flag is dropped; undocumented flags are preserved with explicit behavior.
+  - A test enumerates all 30 columns and fails if one is unmapped.
+  - Legacy values are preserved until the mapping is approved.
+
+## T1-09 — Department-scope authorization as a relation
+
+- **Layer:** `Bplaboral.Domain`, `Bplaboral.Infrastructure`, `Bplaboral.Application`
+- **Depends on:** T1-07 · **Parallel:** yes
+- **Status:** Blocked (D-06, D-07)
+- **Evidence:** `permisos.p_departamentos varchar(1000)` comma lists; `departamentos/class.crud.php:178-208` (append on create); `cargos/class.crud.php:504-515` and `:1231-1268` (`IN (...)` concatenation); snapshot 38 non-empty lists.
+- **Gates:** **D-06**, **D-07**.
+- **Tests:** D — scope intersection/union; PG — relation constraints and migration; W — visibility/deny; GM — n/a; ETL — comma-list parsing/quarantine; SEC — cross-tenant and department-scope matrix; A11Y — n/a.
+- **Acceptance criteria:**
+  - `UserDepartmentAccess` relation with unique user/department and tenant-consistent department.
+  - Application queries use validated IDs/relations, never raw comma SQL.
+  - Department visibility is the intersection of tenant scope and department grants; empty means no access, not all access.
+  - Legacy comma lists are parsed, trimmed, deduplicated, and quarantined on invalid IDs.
+  - Removing access takes effect on the next request.
+
+## T1-10 — Tenant-scoped user administration
+
+- **Layer:** `Bplaboral.Application`, `Bplaboral.Infrastructure`, `Bplaboral.Web`
+- **Depends on:** T1-02, T1-07 · **Parallel:** yes
+- **Status:** Blocked (D-06, D-07)
+- **Evidence:** `usuarios/class.crud.php:121-184` (create with `id_parent=2`, empty permission row), `:186-248` (edit/delete by ID, no tenant predicate, password overwritten even when blank); snapshot 100 permission rows/91 users.
+- **Gates:** **D-06**, **D-07**.
+- **Tests:** D — user lifecycle invariants; PG — tenant-scoped CRUD; W — admin screens; GM — n/a; ETL — n/a; SEC — IDOR/cross-tenant/privilege escalation; A11Y — forms/tables.
+- **Acceptance criteria:**
+  - Create/edit/deactivate/delete are tenant-scoped and permission-checked.
+  - IDs from another tenant return 404/403 without leaking existence.
+  - Password reset is explicit; editing profile does not blank the password.
+  - Role/permission changes are audited and take effect on the next request.
+  - No user can grant permissions they do not hold (unless owner policy says otherwise).
+
+## T1-11 — Shared catalog read path for tenant `83`
+
+- **Layer:** `Bplaboral.Application`, `Bplaboral.Infrastructure`, `Bplaboral.Web`
+- **Depends on:** T1-02 · **Parallel:** yes
+- **Status:** **Blocked (D-06)**
+- **Evidence:** `cargos/class.crud.php:1284-1298` and `evaluacion_desempeno/class.crud.php:505-517` (`id_empresa = 83 OR ...`); `competencias` 70/72, `tipo_sector_empresa` 98/101, `productos_servicios` 14/20, `glosario` 55/57 on 83; `links_interes` 258 on 0.
+- **Gates:** **D-06**.
+- **Tests:** D — visibility predicate; PG — shared+customer query; W — catalog screens; GM — n/a; ETL — n/a; SEC — no shared-row mutation/cross-tenant leakage; A11Y — tables/selects.
+- **Acceptance criteria:**
+  - Shared rows are read-only for customers unless the owner approves mutation.
+  - A customer never sees another customer’s catalog rows.
+  - `83` is not treated as a login tenant/customer in authorization.
+  - Visibility behavior is configurable/policy-driven and tested for all catalog types.
+  - No copy-on-read duplication into the customer tenant.
+
+## T1-12 — Reference catalog administration
+
+- **Layer:** `Bplaboral.Application`, `Bplaboral.Infrastructure`, `Bplaboral.Web`
+- **Depends on:** T1-11 · **Parallel:** yes
+- **Status:** Blocked (D-06)
+- **Evidence:** `actividades/`, `sectores/`, `productos-servicios/`, `frecuencias/`, `nivel-empresarial/`, `relacion-externa/`; `tipo_escala_trabajadores` vs `_copy` contradictory ranges (plan §2.6); `paises` 244.
+- **Gates:** **D-06**.
+- **Tests:** D — catalog validation/uniqueness; PG — tenant/shared constraints; W — CRUD screens; GM — n/a; ETL — import/export; SEC — cross-tenant; A11Y — forms/tables.
+- **Acceptance criteria:**
+  - Catalogs are tenant-scoped or shared per signed policy; no `83`-or-tenant SQL concatenation.
+  - Duplicate/invalid names and inactive rows are handled server-side.
+  - Company-size bands use one authoritative source; the contradictory copy is not silently trusted.
+  - Spanish labels and accessible tables.
+
+## T1-13 — Glossary, links, documents, and upload hardening
+
+- **Layer:** `Bplaboral.Application`, `Bplaboral.Infrastructure`, `Bplaboral.Web`
+- **Depends on:** T1-11 · **Parallel:** yes
+- **Status:** Blocked (D-06; D-07 for document permission)
+- **Evidence:** `glosario/class.crud.php:28`; `links_interes`; `leyesdocumentos/class.crud.php:58-82` (client filename, public web root, no validation); `archivos_subidos` (6 rows).
+- **Gates:** **D-06**, **D-07**.
+- **Tests:** D — file-name/type/size policy; PG — metadata/tenant; W — upload/download/delete; GM — n/a; ETL — legacy file mapping; SEC — malware-ish name/path traversal/IDOR; A11Y — file input/list.
+- **Acceptance criteria:**
+  - Files stored outside the public web root with randomized names; original name kept only as metadata.
+  - Size/type/content validation; authorization on download/delete; tenant ownership checked.
+  - No path traversal or executable upload; safe logging.
+  - Existing `uploads/` files are mapped/quarantined, not bulk-copied.
+
+## T1-14 — Slice 1 web shell, screens, and accessibility
+
+- **Layer:** `Bplaboral.Web` (MVC/Razor), `Bplaboral.Application`
+- **Depends on:** T1-03…T1-13 · **Parallel:** no
+- **Status:** **Blocked (D-06, D-07, prerequisites)** — depends on T1-03…T1-13
+- **Evidence:** `constitution.md:116-122` (task workflows, Spanish, WCAG 2.2 AA); legacy `layouts/` presentation not to be copied.
+- **Gates:** **D-06, D-07**; prerequisites T1-03…T1-13.
+- **Tests:** D — n/a; PG — n/a; W — auth/company/user/catalog flows; GM — n/a; ETL — n/a; SEC — authz/antiforgery; A11Y — full scans.
+- **Acceptance criteria:**
+  - Spanish UI; responsive desktop/tablet/mobile; loading/empty/success/error states.
+  - Admin vs workshop context visible, not only in a query string.
+  - Keyboard-operable controls, visible focus, associated labels/errors, no color-only meaning.
+  - Automated axe scan and manual keyboard check pass for key flows.
+  - Legacy routes for Slice 1 redirect per T0-12.
+
+## T1-15 — Slice 1 legacy ETL and quarantine
+
+- **Layer:** `Bplaboral.Infrastructure` (import), `Bplaboral.Application`; `tests/Bplaboral.IntegrationTests`
+- **Depends on:** T1-01…T1-13 · **Parallel:** no
+- **Status:** **Blocked (D-01, D-06, D-07)**
+- **Evidence:** snapshot 91 companies/users, 100 permissions, 244 countries, 101 sectors, 314 links, 57 glossary; 56 users on 0; 38 comma lists; 100 perms/91 users.
+- **Gates:** **D-01**, **D-06**, **D-07**.
+- **Tests:** D — n/a; PG — staged import; W — n/a; GM — n/a; ETL — counts/checksums/idempotency/zero dates/encoding/orphans; SEC — PII-safe logs; A11Y — n/a.
+- **Acceptance criteria:**
+  - Staging → validation → merge with row counts and checksums per table.
+  - Deterministic rerun produces identical target state; restart is safe.
+  - Users/companies on `0` are quarantined per D-06; permission duplicates reconciled with a report.
+  - No password/name/email in logs or committed fixtures; secrets handled per T0-11.
+  - Quarantine report reviewed and signed.
+
+## T1-16 — Slice 1 acceptance review
+
+- **Layer:** all
+- **Depends on:** T1-01…T1-15 · **Parallel:** no
+- **Status:** **Blocked (D-01, D-06, D-07, prerequisites)** — depends on T1-01…T1-15
+- **Evidence:** plan §4.2 exit criteria; `constitution.md:137`, `:144`.
+- **Gates:** **D-01, D-06, D-07**; T1-15 prerequisite.
+- **Tests:** D — full unit suite; PG — full integration suite; W — full web suite; GM — n/a; ETL — import report; SEC — full tenancy/security suite; A11Y — full scans.
+- **Acceptance criteria:**
+  - All Slice 1 exit criteria pass with recorded evidence.
+  - Owner signs tenancy, permission, and catalog policies.
+  - No unresolved critical/high security finding in the slice.
+  - Legacy writer ownership documented; rollback possible.
+
+---
+
+# Slice 2 — Departments, salary scales, jobs, descriptions, valuation
+
+## T2-01 — Department aggregate and category policy
+
+- **Layer:** `Bplaboral.Domain`, `Bplaboral.Application`
+- **Depends on:** T1-16 · **Parallel:** no
+- **Status:** Blocked (D-02/D-03 only where grade consumed; D-06 for tenant 0)
+- **Evidence:** `departamentos` (8 columns; `categoria` 1/2; 110 on tenant 0); `tipo_categoria`; `cargos/class.crud.php:493-515`; `constitution.md:60`.
+- **Gates:** D-06 (tenant 0), D-01 (import).
+- **Tests:** D — category invariants/name uniqueness; PG — tenant/category constraints; W — n/a; GM — n/a; ETL — classification; SEC — cross-tenant; A11Y — n/a.
+- **Acceptance criteria:**
+  - Department category is explicit (`Administrative`/`Workshop`); no boolean `ca`.
+  - Uniqueness is tenant+category+normalized-name.
+  - Category cannot be silently changed when dependent jobs exist.
+  - Tenant `0` rows are quarantined per D-06, not assigned to a customer.
+
+## T2-02 — Department CRUD with tenant scope and delete policy
+
+- **Layer:** `Bplaboral.Application`, `Bplaboral.Infrastructure`, `Bplaboral.Web`
+- **Depends on:** T2-01 · **Parallel:** yes
+- **Status:** Blocked (D-06)
+- **Evidence:** `departamentos/class.crud.php:46-160` (create appends permission; update/delete by ID without tenant); `save.php`.
+- **Gates:** D-06, D-07.
+- **Tests:** D — delete rules; PG — tenant-scoped CRUD; W — screens; GM — n/a; ETL — n/a; SEC — IDOR/cross-category; A11Y — forms/tables.
+- **Acceptance criteria:**
+  - Create/update/delete are tenant- and category-authorized.
+  - Deleting a department with jobs/valuations/descriptions is blocked or requires an explicit reassignment workflow with owner approval.
+  - Creating a department no longer silently appends access to the actor’s permission list.
+  - Spanish validation and accessible tables.
+
+## T2-03 — Salary scale aggregate and validation
+
+- **Layer:** `Bplaboral.Domain`, `Bplaboral.Infrastructure`, `Bplaboral.Web`
+- **Depends on:** T1-16 · **Parallel:** yes
+- **Status:** Blocked (D-01/D-03 for behavior)
+- **Evidence:** `tipo_escala_empresarial` (9 columns; 148 rows; 15 scale IDs); `empresas.id_escala_administrativo/planta` strings; 3 missing admin/5 missing plant refs; 3 gaps/3 overlaps; `cargos/class.crud.php:517-549`.
+- **Gates:** D-01, D-03.
+- **Tests:** D — range validation (gap/overlap/duplicate grade); PG — constraints/import; W — scale screen; GM — n/a; ETL — reference reconciliation; SEC — tenant scope; A11Y — tables/forms.
+- **Acceptance criteria:**
+  - Scale identity is a typed value, not a collated string join.
+  - Validation reports gaps, overlaps, duplicate grades, and missing company references.
+  - No silent repair of legacy ranges; corrections are audited.
+  - Category is explicit in the scale model.
+
+## T2-04 — Scale-change and re-grade workflow
+
+- **Layer:** `Bplaboral.Application`, `Bplaboral.Domain`, `Bplaboral.Web`
+- **Depends on:** T2-03, T2-05 · **Parallel:** no
+- **Status:** **Blocked (D-03)**
+- **Evidence:** `escalas/class.crud.php:206-256` (UPDATE `cargos.grado` by score range for both categories; valuation copies untouched); snapshot 156/298 admin and 31/72 workshop grade disagreements.
+- **Gates:** **D-03**, D-02.
+- **Tests:** D — re-grade policy/preview; PG — transaction/audit; W — preview/apply; GM — before/after grade cases; ETL — n/a; SEC — tenant scope; A11Y — confirmation.
+- **Acceptance criteria:**
+  - Owner-approved policy: always re-derive, manual override, or hybrid.
+  - Preview lists affected jobs and old→new grades before apply.
+  - Apply is transactional and audited; valuation copies are either updated per policy or explicitly left with provenance.
+  - Stale/manual grades cannot be silently overwritten.
+  - Rollback path documented.
+
+## T2-05 — Job (`cargo`) aggregate and category/uniqueness rules
+
+- **Layer:** `Bplaboral.Domain`, `Bplaboral.Application`, `Bplaboral.Infrastructure`
+- **Depends on:** T2-02, T2-03 · **Parallel:** yes
+- **Status:** Blocked (D-02/D-03 for grade fields)
+- **Evidence:** `cargos` (12 columns; 409 rows; 326 admin/83 workshop; 62 zero score; 69 blank grade; 26 orphan department; 14 category mismatch); `cargos/class.crud.php:72-240`.
+- **Gates:** D-01, D-02, D-03.
+- **Tests:** D — category/dept consistency and uniqueness; PG — constraints; W — n/a; GM — n/a; ETL — orphans; SEC — tenant scope; A11Y — n/a.
+- **Acceptance criteria:**
+  - Job belongs to one tenant, one department, one category; department category must match.
+  - Uniqueness is tenant+department+category+normalized name.
+  - Score/grade are optional at creation but validated when present.
+  - Orphan/inconsistent legacy rows are quarantined, not auto-repaired.
+
+## T2-06 — Structured job-description model and legacy mapping
+
+- **Layer:** `Bplaboral.Domain`, `Bplaboral.Infrastructure`
+- **Depends on:** T2-05 · **Parallel:** yes
+- **Status:** Blocked (D-01)
+- **Evidence:** `descripcion_cargos_admin` (109 columns; 260 rows), `descripcion_cargos_taller` (111 columns; 77 rows); `descripcion_cargos_admin`/`_taller` current code (`cargos/class.crud.php:551-583`, `:684`, `:995`); old `descripcioncargos*` all rows on one `id_cargo`; 23/12 orphans.
+- **Gates:** D-01.
+- **Tests:** D — section/field rules; PG — persistence; W — n/a; GM — n/a; ETL — flat→structured mapping; SEC — tenant; A11Y — n/a.
+- **Acceptance criteria:**
+  - Description is modeled as sections (purpose, functions, activities, competencies, requirements, environment, risks, approvals) rather than 109 flat columns.
+  - Every legacy field is mapped or explicitly `not migrated` with owner approval; no data loss.
+  - Repeated fields (10 functions, 15 activities, etc.) become ordered collections, preserving order.
+  - Old description generation is quarantined, not merged.
+
+## T2-07 — Job-description UI and save
+
+- **Layer:** `Bplaboral.Web`, `Bplaboral.Application`
+- **Depends on:** T2-06 · **Parallel:** yes
+- **Status:** Blocked (D-01)
+- **Evidence:** `cargos/descripcion-cargo-administrativo.php` (3,709 lines), `descripcion-cargo-taller.php` (3,353 lines); `savedescripcion.php:4`, `savedescripciontaller.php:4` (generic `p_descripcion`).
+- **Gates:** D-01, D-07.
+- **Tests:** D — n/a; PG — save/load round-trip; W — form/validation/authz; GM — n/a; ETL — n/a; SEC — tenant/category permission; A11Y — labels/keyboard/errors.
+- **Acceptance criteria:**
+  - Admin/workshop forms render only relevant sections.
+  - Server-side validation; long text limits; no HTML injection.
+  - Save is tenant- and category-authorized, transactional, and audited.
+  - Draft/complete state is explicit; required fields per category are enforced.
+
+## T2-08 — Valuation factor catalog and server-authoritative score service
+
+- **Layer:** `Bplaboral.Domain`, `Bplaboral.Application`
+- **Depends on:** T2-05 · **Parallel:** yes
+- **Status:** Ready for arithmetic (owner must confirm 14/12 and null/zero policy)
+- **Evidence:** `constitution.md:61` (unweighted sum of 14/12); `valoracioncargosadmon` 14 factor columns; `valoracioncargostaller` 12 (no `supervision`/`financiera`); `cargos/assets/js/valoracion-adm.js:424`; `valoracion-taller.js:392`; snapshot sum mismatches.
+- **Gates:** D-02 for canonical persistence; D-04 if weights change.
+- **Tests:** D — 14/12 sum, zero/null, overflow; PG — persistence; W — n/a; GM — arithmetic cases; ETL — n/a; SEC — n/a; A11Y — n/a.
+- **Acceptance criteria:**
+  - Factor set is typed per category; admin has 14, workshop 12; no shared mutable list.
+  - Score is computed server-side from validated integer inputs; client totals are ignored.
+  - Null/zero/negative/max (1000) behavior is documented and tested.
+  - `acreditacion` is not an input to the sum.
+  - The service is pure Domain logic with no EF/HTTP dependency.
+
+## T2-09 — Detailed valuation save with provenance
+
+- **Layer:** `Bplaboral.Application`, `Bplaboral.Infrastructure`, `Bplaboral.Web`
+- **Depends on:** T2-08 · **Parallel:** no
+- **Status:** Blocked (D-02)
+- **Evidence:** `cargos/class.crud.php:253-347` (detail adm), `:376-463` (detail taller); `formatodetallado=1`; only 9/409 cargos detailed; 277/73 all-zero factor rows.
+- **Gates:** **D-02**.
+- **Tests:** D — provenance state; PG — atomic factor+score+grade save; W — form/authz; GM — detailed score/grade; ETL — n/a; SEC — tenant; A11Y — form.
+- **Acceptance criteria:**
+  - Factors, computed score, derived/entered grade, `formatodetallado`, actor, and timestamp persist atomically.
+  - Recomputing score from factors is possible and matches the approved rule.
+  - Score and grade copies in job/valuation tables are consistent or explicitly versioned with provenance.
+  - Direct-format rows are not mislabeled as detailed.
+
+## T2-10 — Direct-format valuation with explicit provenance
+
+- **Layer:** `Bplaboral.Application`, `Bplaboral.Infrastructure`, `Bplaboral.Web`
+- **Depends on:** T2-09 · **Parallel:** no
+- **Status:** **Blocked (D-02)**
+- **Evidence:** `cargos/class.crud.php:349-374` (direct adm; updates only `cargos.puntaje/grado`, does not set `formatodetallado`), `:465-491` (direct taller); JS `validargrado` clamps 1–1000 and blanks grade below 230/290 (`valoracion-adm.js:849-866`, `valoracion-taller.js:746-763`).
+- **Gates:** **D-02**.
+- **Tests:** D — direct-format invariants; PG — persistence/provenance; W — form/authz; GM — direct vs detailed cases; ETL — n/a; SEC — tenant; A11Y — form.
+- **Acceptance criteria:**
+  - Direct format stores score/grade with an explicit `Provenance = Direct` marker (or approved equivalent).
+  - Missing factor breakdown is not fabricated; detail remains “not captured”.
+  - Clamping/threshold behavior follows the owner-approved rule and is tested.
+  - Switching formats preserves prior provenance/history.
+
+## T2-11 — Grade derivation and stale-grade policy
+
+- **Layer:** `Bplaboral.Domain`, `Bplaboral.Application`
+- **Depends on:** T2-09/T2-10 · **Parallel:** no
+- **Status:** **Blocked (D-02, D-03)**
+- **Evidence:** `cargos/class.crud.php:1300-1336` (`minimo <= puntaje <= maximo`, category); `escalas/class.crud.php:206-256` (re-derive `cargos.grado` only); snapshot 156/298 + 31/72 grade disagreements.
+- **Gates:** **D-02**, **D-03**.
+- **Tests:** D — lookup boundaries/staleness; PG — persisted vs derived; W — grade display; GM — threshold cases; ETL — n/a; SEC — n/a; A11Y — n/a.
+- **Acceptance criteria:**
+  - Grade lookup uses the company+category scale and inclusive bounds; no match is explicit.
+  - Stored vs derived grade is distinguishable; UI warns when stale.
+  - Manual override (if approved) is audited and cannot masquerade as derived.
+  - Boundary scores (min, max, exact threshold, above max) are tested.
+
+## T2-12 — `acreditacion` handling
+
+- **Layer:** `Bplaboral.Domain`, `Bplaboral.Application`, `Bplaboral.Web`
+- **Depends on:** T2-08 · **Parallel:** yes
+- **Status:** Blocked (D-02 for canonical persistence)
+- **Evidence:** `acreditacion char(1)`; `cargos/class.crud.php:275-281` (`radio_Edu[0]=="999"` sets 1); 0/323 and 0/84 set in snapshot; excluded from score.
+- **Gates:** D-02.
+- **Tests:** D — boolean semantics independent of score; PG — persistence; W — form; GM — score unchanged; ETL — n/a; SEC — n/a; A11Y — control.
+- **Acceptance criteria:**
+  - `acreditacion` is a boolean with clear label/help text, independent of the factor sum.
+  - Changing it never changes the score or grade.
+  - Legacy `0`/`1` values are preserved; the odd radio-code mapping is not copied into the new UI.
+  - Tests prove score invariance.
+
+## T2-13 — Slice 2 legacy ETL and quarantine
+
+- **Layer:** `Bplaboral.Infrastructure`, `Bplaboral.Application`
+- **Depends on:** T2-01…T2-12 · **Parallel:** no
+- **Status:** **Blocked (D-01, D-02, D-03)**
+- **Evidence:** snapshot 242 departments, 409 cargos, 323/84 valuations, 260/77 descriptions; 25/12 valuation orphans, 26 cargo orphans, 1 duplicate admin valuation, 26 category mismatches.
+- **Gates:** **D-01**, **D-02**, **D-03**.
+- **Tests:** D — n/a; PG — staged import; W — n/a; GM — imported score/grade samples; ETL — counts/checksums/idempotency/encoding/orphans; SEC — PII-safe; A11Y — n/a.
+- **Acceptance criteria:**
+  - Departments, scales, jobs, descriptions, valuations import deterministically with staging and checksums.
+  - Orphans/duplicates/category mismatches are quarantined with reasons; no silent repair.
+  - Source score/grade copies are preserved in raw columns alongside canonical fields.
+  - Re-run produces identical state; partial failure restarts safely.
+
+## T2-14 — Score/grade golden-master campaign
+
+- **Layer:** `tests/Bplaboral.UnitTests`, `tests/Bplaboral.IntegrationTests`
+- **Depends on:** T2-08…T2-12 · **Parallel:** no
+- **Status:** Blocked (D-02, D-03)
+- **Evidence:** `constitution.md:68`, `:131`; observed thresholds 230/290 and max 1000.
+- **Gates:** **D-02**, **D-03**.
+- **Tests:** GM — 14/12 sums, boundaries, direct/missing detail, stale grade; D — same rules; PG — persisted values; W — n/a; ETL — capture reproducibility; SEC — n/a; A11Y — n/a.
+- **Acceptance criteria:**
+  - Owner-approved cases cover zero, null, min/max, threshold, above-max, direct, detailed, stale.
+  - Structured comparison of inputs/intermediates/outputs with rounding metadata.
+  - Every exception has owner + rationale.
+  - No pixel comparison is used as parity evidence.
+
+## T2-15 — Jobs/valuation/description UI and accessibility
+
+- **Layer:** `Bplaboral.Web`
+- **Depends on:** T2-07, T2-09, T2-10, T2-11 · **Parallel:** no
+- **Status:** Blocked by gates
+- **Evidence:** legacy screens (`cargos/index.php` 627 lines; valuation 2,582/1,974 lines); `constitution.md:116-122`.
+- **Gates:** D-02, D-03, D-07.
+- **Tests:** D — n/a; PG — n/a; W — flows; GM — n/a; ETL — n/a; SEC — authz; A11Y — scans/keyboard.
+- **Acceptance criteria:**
+  - Category context visible; admin/workshop factor sets rendered correctly.
+  - Score/grade explain their provenance; stale/direct states are clear.
+  - Keyboard-operable, labeled, error-associated, responsive; Spanish.
+  - Legacy routes redirect per T0-12.
+
+## T2-16 — Slice 2 acceptance review
+
+- **Layer:** all
+- **Depends on:** T2-01…T2-15 · **Parallel:** no
+- **Status:** Blocked by gates
+- **Evidence:** plan §4.3 exit criteria; `constitution.md:137`, `:144`.
+- **Gates:** D-01, D-02, D-03.
+- **Tests:** D — full unit suite; PG — full integration suite; W — full web suite; GM — all slice masters; ETL — import report; SEC — full tenancy/security suite; A11Y — full scans.
+- **Acceptance criteria:**
+  - All exit criteria pass with evidence.
+  - Owner signs canonical score/grade and re-grade policy.
+  - Golden masters and exceptions signed.
+  - No critical/high security finding; rollback documented.
+
+---
+
+# Slice 3 — Payroll, salary bands, results, indicators, percentiles
+
+## T3-01 — Payroll record model and PII classification
+
+- **Layer:** `Bplaboral.Domain`, `Bplaboral.Infrastructure`
+- **Depends on:** T2-16 · **Parallel:** no
+- **Status:** Blocked (D-01, D-05, D-06)
+- **Evidence:** `matriz_nomina` 23 columns; `nombre`, `documento`, `genero`, `fecha_ingreso`, `sueldo_base`, `sueldomensual`, `paqueteanual`, `factor`, `id_tipodivisa`, `montodivisa`, `periodo`; 315 rows; 152 on tenant 0; 155 orphan company refs.
+- **Gates:** **D-01**, **D-06**; D-05 for components.
+- **Tests:** D — PII classification/invariants; PG — constraints/encryption; W — n/a; GM — n/a; ETL — n/a; SEC — PII access/logging; A11Y — n/a.
+- **Acceptance criteria:**
+  - Sensitive fields are classified; access is permissioned and audited.
+  - No PII in logs, fixtures, or docs; test data synthetic.
+  - Worker record links to tenant, department, job, and period; orphan links rejected/quarantined.
+  - Retention/deletion policy recorded (D-08 for production).
+
+## T3-02 — Payroll period model distinct from benefit periods
+
+- **Layer:** `Bplaboral.Domain`, `Bplaboral.Infrastructure`
+- **Depends on:** T3-01 · **Parallel:** yes
+- **Status:** Blocked (D-04 for historical behavior)
+- **Evidence:** `periodo` lookup (`id_meses`, `meses`; 31 rows; `24248`=Ago 2020); `periodos` benefits table (10 rows; company/date ranges); `matriz_nomina.periodo` values 0/24248…/24279; no PHP reads payroll `periodo`.
+- **Gates:** **D-04** (historical periods), D-01.
+- **Tests:** D — period code/range invariants; PG — FK/lookup; W — period selector; GM — n/a; ETL — code mapping; SEC — n/a; A11Y — selector.
+- **Acceptance criteria:**
+  - Payroll period is a month code with a typed value object, separate from benefit periods.
+  - Unknown codes are quarantined, not mapped to a default month.
+  - Historical periods are queryable; current/default selection is explicit.
+  - Naming (`periodo` vs `periodos`) is unambiguous in code/DB.
+
+## T3-03 — Salary components, frequency, and currency semantics
+
+- **Layer:** `Bplaboral.Domain`, `Bplaboral.Application`
+- **Depends on:** T3-01 · **Parallel:** yes
+- **Status:** **Blocked (D-05)**
+- **Evidence:** `matriz-nomina/assets/js/nomina.js:1330-1355` (`factor = paqueteanual/sueldomensual`, 2 dp, comma); `:1547-1635` (client-only validation; zero bypass); `matriz-nomina/class.crud.php:243-302` (server strips `.` and stores float); `paises` EUR=68/USD=233; snapshot 90/315 factor mismatches.
+- **Gates:** **D-05**; D-04 for rounding.
+- **Tests:** D — monthly/annual/factor invariants; PG — decimal persistence; W — form; GM — conversion cases; ETL — n/a; SEC — n/a; A11Y — form.
+- **Acceptance criteria:**
+  - Monthly income, annual package, factor, currency, and amount semantics are owner-defined.
+  - Factor is computed server-side with approved precision; comma decimal input is parsed correctly.
+  - Base ≤ monthly ≤ annual is enforced (or the approved rule); no silent acceptance of invalid rows.
+  - Currency amounts and conversions are explicit; no hardcoded currency IDs in Domain.
+
+## T3-04 — Payroll validation rules
+
+- **Layer:** `Bplaboral.Application`, `Bplaboral.Domain`
+- **Depends on:** T3-03 · **Parallel:** no
+- **Status:** Blocked (D-05)
+- **Evidence:** snapshot 44/315 ordering violations; 90/315 factor mismatches; client-only validation; `matriz-nomina/class.crud.php:333-399`.
+- **Gates:** **D-05**.
+- **Tests:** D — rule matrix; PG — constraints; W — validation messages; GM — n/a; ETL — invalid-row quarantine; SEC — tampering; A11Y — errors.
+- **Acceptance criteria:**
+  - Server validates ordering, positivity, factor, dates, currency, and required links.
+  - Invalid imports are quarantined with row-level reasons, not silently corrected.
+  - Validation messages are Spanish, field-associated, and non-sensitive.
+  - Client validation is UX only; bypassing it cannot persist invalid data.
+
+## T3-05 — Payroll import with staging, idempotency, and checksums
+
+- **Layer:** `Bplaboral.Infrastructure`, `Bplaboral.Application`
+- **Depends on:** T3-04 · **Parallel:** yes
+- **Status:** Blocked (D-01, D-05)
+- **Evidence:** `matriz-nomina/importar.php:7-22` (client JSON, no transaction); `class.crud.php:1075-1330` (auto-creates departments/cargos; partial writes; factor comma string).
+- **Gates:** **D-01**, **D-05**.
+- **Tests:** D — n/a; PG — staged import; W — upload; GM — n/a; ETL — idempotency/counts/checksums/orphans; SEC — upload/PII; A11Y — upload form.
+- **Acceptance criteria:**
+  - Raw file/JSON lands immutably; validation and merge are separate.
+  - Per-row errors and quarantine; no partial company/department/job creation.
+  - Re-run is identical; checksums and counts are reported.
+  - Uploaded payroll files are stored securely and deleted per retention policy.
+
+## T3-06 — Payroll UI and accessibility
+
+- **Layer:** `Bplaboral.Web`
+- **Depends on:** T3-01, T3-02…T3-05 · **Parallel:** no
+- **Status:** **Blocked (D-01, D-04, D-05, D-06, prerequisites)**
+- **Evidence:** `matriz-nomina/index.php` 1,835 lines; `constitution.md:116-122`.
+- **Gates:** **D-01, D-04, D-05, D-06**.
+- **Tests:** D — n/a; PG — n/a; W — CRUD/import/filter; GM — n/a; ETL — n/a; SEC — PII access/export; A11Y — scans/keyboard.
+- **Acceptance criteria:**
+  - List/edit/import screens are tenant-scoped and permissioned.
+  - Sensitive values are masked where appropriate; no PII in URL/query logs.
+  - Empty/loading/error/success states; responsive; Spanish.
+  - WCAG 2.2 AA checks pass.
+
+## T3-07 — Salary-band model and default policy
+
+- **Layer:** `Bplaboral.Domain`, `Bplaboral.Infrastructure`
+- **Depends on:** T3-01 · **Parallel:** yes
+- **Status:** **Blocked (D-04)**
+- **Evidence:** `matriz_jerarquizacion` 20 columns/91 rows; `index.php:47-73` defaults (min salary −20%, 50% grade, 90% step); `get_sueldomin` (`MIN(salary) - 20%`); `insert-empresa/class.crud.php:297` default row.
+- **Gates:** **D-04**.
+- **Tests:** D — band state/invariants; PG — tenant/category uniqueness; W — n/a; GM — n/a; ETL — n/a; SEC — tenant; A11Y — n/a.
+- **Acceptance criteria:**
+  - Band inputs (minimum, grade %, step %, monthly/annual, assignment) are typed and tenant/category-scoped.
+  - Defaults are explicitly labelled as defaults; the −20/50/90 values are not presented as approved policy.
+  - One band per tenant/category/assignment; edits audited.
+  - No zero/negative band silently renders.
+
+## T3-08 — Salary-band calculation service
+
+- **Layer:** `Bplaboral.Domain`, `Bplaboral.Application`
+- **Depends on:** T3-07, T2-03 · **Parallel:** no
+- **Status:** **Blocked (D-04)**
+- **Evidence:** `matriz-jerarquizacion/index.php:691-745` (min/med/max formulas; round 2); `class.crud.php:24-136` (save; annual branch binds wrong parameter names); `constitution.md:68`.
+- **Gates:** **D-04**.
+- **Tests:** D — grade/step/rounding/zero/negative; PG — persistence; W — n/a; GM — band cases; ETL — n/a; SEC — n/a; A11Y — n/a.
+- **Acceptance criteria:**
+  - Approved formula produces grade min/med/max for monthly and annual assignments.
+  - Rounding is explicit (midpoint rule, decimal places) and matches golden masters.
+  - Zero/negative/max-grade boundaries behave per approved spec.
+  - The service is pure Domain logic; no DB/HTTP dependency.
+  - The legacy annual-parameter bug is not reproduced.
+
+## T3-09 — Results matrix queries and real-vs-band comparison
+
+- **Layer:** `Bplaboral.Application`, `Bplaboral.Infrastructure`
+- **Depends on:** T3-01, T3-08 · **Parallel:** yes
+- **Status:** Blocked (D-04)
+- **Evidence:** `matriz-resultados/class.crud.php` (2,936 lines; aggregates by grade/dept/category); `matriz_resultados` 91 rows; `matrizresultados` 144 orphan rows; `matriz_jerarquizacion`.
+- **Gates:** **D-04**.
+- **Tests:** D — aggregation rules; PG — query correctness/tenant scope/plan; W — n/a; GM — aggregate cases; ETL — n/a; SEC — tenant; A11Y — n/a.
+- **Acceptance criteria:**
+  - Aggregates are defined (headcount, sum, average, min/max, real vs band) and tenant-scoped.
+  - No full-table scan on large tenant data; query plan reviewed with representative synthetic volume.
+  - Orphan/duplicate rows are excluded with an explicit rule, not silently.
+  - Results are reproducible from payroll+bands.
+
+## T3-10 — Indicators
+
+- **Layer:** `Bplaboral.Application`, `Bplaboral.Domain`
+- **Depends on:** T3-09 · **Parallel:** yes
+- **Status:** **Blocked (D-04)**
+- **Evidence:** `matriz-resultados/class.crud.php:2728-2805` (`SUM`, `AVG`, headcount, `TIMESTAMPDIFF` tenure, currency sums 233/68, `FORMAT(...,'de_DE')`).
+- **Gates:** **D-04**.
+- **Tests:** D — indicator formulas/nulls; PG — queries; W — n/a; GM — indicator cases; ETL — n/a; SEC — tenant; A11Y — n/a.
+- **Acceptance criteria:**
+  - Each indicator has an approved definition, unit, null policy, and rounding rule.
+  - Currency totals do not mix currencies without conversion policy.
+  - Tenure uses a documented as-of date, not ambient server time.
+  - Locale formatting is explicit and does not corrupt stored values.
+
+## T3-11 — Percentile/quartile views and labeling
+
+- **Layer:** `Bplaboral.Application`, `Bplaboral.Web`
+- **Depends on:** T3-09 · **Parallel:** yes
+- **Status:** **Blocked (D-04)**
+- **Evidence:** `matriz-resultados/class.crud.php:2486-2575` (max `paqueteanual`, buckets 75/50/25%, `99` = all); `percentiles.php` 651 lines.
+- **Gates:** **D-04**.
+- **Tests:** D — bucket boundaries; PG — query correctness; W — labels/empty; GM — bucket cases; ETL — n/a; SEC — tenant/dept scope; A11Y — tables/charts.
+- **Acceptance criteria:**
+  - Owner decides whether to keep quartile buckets and what to call them; the UI does not say “percentile” if it is not one.
+  - Boundaries are exact and non-overlapping; empty buckets are explicit.
+  - Department-scope and tenant scope are applied; no max leaks across scope.
+  - Charts/tables are accessible and not color-only.
+
+## T3-12 — Golden-master capture harness and campaign
+
+- **Layer:** `tests/Bplaboral.UnitTests`, `tests/Bplaboral.IntegrationTests`; `Bplaboral.Infrastructure` capture tool
+- **Depends on:** T3-08…T3-11 · **Parallel:** no
+- **Status:** **Blocked (D-04, D-05)**
+- **Evidence:** `constitution.md:68` (capture inputs/intermediates/outputs/rounding/nulls), `:131`.
+- **Gates:** **D-04**, **D-05**.
+- **Tests:** GM — bands, indicators, percentiles, rounding, nulls; D — same; PG — persisted; W — n/a; ETL — capture rerun; SEC — no PII; A11Y — n/a.
+- **Acceptance criteria:**
+  - Capture template records inputs, intermediates, outputs, rounding, null behavior, currency, period, role.
+  - At least one case per branch/boundary; owner signs expected outputs.
+  - Stored fixtures are synthetic/anonymized; no names/salaries from production.
+  - Exceptions are explicit and time-bounded.
+
+## T3-13 — Historical periods and backfill
+
+- **Layer:** `Bplaboral.Application`, `Bplaboral.Infrastructure`
+- **Depends on:** T3-02, T3-09 · **Parallel:** yes
+- **Status:** **Blocked (D-04)**
+- **Evidence:** `matriz_nomina.periodo` month codes; no PHP reads; `matrizcalculo`/`matrizresultados` orphan snapshots; `periodos` benefits.
+- **Gates:** **D-04**.
+- **Tests:** D — period selection rules; PG — historical query; W — period filter; GM — historical cases; ETL — backfill; SEC — tenant; A11Y — filter.
+- **Acceptance criteria:**
+  - A payroll row belongs to exactly one period; period is required or explicitly `unassigned`.
+  - Historical views are reproducible; closing/opening periods is audited.
+  - No benefit period is reused as a payroll period.
+  - Backfill report lists counts and unresolved codes.
+
+## T3-14 — Payroll/bands/results legacy ETL
+
+- **Layer:** `Bplaboral.Infrastructure`
+- **Depends on:** T3-01…T3-13 · **Parallel:** no
+- **Status:** **Blocked (D-01, D-04, D-05, D-06)**
+- **Evidence:** 315 payroll rows (152 on 0), 44 ordering violations, 90 factor mismatches, 155 orphan company refs; 91 band rows; `matriz_resultados` 91; old snapshots 144/152/210.
+- **Gates:** **D-01**, **D-04**, **D-05**, **D-06**.
+- **Tests:** D — n/a; PG — staged import; W — n/a; GM — imported sample parity; ETL — idempotency/counts/checksums/zero dates/encoding/orphans; SEC — PII-safe; A11Y — n/a.
+- **Acceptance criteria:**
+  - Raw payroll/bands/results land in staging; validation/quarantine precedes merge.
+  - Tenant `0` rows are quarantined per D-06; orphan company/cargo/dept refs reported.
+  - Invalid salary ordering/factor rows are preserved in quarantine with reasons.
+  - No PII in logs/artifacts; rerun is deterministic.
+
+## T3-15 — Reports and exports with tenant and PII controls
+
+- **Layer:** `Bplaboral.Application`, `Bplaboral.Web`
+- **Depends on:** T3-09…T3-14 · **Parallel:** yes
+- **Status:** Blocked (D-04)
+- **Evidence:** legacy matrices/exports; `constitution.md:105` (exports tested for tenant), `:111` (uploads/downloads).
+- **Gates:** **D-04**; D-08 for retention.
+- **Tests:** D — export scope; PG — query; W — download; GM — n/a; ETL — n/a; SEC — cross-tenant export/PII; A11Y — export UI.
+- **Acceptance criteria:**
+  - Exports are tenant-scoped and permissioned; no cross-tenant rows.
+  - PII columns are minimized/masked per policy; export is audited.
+  - Large exports stream and do not time out; no secrets in file metadata.
+  - Download links are authorized and non-guessable.
+
+## T3-16 — Slice 3 acceptance review
+
+- **Layer:** all
+- **Depends on:** T3-01…T3-15 · **Parallel:** no
+- **Status:** Blocked by gates
+- **Evidence:** plan §4.4 exit criteria; `constitution.md:137`, `:144`.
+- **Gates:** D-01, D-04, D-05, D-06.
+- **Tests:** D — full unit suite; PG — full integration suite; W — full web suite; GM — all slice masters; ETL — import report; SEC — full tenancy/security suite; A11Y — full scans.
+- **Acceptance criteria:**
+  - All exit criteria pass; formulas/rounding owner-signed.
+  - Golden masters and exceptions approved.
+  - PII/tenant/security checks pass.
+  - Rollback and writer ownership documented.
+
+---
+
+# Slice 4 — Benefits by organizational level and period
+
+## T4-01 — Organizational-level model
+
+- **Layer:** `Bplaboral.Domain`, `Bplaboral.Infrastructure`
+- **Depends on:** T1-16 · **Parallel:** yes
+- **Status:** Blocked (D-06)
+- **Evidence:** `nivel_organizativo` (7 columns; 16 rows; 7 on 83); `matriz-beneficios/class.crud.php:197-225`; tenant-scoped.
+- **Gates:** **D-06**.
+- **Tests:** D — ordering/uniqueness; PG — tenant constraints; W — n/a; GM — n/a; ETL — n/a; SEC — tenant; A11Y — n/a.
+- **Acceptance criteria:**
+  - Levels are tenant-scoped, ordered, and unique by name/order.
+  - Shared/`83` levels are read-only unless approved.
+  - Inactive levels cannot receive new benefits.
+  - No cross-tenant level reference.
+
+## T4-02 — Benefit catalog model
+
+- **Layer:** `Bplaboral.Domain`, `Bplaboral.Infrastructure`
+- **Depends on:** T4-01 · **Parallel:** yes
+- **Status:** Blocked (D-06)
+- **Evidence:** `beneficios` (7 columns; 36 rows; 34 Fijo/2 Ocasional; 17 on 83); `matriz-beneficios/class.crud.php:182-195`.
+- **Gates:** **D-06**, D-04 (calculation).
+- **Tests:** D — type/status rules; PG — tenant uniqueness; W — n/a; GM — n/a; ETL — n/a; SEC — tenant; A11Y — n/a.
+- **Acceptance criteria:**
+  - Benefit has name, type (`Fijo`/`Ocasional`), active status; tenant-scoped.
+  - Duplicate active names per tenant are rejected.
+  - Inactive benefits are excluded from new calculations.
+  - Old benefit generations are not conflated.
+
+## T4-03 — Benefit period model and lifecycle
+
+- **Layer:** `Bplaboral.Domain`, `Bplaboral.Application`, `Bplaboral.Infrastructure`
+- **Depends on:** T4-01 · **Parallel:** yes
+- **Status:** Blocked (D-04, D-06)
+- **Evidence:** `periodos` (6 columns; 10 rows; 83 has 6); `matriz-beneficios/class.crud.php:45-72`, `:213-270` (max period logic); `periodo` is payroll, not this.
+- **Gates:** **D-04**, **D-06**.
+- **Tests:** D — period overlap/close rules; PG — constraints; W — period screen; GM — n/a; ETL — n/a; SEC — tenant; A11Y — forms.
+- **Acceptance criteria:**
+  - Period has name/start/end/tenant; overlaps rejected or explicitly allowed by policy.
+  - Closed periods reject edits or require audited reopen.
+  - “Current/latest period” is explicit, not `MAX(id)` magic.
+  - Payroll `periodo` is not reused.
+
+## T4-04 — Benefit-to-level assignment per period
+
+- **Layer:** `Bplaboral.Application`, `Bplaboral.Infrastructure`
+- **Depends on:** T4-02, T4-03 · **Parallel:** no
+- **Status:** Blocked (D-06)
+- **Evidence:** `beneficios_nivel_organizativo` (3 columns; 103 rows; period 6 has 47); `matriz-beneficios/class.crud.php:229-305`; 14 orphan level refs, 24 orphan benefit refs.
+- **Gates:** **D-06**.
+- **Tests:** D — assignment invariants; PG — unique/foreign keys; W — n/a; GM — n/a; ETL — orphan quarantine; SEC — tenant; A11Y — n/a.
+- **Acceptance criteria:**
+  - Unique (benefit, level, period); all three belong to the same tenant.
+  - Assignment changes are audited; removing a level removes only that assignment.
+  - Orphan legacy links are quarantined.
+  - No implicit “all levels” fallback.
+
+## T4-05 — Benefit calculation and budget difference
+
+- **Layer:** `Bplaboral.Domain`, `Bplaboral.Application`
+- **Depends on:** T4-04 · **Parallel:** no
+- **Status:** **Blocked (D-04)**
+- **Evidence:** `matriz-beneficios/index.php:545-580` (`total = monto * cantidad_trabajadores * frecuencia`, `diferencia = presupuesto - total`); `calculos_beneficios` `total`/`diferencia` all zero; `frecuencia` int.
+- **Gates:** **D-04**.
+- **Tests:** D — multiplication/rounding/zero; PG — persistence; W — n/a; GM — benefit cases; ETL — n/a; SEC — n/a; A11Y — n/a.
+- **Acceptance criteria:**
+  - Owner-approved formula, frequency unit, and rounding are implemented.
+  - `total` and `diferencia` are either persisted or explicitly derived at read time; no dead columns.
+  - Negative difference and zero/blank values are handled per spec.
+  - Calculation is pure Domain logic and testable without DB.
+
+## T4-06 — Benefit matrix UI and accessibility
+
+- **Layer:** `Bplaboral.Web`
+- **Depends on:** T4-01, T4-02, T4-03, T4-04, T4-05 · **Parallel:** no
+- **Status:** **Blocked (D-04, D-06, D-07, prerequisites)**
+- **Evidence:** `matriz-beneficios/index.php` 1,383 lines; `constitution.md:116-122`.
+- **Gates:** D-04, D-06, D-07.
+- **Tests:** D — n/a; PG — n/a; W — flows; GM — n/a; ETL — n/a; SEC — authz/tenant; A11Y — scans.
+- **Acceptance criteria:**
+  - Matrix shows level/period/type clearly; totals reconcile.
+  - Fixed vs occasional benefits are distinguishable without color alone.
+  - Responsive, keyboard-operable, Spanish; empty/error states.
+  - Legacy route redirects.
+
+## T4-07 — Legacy benefit ETL and old-model quarantine
+
+- **Layer:** `Bplaboral.Infrastructure`
+- **Depends on:** T4-01…T4-06 · **Parallel:** no
+- **Status:** **Blocked (D-01, D-06)**
+- **Evidence:** current 36/10/42 rows; old 52 matrices/10,185 detail/1,227 calculations keyed by 32-char `codempresa`; 10 orphan benefit/4 orphan period refs.
+- **Gates:** **D-01**, **D-06**.
+- **Tests:** D — n/a; PG — staged import; W — n/a; GM — sample parity; ETL — idempotency/counts/checksums/orphans/encoding; SEC — tenant; A11Y — n/a.
+- **Acceptance criteria:**
+  - Old hash-keyed model is quarantined unless an owner-approved mapping exists.
+  - Current model imports with counts/checksums; orphan links reported.
+  - No silent conversion of hash `codempresa` to numeric tenant.
+  - Rerun deterministic; no PII in logs.
+
+## T4-08 — Benefit golden masters
+
+- **Layer:** `tests/Bplaboral.UnitTests`, `tests/Bplaboral.IntegrationTests`
+- **Depends on:** T4-05 · **Parallel:** no
+- **Status:** **Blocked (D-04)**
+- **Evidence:** `constitution.md:68`, `:131`; observed total/difference formula only on screen.
+- **Gates:** **D-04**.
+- **Tests:** GM — fixed/occasional, zero, frequency, budget negative; D — same; PG — persistence; W — n/a; ETL — capture; SEC — n/a; A11Y — n/a.
+- **Acceptance criteria:**
+  - Owner-approved expected outputs for every branch/boundary.
+  - Rounding and null/zero behavior explicit.
+  - Exceptions signed.
+  - No real company/worker data in fixtures.
+
+## T4-09 — Slice 4 acceptance review
+
+- **Layer:** all
+- **Depends on:** T4-01…T4-08 · **Parallel:** no
+- **Status:** Blocked by gates
+- **Evidence:** plan §4.5 exit criteria.
+- **Gates:** D-01, D-04, D-06.
+- **Tests:** D — full unit suite; PG — full integration suite; W — full web suite; GM — all slice masters; ETL — import report; SEC — full tenancy/security suite; A11Y — full scans.
+- **Acceptance criteria:**
+  - Exit criteria pass; owner signs formula/period/level policy.
+  - Old/new benefit disposition recorded.
+  - No critical/high security finding.
+
+---
+
+# Slice 5 — Performance matrix and per-worker evaluations
+
+## T5-01 — Competency catalog with shared `83` policy
+
+- **Layer:** `Bplaboral.Domain`, `Bplaboral.Infrastructure`
+- **Depends on:** T1-16 · **Parallel:** yes
+- **Status:** Blocked (D-06)
+- **Evidence:** `competencias` (7 columns; 72 rows; 70 on 83); `evaluacion_desempeno/class.crud.php:505-517`; `cargos/class.crud.php:1284-1298`.
+- **Gates:** **D-06**.
+- **Tests:** D — visibility/uniqueness; PG — tenant/shared; W — n/a; GM — n/a; ETL — n/a; SEC — no cross-tenant; A11Y — n/a.
+- **Acceptance criteria:**
+  - Competencies are tenant-scoped; shared rows read-only per policy.
+  - Duplicate names per scope rejected.
+  - Inactive competencies excluded from new evaluations.
+  - No copy-on-read.
+
+## T5-02 — Evaluation aggregate linked to a payroll row
+
+- **Layer:** `Bplaboral.Domain`, `Bplaboral.Infrastructure`
+- **Depends on:** T3-01 · **Parallel:** no
+- **Status:** Blocked (D-01, D-06)
+- **Evidence:** `matriz_desempeno` 16 cols/43 rows; `evaluacion_desempeno` 4 cols/1 row; `id_matriz_nomina`; 35 links only in matrix; 1 orphan payroll link.
+- **Gates:** **D-01**, **D-06**.
+- **Tests:** D — lifecycle/invariants; PG — FK/tenant; W — n/a; GM — n/a; ETL — orphan quarantine; SEC — tenant; A11Y — n/a.
+- **Acceptance criteria:**
+  - Evaluation belongs to one worker payroll record and one tenant.
+  - One active evaluation per worker/period (or approved rule).
+  - Payroll record cannot be deleted while evaluations exist (or approved cascade).
+  - Legacy orphan links quarantined.
+
+## T5-03 — Objectives and 200-point weights
+
+- **Layer:** `Bplaboral.Domain`, `Bplaboral.Application`, `Bplaboral.Web`
+- **Depends on:** T5-02 · **Parallel:** yes
+- **Status:** Blocked (D-04)
+- **Evidence:** `objetivo` (6 cols; 45 rows); `evaluacion_desempeno/class.crud.php:274-296`; UI `evaluacion.php:147-233, 489-499` (weights must total 200); `matriz_desempeno` categories placeholder.
+- **Gates:** **D-04**.
+- **Tests:** D — weight sum/bounds; PG — constraints; W — form; GM — n/a; ETL — n/a; SEC — tenant; A11Y — form.
+- **Acceptance criteria:**
+  - Weights are integers/decimals per approved rule; total must equal 200 (or approved tolerance).
+  - Editing weights revalidates; evaluation cannot finalize with invalid total.
+  - Objective count limit (legacy UI says 10) is enforced or owner-overridden.
+  - Weights are audited.
+
+## T5-04 — Tasks, three revisions, and quality/logro capture
+
+- **Layer:** `Bplaboral.Domain`, `Bplaboral.Infrastructure`, `Bplaboral.Web`
+- **Depends on:** T5-03 · **Parallel:** yes
+- **Status:** Blocked (D-04 for scoring; D-01 for import)
+- **Evidence:** `tarea` (17 cols; 91 rows; 3 revision dates/comments; `logrado`, `calidad`); `revision` table 0 rows; `evaluacion_desempeno/class.crud.php:399-499`; `edit_revison` concatenates column name.
+- **Gates:** **D-04** (scoring), D-01.
+- **Tests:** D — revision state/quality bounds; PG — history; W — edit/revise; GM — n/a; ETL — n/a; SEC — tenant/no column injection; A11Y — forms.
+- **Acceptance criteria:**
+  - Tasks belong to objectives; revisions preserve history (no overwrite without audit).
+  - Quality/logro scales are validated; no arbitrary integers.
+  - Revision edits use a fixed column whitelist/typed commands, not string concatenation.
+  - Unused `revision` table is not recreated without a decision.
+
+## T5-05 — Objective score computation
+
+- **Layer:** `Bplaboral.Domain`, `Bplaboral.Application`
+- **Depends on:** T5-03, T5-04 · **Parallel:** no
+- **Status:** **Blocked (D-04)**
+- **Evidence:** `evaluacion_desempeno/class.crud.php:223-247` (`SUM((peso / tarea_count) * calidad)`); `:320-342` (finalize stores client `sumanPuntaje`); snapshot 33/43 null objective scores.
+- **Gates:** **D-04**.
+- **Tests:** D — formula/zero tasks/rounding; PG — persistence; W — finalize; GM — cases; ETL — n/a; SEC — tamper-resistance; A11Y — n/a.
+- **Acceptance criteria:**
+  - Score is computed server-side from approved inputs; client totals ignored.
+  - Zero tasks, zero weight, null quality, and rounding are defined and tested.
+  - Finalization is idempotent and audited.
+  - Observed formula is not treated as approved until D-04.
+
+## T5-06 — Competency scoring and weights
+
+- **Layer:** `Bplaboral.Domain`, `Bplaboral.Application`, `Bplaboral.Web`
+- **Depends on:** T5-01, T5-02 · **Parallel:** yes
+- **Status:** **Blocked (D-04)**
+- **Evidence:** `evaluacion_competencias` (6 cols; 4 rows; `rango`, `peso`); `competencias.php` 871 lines; 42/43 null competency scores; categories only placeholder.
+- **Gates:** **D-04**, **D-06**.
+- **Tests:** D — weight/score rules; PG — persistence; W — form; GM — cases; ETL — n/a; SEC — tenant; A11Y — form.
+- **Acceptance criteria:**
+  - Competency weights total 200 (or approved rule); scoring formula approved.
+  - Scores are server-computed; categories derived from approved bands.
+  - No placeholder category values copied.
+  - Competency sharing policy honored.
+
+## T5-07 — Score categories and bands
+
+- **Layer:** `Bplaboral.Domain`, `Bplaboral.Web`
+- **Depends on:** T5-05, T5-06 · **Parallel:** no
+- **Status:** **Blocked (D-04)** — no semantic basis in snapshot
+- **Evidence:** `matriz_desempeno.categoria_objetivo/categoria_competencias`; only literal `Categoria`/`Categoria2` values (1 row each); no category lookup table.
+- **Gates:** **D-04**.
+- **Tests:** D — band boundaries; PG — n/a; W — label/empty; GM — boundary cases; ETL — n/a; SEC — n/a; A11Y — labels/colors.
+- **Acceptance criteria:**
+  - Owner defines category labels, score ranges, and rounding.
+  - Unknown/unscored evaluations show “not evaluated”, not a default category.
+  - UI does not invent labels from placeholders.
+  - If not approved, the feature remains explicitly not migrated.
+
+## T5-08 — Salary-increase proposal/approval workflow
+
+- **Layer:** `Bplaboral.Application`, `Bplaboral.Infrastructure`, `Bplaboral.Web`
+- **Depends on:** T5-05, T5-07 · **Parallel:** no
+- **Status:** **Blocked (D-04)**
+- **Evidence:** `matriz_desempeno` (`aumento_propuesto`, `aumento_aprobado`, `nuevo_sueldo_base_*`, `efectivo_a_partir`, `bonos`, `moneda_bono`); `matriz-desempeno/class.crud.php:1446-1516` (raw SQL string echoed; wrong return); UI `index.php:435-466`.
+- **Gates:** **D-04**.
+- **Tests:** D — state machine/rounding; PG — audit/persistence; W — propose/approve; GM — cases; ETL — n/a; SEC — privilege/self-approval; A11Y — forms.
+- **Acceptance criteria:**
+  - Proposed → approved/rejected workflow with actor/time/effective date and audit.
+  - No raw SQL string construction/echo; parameterized updates.
+  - Self-approval is prevented or explicitly allowed by policy.
+  - Amounts are validated and never exposed in logs.
+  - Payroll update ownership is explicit; no silent dual write.
+
+## T5-09 — Evaluation UI and accessibility
+
+- **Layer:** `Bplaboral.Web`
+- **Depends on:** T5-03…T5-08 · **Parallel:** no
+- **Status:** Blocked by gates
+- **Evidence:** `evaluacion_desempeno/evaluacion.php` 995 lines; `competencias.php` 871; `tareas.php` 1,156; `constitution.md:116-122`.
+- **Gates:** D-04, D-06, D-07.
+- **Tests:** D — n/a; PG — n/a; W — flows; GM — n/a; ETL — n/a; SEC — authz/tenant; A11Y — scans.
+- **Acceptance criteria:**
+  - Worker/period/objective/task/competency flow is coherent and Spanish.
+  - Weight totals, errors, and finalization states are visible and accessible.
+  - Keyboard-operable dialogs/tables; no color-only category.
+  - Legacy routes redirect.
+
+## T5-10 — Legacy evaluation ETL and quarantine
+
+- **Layer:** `Bplaboral.Infrastructure`
+- **Depends on:** T5-01…T5-08 · **Parallel:** no
+- **Status:** **Blocked (D-01, D-04, D-06)**
+- **Evidence:** 43 matrix/1 evaluation/4 competency/45 objective/91 task/0 revision rows; 33 null objective, 42 null competency; 1 orphan payroll link; 35 links only in matrix.
+- **Gates:** **D-01**, **D-04**, **D-06**.
+- **Tests:** D — n/a; PG — staged import; W — n/a; GM — sample; ETL — idempotency/counts/checksums/orphans; SEC — PII-safe; A11Y — n/a.
+- **Acceptance criteria:**
+  - Thin data imports with a completeness report; missing scores stay null.
+  - Orphans/placeholder categories quarantined.
+  - No invented scores/categories for missing rows.
+  - Rerun deterministic.
+
+## T5-11 — Performance golden masters (limited)
+
+- **Layer:** `tests/Bplaboral.UnitTests`, `tests/Bplaboral.IntegrationTests`
+- **Depends on:** T5-05…T5-08 · **Parallel:** no
+- **Status:** **Blocked (D-04)**
+- **Evidence:** `constitution.md:68`, `:131` (golden-master and no-inferred-formula requirements) and snapshot data thinness (43 matrix rows / 1 evaluation; 42/43 competency scores null; categories are placeholders).
+- **Gates:** **D-04**.
+- **Tests:** GM — synthetic objective/competency cases, zero tasks, boundary weights; D — same; PG — persistence; W — n/a; ETL — capture; SEC — n/a; A11Y — n/a.
+- **Acceptance criteria:**
+  - Cases are explicitly synthetic where legacy data is insufficient; this is stated, not hidden.
+  - Owner signs expected outputs and any exception.
+  - No claim of production parity from a single legacy evaluation.
+
+## T5-12 — Slice 5 acceptance review
+
+- **Layer:** all
+- **Depends on:** T5-01…T5-11 · **Parallel:** no
+- **Status:** Blocked by gates
+- **Evidence:** plan §4.6 exit criteria.
+- **Gates:** D-01, D-04, D-06.
+- **Tests:** D — full unit suite; PG — full integration suite; W — full web suite; GM — all slice masters; ETL — import report; SEC — full tenancy/security suite; A11Y — full scans.
+- **Acceptance criteria:**
+  - Exit criteria pass or explicitly deferred with owner decision.
+  - Scoring/category/approval behavior signed.
+  - No critical/high security finding.
+  - Thin-data limitation documented.
+
+---
+
+## Traceability summary
+
+| Legacy area | Tables | Slice | Primary gates |
+|---|---|---|---|
+| Company/users/permissions/catalogs | `empresas`, `usuarios`, `permisos`, `paises`, `tipo_*`, `glosario`, `links_interes`, `documento` | S1 | D-06, D-07, D-01 |
+| Departments/scales/jobs/valuation | `departamentos`, `tipo_escala_empresarial`, `cargos`, `descripcion_cargos_*`, `valoracioncargos*` | S2 | D-02, D-03, D-01 |
+| Payroll/bands/results | `matriz_nomina`, `periodo`, `matriz_jerarquizacion`, `matriz_resultados` | S3 | D-04, D-05, D-06, D-01 |
+| Benefits | `beneficios`, `periodos`, `beneficios_nivel_organizativo`, `nivel_organizativo`, old `matriz_beneficios_*` | S4 | D-04, D-06, D-01 |
+| Performance | `competencias`, `objetivo`, `tarea`, `evaluacion_*`, `matriz_desempeno` | S5 | D-04, D-06, D-01 |
+
+## Summary backlog status board
+
+| Slice | Tasks | Ready (pending prerequisites/owner input) | Blocked (gate) | Done |
+|---|---:|---:|---:|---:|
+| S0 | 15 | 2 | 9 | 4 |
+| S1 | 16 | 0 | 16 | 0 |
+| S2 | 16 | 1 | 15 | 0 |
+| S3 | 16 | 0 | 16 | 0 |
+| S4 | 9 | 0 | 9 | 0 |
+| S5 | 12 | 0 | 12 | 0 |
+| **Total** | **84** | **3** | **77** | **4** |
+
+> Counts are derived from each task's `Status` field. **Done:** T0-01 (`.NET 10 LTS` pin/ADR), T0-02 (solution scaffold/build/test), T0-05 (AppHost/ServiceDefaults + Web startup), and T0-13 (observability/health baseline). **Ready:** T0-03, T0-12 (route tests added, redirect implementation pending), and T2-08 (14/12 arithmetic/owner confirmation). **Blocked:** tasks whose named gates/prerequisites remain open, including D-01/D-07/D-08 and all later-slice work. T0-15 (Slice 0 acceptance) remains blocked by D-01 evidence.
