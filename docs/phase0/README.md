@@ -84,7 +84,7 @@ These need no credentials and are backlog-compliant (dependencies already met):
 | B0-16 permission audit | full static behaviour map (12 rules to preserve) | live verification with 3 real profiles |
 | B0-18/19 captures | login, registration, root captured with HTML+PNG | authenticated sessions |
 | B0-28 fixture runner | `tools/phase0/golden-masters.mjs` record/verify | running it needs credentials |
-| B0-34 CI | workflow written (Pint + PHPStan + Pest + PG16 service) | a git remote to push to |
+| B0-34 CI | workflows + local `main` + protection payload ready | authenticated GitHub access to push and protect `main` |
 | B0-20/21 personas, workflows | drafted from flags and modules | product-owner validation (feeds B0-22) |
 | B0-23 components | inventory drafted with states and a11y | visual direction sign-off (B0-22) |
 
@@ -104,7 +104,7 @@ These need no credentials and are backlog-compliant (dependencies already met):
 | B0-33 Pest | Feature and unit tests stay **class-based PHPUnit style**, run by Pest; B0-46 architecture tests use Pest `arch()` | Pest dynamic macros (`TestCall::expect`, expectation `not`) are invisible to PHPStan level 8; two scoped `ignoreErrors` entries in `platform/phpstan.neon` cover only `tests/Architecture/BoundaryTest.php`. |
 | ADR 0001 layout | `app/Application` and `app/Infrastructure` do not exist yet; `App\Models\User` remains under `app/Models` | Phase 1 has not started. B0-46 enforces the Domain boundary now and registers forward-looking Application/Infrastructure assertions; outer-layer allowlists exclude `App\Models`, so the future move is enforced rather than silently permitted. |
 | B0-36 browser baseline | Playwright + axe-core covers `/` and the B0-37 `/showcase` page; no `/login` or `/dashboard` route exists yet | Phase 2 authentication has not started, so the login/dashboard acceptance and CI wiring remain open. B0-36 is partial, not complete. |
-| B0-34 CI | Written, never executed | no git remote here |
+| B0-34 CI | Workflows and branch-protection scaffold written; remote push/protection blocked | no `gh` CLI or GitHub token in this sandbox; remote repo is public/empty and unauthenticated push fails |
 | Docker config | Build needs `DOCKER_CONFIG=$PWD/.docker-cfg` | the sandbox cannot write `~/.docker`; documented in the compose README section below |
 | B0-35 assets | Vite build verified; no app UI yet | UI foundation lands in Phase 2 |
 
@@ -114,7 +114,7 @@ These need no credentials and are backlog-compliant (dependencies already met):
 |---|---|
 | cPanel/SSH access + DB credentials | B0-01/03/04/06/07/08/09/10/11, then all of Phase 1 |
 | One read-only login per profile (admin, adm-only, taller-only) | B0-16/18/19, B0-24…29, and all golden masters |
-| A git remote | B0-34 CI execution, and reviewable history for Phase 1 |
+| Authenticated GitHub access (`gh`/token) | B0-34 CI execution, branch protection, and reviewable history for Phase 1 |
 | Owner answers to the 5 questions in `table-map.md` | B0-14 sign-off and the Phase 1 keep/drop list |
 
 ## How to resume

@@ -241,7 +241,8 @@ For tasks that have meaningful uncertainty, record **Best / Expected / Worst** a
   - Depends: B0-31, B0-32, B0-33.
   - Run migrations, seeds, formatting, static analysis, and tests.
   - Acceptance: pull request and main branch checks block failures.
-  - Evidence: `.github/workflows/ci.yml` runs Pint, PHPStan, Pest against a PG16 service. Not executed — no git remote in this workspace.
+  - Evidence: local `main` initialized with `origin https://github.com/acamposve/bp-laboral.git` only; `.github/workflows/ci.yml` defines `Backend quality & tests` (PG16 migration, Pint, PHPStan, Pest) and `Frontend build & browser checks` (npm ci, Vite build, Playwright/axe). `release-validation.yml` is manual and secret-free. Protection payload/script in `scripts/`.
+  - Blocked: `gh` is not installed and no GitHub auth/token is available; the remote repository exists but is public/empty and the initial push failed (`could not read Username`). Branch protection has not been applied or verified. B0-34 remains partial.
 - [x] **B0-35 · Configure Tailwind and Vite** — 3 h.
   - Depends: B0-30.
   - Add design tokens, base typography, breakpoints, and asset compilation.
