@@ -84,7 +84,7 @@ These need no credentials and are backlog-compliant (dependencies already met):
 | B0-16 permission audit | full static behaviour map (12 rules to preserve) | live verification with 3 real profiles |
 | B0-18/19 captures | login, registration, root captured with HTML+PNG | authenticated sessions |
 | B0-28 fixture runner | `tools/phase0/golden-masters.mjs` record/verify | running it needs credentials |
-| B0-34 CI | private remote + green GitHub Actions `main` run; protection payload ready | GitHub Pro (or public repo) to enable branch protection/rulesets on private repos |
+| B0-34 CI | private remote + green GitHub Actions `main` run; protection payload + local pre-push guard installed | GitHub Pro (or public repo) to enable server-side branch protection/rulesets |
 | B0-20/21 personas, workflows | drafted from flags and modules | product-owner validation (feeds B0-22) |
 | B0-23 components | inventory drafted with states and a11y | visual direction sign-off (B0-22) |
 
@@ -107,6 +107,12 @@ These need no credentials and are backlog-compliant (dependencies already met):
 | B0-34 CI | Workflows, private remote, and GitHub Actions are green; branch protection blocked | GitHub Free does not enable branch protection/rulesets on private repositories. Classic protection also lacks per-user bypass; owner/admin bypass is the closest option. |
 | Docker config | Build needs `DOCKER_CONFIG=$PWD/.docker-cfg` | the sandbox cannot write `~/.docker`; documented in the compose README section below |
 | B0-35 assets | Vite build verified; no app UI yet | UI foundation lands in Phase 2 |
+
+**B0-36 visual snapshots — temporary CI behavior.** `platform/playwright.config.js` sets
+`ignoreSnapshots: Boolean(process.env.CI)`. This is temporary: CI currently runs axe, route, and
+responsive/overflow checks but ignores PNG bytes until **`ubuntu-latest`-generated baselines are
+committed**. Visual regression must not be assumed active in CI today. See
+[`platform/tests/Browser/README.md`](../../platform/tests/Browser/README.md).
 
 ## Blockers — what is needed to continue
 

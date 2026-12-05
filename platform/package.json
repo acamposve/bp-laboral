@@ -6,7 +6,8 @@
         "build": "vite build",
         "dev": "vite",
         "test:browser": "npm run build && playwright test",
-        "test:browser:update": "npm run build && playwright test --update-snapshots"
+        "test:browser:update": "npm run build && playwright test --update-snapshots",
+        "test:metrics": "node ../tools/phase0/lighthouse-baseline.mjs"
     },
     "devDependencies": {
         "@axe-core/playwright": "^4.14.1",
@@ -15,6 +16,7 @@
         "axios": "^1.11.0",
         "concurrently": "^9.0.1",
         "laravel-vite-plugin": "^2.0.0",
+        "lighthouse": "^13.7.0",
         "tailwindcss": "^4.0.0",
         "vite": "^7.0.7"
     }

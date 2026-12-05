@@ -42,14 +42,32 @@ webServer command (useful when the app runs in a container).
 - `tests/Browser/showcase.spec.js` — showcase axe and three-breakpoint visual tests.
 - `tests/Browser/*-snapshots/*.png` — committed visual baselines.
 
+## Temporary CI visual-snapshot behavior
+
+`platform/playwright.config.js` sets:
+
+```js
+ignoreSnapshots: Boolean(process.env.CI)
+```
+
+This is a **temporary** measure, not a claim that visual regression is active in CI. CI currently
+runs axe, route, and responsive/overflow checks but ignores screenshot bytes because the
+`ubuntu-latest` font stack differs from the local Linux/Chromium baseline. Visual regression is not
+silently assumed active in CI until `ubuntu-latest`-generated PNG baselines are committed.
+
+To activate it later:
+
+1. run `npm run test:browser:update` on an `ubuntu-latest`/matching container;
+2. commit the resulting `*-snapshots/*.png` files;
+3. remove `ignoreSnapshots` from `playwright.config.js` and re-run CI.
+
 ## Known limitations
 
 - Only Chromium and the default desktop viewport are configured.
 - The axe scan checks `wcag2a` + `wcag2aa`; it does not yet run best-practice rules or mobile.
 - A visual snapshot is environment-sensitive. It is generated on Linux/Chromium; if local
-  screenshots differ, inspect the diff rather than blindly updating. CI sets `ignoreSnapshots` because
-  the GitHub runner's font stack differs; axe, route, and overflow checks still run in CI.
+  screenshots differ, inspect the diff rather than blindly updating.
 - The showcase table scrolls horizontally on mobile; the test asserts page-level overflow is absent,
   not that all four columns fit at 390 px.
-- No CI step installs Node/Playwright yet. B0-36 remains partial until the login/dashboard routes
-  exist and the baseline is wired into CI.
+- CI installs Node/Playwright and runs axe/responsive checks in the `Frontend build & browser checks`
+  job. B0-36 remains partial because the login/dashboard routes do not exist yet.

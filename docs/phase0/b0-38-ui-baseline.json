@@ -1,0 +1,92 @@
+{
+  "generated_at": "2026-12-05T11:42:41.522Z",
+  "lighthouse_version": "13.7.0",
+  "chrome_path": "Playwright-managed Chromium",
+  "base_url": "http://127.0.0.1:8000",
+  "blocked_urls": [
+    "https://fonts.bunny.net/*"
+  ],
+  "runs": [
+    {
+      "route": "/",
+      "form_factor": "mobile",
+      "url": "http://127.0.0.1:8000/",
+      "categories": {
+        "performance": 99,
+        "accessibility": 100,
+        "best-practices": 100,
+        "seo": 91
+      },
+      "metrics": {
+        "first_contentful_paint_ms": 1682.55,
+        "largest_contentful_paint_ms": 1682.55,
+        "total_blocking_time_ms": 21.5,
+        "cumulative_layout_shift": 0,
+        "speed_index_ms": 1896.48,
+        "time_to_interactive_ms": 2120.61
+      },
+      "raw_report": "artifacts/phase0/b0-38/home-mobile.json"
+    },
+    {
+      "route": "/",
+      "form_factor": "desktop",
+      "url": "http://127.0.0.1:8000/",
+      "categories": {
+        "performance": 100,
+        "accessibility": 100,
+        "best-practices": 100,
+        "seo": 91
+      },
+      "metrics": {
+        "first_contentful_paint_ms": 476.11,
+        "largest_contentful_paint_ms": 476.11,
+        "total_blocking_time_ms": 0,
+        "cumulative_layout_shift": 0,
+        "speed_index_ms": 664.03,
+        "time_to_interactive_ms": 476.11
+      },
+      "raw_report": "artifacts/phase0/b0-38/home-desktop.json"
+    },
+    {
+      "route": "/showcase",
+      "form_factor": "mobile",
+      "url": "http://127.0.0.1:8000/showcase",
+      "categories": {
+        "performance": 99,
+        "accessibility": 100,
+        "best-practices": 100,
+        "seo": 91
+      },
+      "metrics": {
+        "first_contentful_paint_ms": 785.12,
+        "largest_contentful_paint_ms": 785.12,
+        "total_blocking_time_ms": 125.5,
+        "cumulative_layout_shift": 0,
+        "speed_index_ms": 785.12,
+        "time_to_interactive_ms": 1704.89
+      },
+      "raw_report": "artifacts/phase0/b0-38/showcase-mobile.json"
+    },
+    {
+      "route": "/showcase",
+      "form_factor": "desktop",
+      "url": "http://127.0.0.1:8000/showcase",
+      "categories": {
+        "performance": 100,
+        "accessibility": 100,
+        "best-practices": 100,
+        "seo": 91
+      },
+      "metrics": {
+        "first_contentful_paint_ms": 236.73,
+        "largest_contentful_paint_ms": 236.73,
+        "total_blocking_time_ms": 0,
+        "cumulative_layout_shift": 0,
+        "speed_index_ms": 298.61,
+        "time_to_interactive_ms": 236.73
+      },
+      "raw_report": "artifacts/phase0/b0-38/showcase-desktop.json"
+    }
+  ],
+  "note": "Local Lighthouse baseline; raw JSON is under artifacts/ and is git-ignored. Scores vary with host load."
+}
