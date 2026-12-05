@@ -311,22 +311,26 @@ For tasks that have meaningful uncertainty, record **Best / Expected / Worst** a
 
 ## Phase 1 — PostgreSQL schema and ETL
 
-- [ ] **B1-01 · Confirm PostgreSQL data types** — 3 h.
+- [~] **B1-01 · Confirm PostgreSQL data types** — 3 h.
   - Depends: B0-14.
   - Map MySQL integers, decimals, booleans, dates, enums, text, blobs, and timestamps.
   - Acceptance: conversion matrix is reviewed and committed.
-- [ ] **B1-02 · Audit mojibake risk** — 3 h.
+  - Evidence: `docs/phase1/B1-01-data-types.md` + ignored `artifacts/phase1/b1-01-type-matrix.json`; 74 tables/1,111 columns, 15 type families. **Provisional only**; waiver **W-B1-01** (B0-10/B0-11/B0-14 bypassed). No migrations generated; live type review pending.
+- [~] **B1-02 · Audit mojibake risk** — 3 h.
   - Depends: B0-10.
   - Scan candidate text tables and sample output for Latin1 and UTF-8 corruption.
   - Acceptance: clean report or exceptions are recorded per table.
-- [ ] **B1-03 · Map zero-date values** — 2 h.
+  - Evidence: `docs/phase1/B1-02-encoding.md` + ignored `artifacts/phase1/b1-02-encoding-audit.json`; 117,660 text cells scanned, only 8 cells containing `??` (10 occurrences) in `archivos_subidos.nombre_archivo` and `auditoria.usuario`. **Provisional only**; waiver **W-B1-02** (B0-10/B0-11 bypassed). Live encoding re-check pending.
+- [~] **B1-03 · Map zero-date values** — 2 h.
   - Depends: B0-10.
   - Find zero dates and decide NULL or legacy semantic date mapping.
   - Acceptance: field-level mapping and substitution log format exist.
-- [ ] **B1-04 · Map all kept tables to Laravel** — 4 h.
+  - Evidence: `docs/phase1/B1-03-zero-dates.md` + ignored `artifacts/phase1/b1-03-zero-dates.json`; 7 fields/544 cells, 3 `NOT NULL` fields need owner-approved nullability changes. **Provisional only**; waiver **W-B1-03** (B0-10/B0-11 bypassed). Live scan and owner decision pending.
+- [~] **B1-04 · Map all kept tables to Laravel** — 4 h.
   - Depends: B0-14, B1-01.
   - Create table, model, primary-key, tenant-key, timestamps, and soft-delete mapping.
   - Acceptance: 41-table or verified live-table map is complete.
+  - Evidence: `docs/phase1/B1-04-table-model-map.md` + ignored `artifacts/phase1/b1-04-table-model-map.json`; 36/36 keep tables mapped, 11 needs-owner unresolved, 27 dead excluded. **Provisional/partial**; waiver **W-B1-04** (B0-14 sign-off bypassed). The “41-table” target cannot be reconciled with the current 36 keep + 11 needs-owner map; no migrations generated.
 - [ ] **B1-05 · Generate migrations for reference tables** — 4 h.
   - Depends: B1-04.
   - Add paises, menus, categories, frequencies, sectors, and period reference migrations.
