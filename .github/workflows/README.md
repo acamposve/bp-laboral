@@ -17,3 +17,20 @@ Manual `workflow_dispatch` only. It runs the same quality gates plus the browser
 does **not** deploy and does **not** require production secrets. A future deploy workflow should be
 separate, use a protected `production` environment, and be explicitly gated so unconfigured secrets
 cannot fail PR checks.
+
+## Main branch protection
+
+Apply classic branch protection after the first push:
+
+```bash
+scripts/apply-main-protection.sh
+```
+
+The script uses `scripts/main-branch-protection.json` and requires an authenticated `gh` CLI.
+Required checks are exactly:
+
+- `Backend quality & tests`
+- `Frontend build & browser checks`
+
+The payload requires pull requests, blocks force pushes and deletions, and leaves
+`enforce_admins: false` so the repository owner (`acamposve`) is the only bypass actor.
