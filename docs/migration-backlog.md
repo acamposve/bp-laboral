@@ -241,7 +241,7 @@ For tasks that have meaningful uncertainty, record **Best / Expected / Worst** a
   - Depends: B0-31, B0-32, B0-33.
   - Run migrations, seeds, formatting, static analysis, and tests.
   - Acceptance: pull request and main branch checks block failures.
-  - Evidence: remote `acamposve/bp-laboral` is private; `main` tracks `origin/main`. GitHub Actions run `47515193949` is green: `Backend quality & tests` and `Frontend build & browser checks` both success. Local PG16 migration, Pint, PHPStan, Pest, and Playwright/axe also pass. `release-validation.yml` is manual and secret-free. Protection payload/script in `scripts/`; local `scripts/hooks/pre-push` blocks accidental direct pushes to `main` and is installed only under the untracked `.git/hooks/`.
+  - Evidence: remote `acamposve/bp-laboral` is private; `main` tracks `origin/main`. GitHub Actions run `47516176496` (post-merge `main`) is green: `Backend quality & tests` and `Frontend build & browser checks` both success. Local PG16 migration, Pint, PHPStan, Pest, and Playwright/axe also pass. `release-validation.yml` is manual and secret-free. Protection payload/script in `scripts/`; local `scripts/hooks/pre-push` blocks accidental direct pushes to `main` and is installed only under the untracked `.git/hooks/`.
   - Blocked: branch protection and rulesets both return HTTP 403 on this **private** repository on the GitHub Free plan: “Upgrade to GitHub Pro or make this repository public to enable this feature.” No protection is live. B0-34 remains partial; either GitHub Pro or a public repository is required. Classic protection also has no user-level bypass list: `enforce_admins:false` is owner/admin bypass, and `acamposve` is the only collaborator/admin.
 - [x] **B0-35 · Configure Tailwind and Vite** — 3 h.
   - Depends: B0-30.
@@ -298,7 +298,7 @@ For tasks that have meaningful uncertainty, record **Best / Expected / Worst** a
   - Depends: B0-44, B0-24, B0-26.
   - List approved invariants for valuation, salary bands, percentiles, benefits, performance, and historical matrices.
   - Acceptance: every invariant has a source, owner, and test or golden-master reference.
-  - Evidence: `docs/domain/invariants.md` — 10 valuation/calculation invariants with source, owner, and code/test/golden-master references; `V-01`–`V-09` are provisional pending B0-07/B0-11/B0-25/B0-27. Salary bands, percentiles, benefits, performance, and historical matrices are explicitly listed as not yet grounded.
+  - Evidence: `docs/domain/invariants.md` — 16 invariants (V-01–V-10, M-01–M-06) with source, owner, and code/test/golden-master references. V-01–V-09 and M-01–M-06 are provisional pending B0-07/B0-11/B0-25/B0-27; V-10 is the verified architecture rule. Matrix/data rules cover localized `matriz_resultados` strings, annual-package factor/rounding, base vs monthly pay, `periodo`, benefits totals, and zero dates. Salary bands, percentiles, benefits formula, performance, and historical matrices remain explicitly not grounded.
 - [x] **B0-46 · Add architectural boundary tests** — 4 h.
   - Depends: B0-39.
   - Add automated checks preventing Domain packages from depending on Laravel, HTTP, Eloquent, or infrastructure.
