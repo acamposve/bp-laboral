@@ -1,0 +1,60 @@
+name: release-validation
+
+# Manual, secret-free release gate.
+# It deliberately does not deploy and does not run on pull_request, so an
+# unconfigured production secret or environment cannot fail a normal PR.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: release-validation-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Release validation (manual)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: platform
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_pgsql, redis, bcmath
+          coverage: none
+          tools: composer:v2
+
+      - name: Composer install
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Prepare environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate --force
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: platform/package-lock.json
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Lint, analyse, test
+        run: |
+          ./vendor/bin/pint --test
+          ./vendor/bin/phpstan analyse --no-progress --error-format=github
+          php artisan test --compact
+
+      - name: Build frontend + browser baseline
+        run: npm run test:browser

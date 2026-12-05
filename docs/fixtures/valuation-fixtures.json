@@ -1,0 +1,1461 @@
+{
+  "catalogue": "valuation",
+  "version": "0.1.0-provisional",
+  "provisional": true,
+  "generated_at": "2026-12-05",
+  "provenance": {
+    "source_file": "Legacy/u790948797_sidecoms (2).sql",
+    "sha256": "aaf49d3610966f10fc2e65b3656331a4a021cdb8240352b0af00f9eaeaac301a",
+    "dump_generated_at": "2024-04-26T15:57:00 (phpMyAdmin 5.2.1, MariaDB 10.11.7-cll-lve)",
+    "parser": "tools/phase0/fixtures/dump_parser.py",
+    "row_counts": {
+      "valoracioncargosadmon": 323,
+      "valoracioncargostaller": 84,
+      "matriz_nomina": 315,
+      "matriz_jerarquizacion": 91,
+      "matriz_resultados": 91,
+      "matriz_desempeno": 43,
+      "beneficios": 36
+    }
+  },
+  "reverify_after": [
+    "B0-07",
+    "B0-11"
+  ],
+  "capture_contract": [
+    "capture_url (see fixture.capture)",
+    "rendered HTML of the valuation form with its persisted values",
+    "the posted form field values that produced the stored row",
+    "server-rendered puntaje and grado",
+    "the persisted valoracion row after save"
+  ],
+  "assumptions_to_reverify": [
+    "All fixture rows come from the 2024-04-26 dump, not from live production; row ids and values must be re-checked after B0-07/B0-11.",
+    "`grado` mixes numeric and Roman-numeral vocabularies (8/323 ADM and 3/84 TAL rows are Roman); the live schema may have normalised this.",
+    "`acreditacion` is '0' in 100% of rows, so special-code behaviour cannot be tested from this dataset.",
+    "There are no NULLs in the valuation factor columns or the payroll numeric inputs; NULL handling needs synthetic fixtures.",
+    "`periodo` in matriz_nomina is a serial-like integer (e.g. 24248) and does not exist in `periodos`; the mapping to periodos.id is unknown.",
+    "Tenant 0 is not a company in `empresas`; 152/315 payroll rows and 129/323 administrative valuations belong to it.",
+    "Tenant 83 is the shared catalog, not a customer (ADR 0002).",
+    "`puntaje` does not equal the sum of factor columns in 189/323 ADM and 39/84 TAL rows (detail not persisted); parity must use the stored puntaje.",
+    "`matriz_resultados` numeric columns are localized strings ('588.000,00'), not numbers.",
+    "`calculos_beneficios.total` and `.diferencia` are stored as 0; totals are computed in the page.",
+    "There are no negative amounts, no zero dates outside matriz_desempeno, and no foreign keys."
+  ],
+  "coverage": {
+    "by_tag": {
+      "boundary_max": [
+        "V-ADM-03",
+        "V-ADM-05",
+        "V-TAL-02"
+      ],
+      "boundary_threshold": [
+        "V-ADM-02"
+      ],
+      "detail_lost": [
+        "V-ADM-04",
+        "V-ADM-05",
+        "V-TAL-02"
+      ],
+      "duplicate_row": [
+        "V-ADM-10"
+      ],
+      "grade_mismatch": [
+        "V-ADM-03"
+      ],
+      "inactive": [
+        "V-ADM-09"
+      ],
+      "inconsistent": [
+        "V-ADM-06"
+      ],
+      "invalid_reference": [
+        "V-ADM-11",
+        "V-TAL-05"
+      ],
+      "mixed_grade_vocabulary": [
+        "V-ADM-01"
+      ],
+      "normal_range": [
+        "V-ADM-01",
+        "V-ADM-04"
+      ],
+      "recomputable": [
+        "V-ADM-01",
+        "V-ADM-02",
+        "V-ADM-03",
+        "V-ADM-13",
+        "V-TAL-01"
+      ],
+      "shared_tenant_83": [
+        "V-ADM-12",
+        "V-TAL-06"
+      ],
+      "tenant_zero": [
+        "V-ADM-02",
+        "V-ADM-06",
+        "V-ADM-07",
+        "V-ADM-13",
+        "V-TAL-03",
+        "V-TAL-07"
+      ],
+      "ungraded": [
+        "V-ADM-03",
+        "V-ADM-08",
+        "V-TAL-04"
+      ],
+      "workshop_factor_set": [
+        "V-TAL-01"
+      ],
+      "zero_score": [
+        "V-ADM-07",
+        "V-TAL-03"
+      ]
+    },
+    "by_dimension": {
+      "normal": [
+        "V-ADM-01",
+        "V-ADM-04"
+      ],
+      "boundary": [
+        "V-ADM-02",
+        "V-ADM-03",
+        "V-ADM-05",
+        "V-TAL-02"
+      ],
+      "invalid_reference": [
+        "V-ADM-11",
+        "V-TAL-05"
+      ],
+      "duplicate": [
+        "V-ADM-10"
+      ],
+      "inactive": [
+        "V-ADM-09"
+      ],
+      "zero_score": [
+        "V-ADM-07",
+        "V-TAL-03"
+      ],
+      "ungraded": [
+        "V-ADM-03",
+        "V-ADM-08",
+        "V-TAL-04"
+      ],
+      "missing_factor_detail": [
+        "V-ADM-04",
+        "V-ADM-05",
+        "V-TAL-02"
+      ],
+      "inconsistent_sum": [
+        "V-ADM-06"
+      ],
+      "shared_catalog_tenant": [
+        "V-ADM-12",
+        "V-TAL-06"
+      ],
+      "unassigned_tenant": [
+        "V-ADM-02",
+        "V-ADM-06",
+        "V-ADM-07",
+        "V-ADM-13",
+        "V-TAL-03",
+        "V-TAL-07"
+      ],
+      "grade_vocabulary": [
+        "V-ADM-01"
+      ],
+      "grade_mismatch": [
+        "V-ADM-03"
+      ],
+      "workshop_factor_set": [
+        "V-TAL-01"
+      ]
+    }
+  },
+  "fixtures": [
+    {
+      "fixture_id": "V-ADM-01",
+      "kind": "valuation",
+      "provisional": true,
+      "reverify_after": [
+        "B0-07",
+        "B0-11"
+      ],
+      "source_rows": [
+        {
+          "table": "valoracioncargosadmon",
+          "pk": 304
+        }
+      ],
+      "tenant_id": 83,
+      "category": 1,
+      "selection_reason": "Fully recomputable mid-range valuation. Data-quality note: only tenants 0 and 83 have recomputable mid-range rows; no regular customer does. This row also uses a Roman-numeral grade (VI) while 315/323 administrative rows use numeric grades.",
+      "coverage_tags": [
+        "recomputable",
+        "normal_range",
+        "mixed_grade_vocabulary"
+      ],
+      "expected_edge_cases": [
+        "Baseline parity: recompute puntaje from the 14 factors.",
+        "grado mixes numeric and Roman vocabularies; the port must normalise both."
+      ],
+      "observed": {
+        "puntaje": 595,
+        "grado": "VI",
+        "factor_sum": 595,
+        "nonzero_factors": 13,
+        "status": "1",
+        "id_realizado_por": 61,
+        "factors": {
+          "educacion": 107,
+          "experiencia": 50,
+          "problemas": 75,
+          "supervision": 50,
+          "financiera": 30,
+          "maquinarias": 33,
+          "contactos": 0,
+          "decisiones": 40,
+          "informacion": 70,
+          "esfuerzo": 20,
+          "mental": 30,
+          "sensorial": 30,
+          "ambiental": 10,
+          "riesgo": 50
+        },
+        "derivation": "recomputable",
+        "cargo_id": 355,
+        "cargo_categoria": 1,
+        "departamento_id": 257
+      },
+      "capture": {
+        "page": "/cargos/valoracion-adm?idc=355&ca=1",
+        "json": [],
+        "note": "idc is the cargo id, not the valoracion primary key"
+      }
+    },
+    {
+      "fixture_id": "V-ADM-02",
+      "kind": "valuation",
+      "provisional": true,
+      "reverify_after": [
+        "B0-07",
+        "B0-11"
+      ],
+      "source_rows": [
+        {
+          "table": "valoracioncargosadmon",
+          "pk": 167
+        }
+      ],
+      "tenant_id": 0,
+      "category": 1,
+      "selection_reason": "Score sits exactly on the 615/616 grade threshold of tipo_escala_empresarial.",
+      "coverage_tags": [
+        "boundary_threshold",
+        "recomputable",
+        "tenant_zero"
+      ],
+      "expected_edge_cases": [
+        "Grade must map to the band whose minimo is 616.",
+        "Off-by-one at 615 must NOT qualify."
+      ],
+      "observed": {
+        "puntaje": 616,
+        "grado": "9",
+        "factor_sum": 616,
+        "nonzero_factors": 14,
+        "status": "1",
+        "id_realizado_por": 131,
+        "factors": {
+          "educacion": 117,
+          "experiencia": 30,
+          "problemas": 120,
+          "supervision": 67,
+          "financiera": 40,
+          "maquinarias": 33,
+          "contactos": 30,
+          "decisiones": 60,
+          "informacion": 25,
+          "esfuerzo": 27,
+          "mental": 20,
+          "sensorial": 20,
+          "ambiental": 10,
+          "riesgo": 17
+        },
+        "derivation": "recomputable",
+        "cargo_id": 175,
+        "cargo_categoria": 1,
+        "departamento_id": 158,
+        "threshold_616": {
+          "puntaje": 616,
+          "matching_scale_rows": [
+            {
+              "tipo_empresa": "2",
+              "grado": "II",
+              "minimo": 616,
+              "maximo": 1000,
+              "categoria": "1",
+              "touches": "minimo"
+            },
+            {
+              "tipo_empresa": "4",
+              "grado": "III",
+              "minimo": 616,
+              "maximo": 808,
+              "categoria": "1",
+              "touches": "minimo"
+            },
+            {
+              "tipo_empresa": "6",
+              "grado": "IV",
+              "minimo": 616,
+              "maximo": 743,
+              "categoria": "1",
+              "touches": "minimo"
+            },
+            {
+              "tipo_empresa": "10",
+              "grado": "VI",
+              "minimo": 616,
+              "maximo": 692,
+              "categoria": "1",
+              "touches": "minimo"
+            },
+            {
+              "tipo_empresa": "12",
+              "grado": "VII",
+              "minimo": 616,
+              "maximo": 678,
+              "categoria": "1",
+              "touches": "minimo"
+            },
+            {
+              "tipo_empresa": "14",
+              "grado": "VIII",
+              "minimo": 616,
+              "maximo": 670,
+              "categoria": "1",
+              "touches": "minimo"
+            }
+          ],
+          "matching_scale_row_count": 6,
+          "tenant_has_company_scale": false,
+          "tenant_tipo_empresa": null,
+          "tenant_escala_administrativo": null,
+          "tenant_escala_planta": null,
+          "expected_grade_for_tenant_scale": null
+        }
+      },
+      "capture": {
+        "page": "/cargos/valoracion-adm?idc=175&ca=1",
+        "json": [],
+        "note": "idc is the cargo id, not the valoracion primary key"
+      }
+    },
+    {
+      "fixture_id": "V-ADM-03",
+      "kind": "valuation",
+      "provisional": true,
+      "reverify_after": [
+        "B0-07",
+        "B0-11"
+      ],
+      "source_rows": [
+        {
+          "table": "valoracioncargosadmon",
+          "pk": 247
+        }
+      ],
+      "tenant_id": 74,
+      "category": 1,
+      "selection_reason": "Maximum score (1000) with a full factor breakdown, but stored grade 0. Company 74 is size type 2, whose scale maps 1000 to grade II.",
+      "coverage_tags": [
+        "boundary_max",
+        "recomputable",
+        "ungraded",
+        "grade_mismatch"
+      ],
+      "expected_edge_cases": [
+        "Upper bound of the scale.",
+        "Stored grade contradicts the tenant's scale: gradings were not derived."
+      ],
+      "observed": {
+        "puntaje": 1000,
+        "grado": "0",
+        "factor_sum": 1000,
+        "nonzero_factors": 14,
+        "status": "1",
+        "id_realizado_por": 61,
+        "factors": {
+          "educacion": 200,
+          "experiencia": 40,
+          "problemas": 160,
+          "supervision": 100,
+          "financiera": 80,
+          "maquinarias": 50,
+          "contactos": 40,
+          "decisiones": 80,
+          "informacion": 50,
+          "esfuerzo": 40,
+          "mental": 40,
+          "sensorial": 40,
+          "ambiental": 30,
+          "riesgo": 50
+        },
+        "derivation": "recomputable",
+        "cargo_id": 289,
+        "cargo_categoria": 1,
+        "departamento_id": 194,
+        "threshold_1000": {
+          "puntaje": 1000,
+          "matching_scale_rows": [
+            {
+              "tipo_empresa": "2",
+              "grado": "II",
+              "minimo": 616,
+              "maximo": 1000,
+              "categoria": "1",
+              "touches": "maximo"
+            },
+            {
+              "tipo_empresa": "3",
+              "grado": "III",
+              "minimo": 743,
+              "maximo": 1000,
+              "categoria": "1",
+              "touches": "maximo"
+            },
+            {
+              "tipo_empresa": "4",
+              "grado": "IV",
+              "minimo": 809,
+              "maximo": 1000,
+              "categoria": "1",
+              "touches": "maximo"
+            },
+            {
+              "tipo_empresa": "5",
+              "grado": "V",
+              "minimo": 847,
+              "maximo": 1000,
+              "categoria": "1",
+              "touches": "maximo"
+            },
+            {
+              "tipo_empresa": "6",
+              "grado": "VI",
+              "minimo": 872,
+              "maximo": 1000,
+              "categoria": "1",
+              "touches": "maximo"
+            },
+            {
+              "tipo_empresa": "7",
+              "grado": "VII",
+              "minimo": 891,
+              "maximo": 1000,
+              "categoria": "1",
+              "touches": "maximo"
+            },
+            {
+              "tipo_empresa": "8",
+              "grado": "VIII",
+              "minimo": 904,
+              "maximo": 1000,
+              "categoria": "1",
+              "touches": "maximo"
+            },
+            {
+              "tipo_empresa": "9",
+              "grado": "IX",
+              "minimo": 915,
+              "maximo": 1000,
+              "categoria": "1",
+              "touches": "maximo"
+            }
+          ],
+          "matching_scale_row_count": 22,
+          "tenant_has_company_scale": true,
+          "tenant_tipo_empresa": 2,
+          "tenant_escala_administrativo": "6",
+          "tenant_escala_planta": "4",
+          "expected_grade_for_tenant_scale": null
+        },
+        "stored_grade_matches_tenant_scale": false
+      },
+      "capture": {
+        "page": "/cargos/valoracion-adm?idc=289&ca=1",
+        "json": [],
+        "note": "idc is the cargo id, not the valoracion primary key"
+      }
+    },
+    {
+      "fixture_id": "V-ADM-04",
+      "kind": "valuation",
+      "provisional": true,
+      "reverify_after": [
+        "B0-07",
+        "B0-11"
+      ],
+      "source_rows": [
+        {
+          "table": "valoracioncargosadmon",
+          "pk": 221
+        }
+      ],
+      "tenant_id": 57,
+      "category": 1,
+      "selection_reason": "Factors are all zero while puntaje is set: the legacy UI did not persist the breakdown.",
+      "coverage_tags": [
+        "detail_lost",
+        "normal_range"
+      ],
+      "expected_edge_cases": [
+        "New app must not render a 0-point breakdown; must fall back to persisted puntaje."
+      ],
+      "observed": {
+        "puntaje": 400,
+        "grado": "0",
+        "factor_sum": 0,
+        "nonzero_factors": 0,
+        "status": "1",
+        "id_realizado_por": 0,
+        "factors": {
+          "educacion": 0,
+          "experiencia": 0,
+          "problemas": 0,
+          "supervision": 0,
+          "financiera": 0,
+          "maquinarias": 0,
+          "contactos": 0,
+          "decisiones": 0,
+          "informacion": 0,
+          "esfuerzo": 0,
+          "mental": 0,
+          "sensorial": 0,
+          "ambiental": 0,
+          "riesgo": 0
+        },
+        "derivation": "detail_lost",
+        "cargo_id": 257,
+        "cargo_categoria": 1,
+        "departamento_id": 182
+      },
+      "capture": {
+        "page": "/cargos/valoracion-adm?idc=257&ca=1",
+        "json": [],
+        "note": "idc is the cargo id, not the valoracion primary key"
+      }
+    },
+    {
+      "fixture_id": "V-ADM-05",
+      "kind": "valuation",
+      "provisional": true,
+      "reverify_after": [
+        "B0-07",
+        "B0-11"
+      ],
+      "source_rows": [
+        {
+          "table": "valoracioncargosadmon",
+          "pk": 236
+        }
+      ],
+      "tenant_id": 57,
+      "category": 1,
+      "selection_reason": "Maximum score with no persisted factor detail (legacy partial save).",
+      "coverage_tags": [
+        "detail_lost",
+        "boundary_max"
+      ],
+      "expected_edge_cases": [
+        "Same as V-ADM-04 at the scale ceiling."
+      ],
+      "observed": {
+        "puntaje": 1000,
+        "grado": "0",
+        "factor_sum": 0,
+        "nonzero_factors": 0,
+        "status": "1",
+        "id_realizado_por": 0,
+        "factors": {
+          "educacion": 0,
+          "experiencia": 0,
+          "problemas": 0,
+          "supervision": 0,
+          "financiera": 0,
+          "maquinarias": 0,
+          "contactos": 0,
+          "decisiones": 0,
+          "informacion": 0,
+          "esfuerzo": 0,
+          "mental": 0,
+          "sensorial": 0,
+          "ambiental": 0,
+          "riesgo": 0
+        },
+        "derivation": "detail_lost",
+        "cargo_id": 272,
+        "cargo_categoria": 1,
+        "departamento_id": 183
+      },
+      "capture": {
+        "page": "/cargos/valoracion-adm?idc=272&ca=1",
+        "json": [],
+        "note": "idc is the cargo id, not the valoracion primary key"
+      }
+    },
+    {
+      "fixture_id": "V-ADM-06",
+      "kind": "valuation",
+      "provisional": true,
+      "reverify_after": [
+        "B0-07",
+        "B0-11"
+      ],
+      "source_rows": [
+        {
+          "table": "valoracioncargosadmon",
+          "pk": 72
+        }
+      ],
+      "tenant_id": 0,
+      "category": 1,
+      "selection_reason": "Factor columns sum to a value different from the stored puntaje (partial/inconsistent write).",
+      "coverage_tags": [
+        "inconsistent",
+        "tenant_zero"
+      ],
+      "expected_edge_cases": [
+        "Parity target is the stored puntaje; the factor vector must be flagged as suspect."
+      ],
+      "observed": {
+        "puntaje": 257,
+        "grado": "3",
+        "factor_sum": 507,
+        "nonzero_factors": 14,
+        "status": "1",
+        "id_realizado_por": 147,
+        "factors": {
+          "educacion": 250,
+          "experiencia": 20,
+          "problemas": 80,
+          "supervision": 17,
+          "financiera": 20,
+          "maquinarias": 17,
+          "contactos": 10,
+          "decisiones": 20,
+          "informacion": 13,
+          "esfuerzo": 13,
+          "mental": 10,
+          "sensorial": 10,
+          "ambiental": 10,
+          "riesgo": 17
+        },
+        "derivation": "inconsistent",
+        "cargo_id": 26,
+        "cargo_categoria": 1,
+        "departamento_id": 64
+      },
+      "capture": {
+        "page": "/cargos/valoracion-adm?idc=26&ca=1",
+        "json": [],
+        "note": "idc is the cargo id, not the valoracion primary key"
+      }
+    },
+    {
+      "fixture_id": "V-ADM-07",
+      "kind": "valuation",
+      "provisional": true,
+      "reverify_after": [
+        "B0-07",
+        "B0-11"
+      ],
+      "source_rows": [
+        {
+          "table": "valoracioncargosadmon",
+          "pk": 98
+        }
+      ],
+      "tenant_id": 0,
+      "category": 1,
+      "selection_reason": "Score zero with all factors zero.",
+      "coverage_tags": [
+        "zero_score",
+        "tenant_zero"
+      ],
+      "expected_edge_cases": [
+        "Zero must be distinguishable from missing/ungraded."
+      ],
+      "observed": {
+        "puntaje": 0,
+        "grado": "0",
+        "factor_sum": 0,
+        "nonzero_factors": 0,
+        "status": "1",
+        "id_realizado_por": 0,
+        "factors": {
+          "educacion": 0,
+          "experiencia": 0,
+          "problemas": 0,
+          "supervision": 0,
+          "financiera": 0,
+          "maquinarias": 0,
+          "contactos": 0,
+          "decisiones": 0,
+          "informacion": 0,
+          "esfuerzo": 0,
+          "mental": 0,
+          "sensorial": 0,
+          "ambiental": 0,
+          "riesgo": 0
+        },
+        "derivation": "empty",
+        "cargo_id": 63,
+        "cargo_categoria": 1,
+        "departamento_id": 88
+      },
+      "capture": {
+        "page": "/cargos/valoracion-adm?idc=63&ca=1",
+        "json": [],
+        "note": "idc is the cargo id, not the valoracion primary key"
+      }
+    },
+    {
+      "fixture_id": "V-ADM-08",
+      "kind": "valuation",
+      "provisional": true,
+      "reverify_after": [
+        "B0-07",
+        "B0-11"
+      ],
+      "source_rows": [
+        {
+          "table": "valoracioncargosadmon",
+          "pk": 206
+        }
+      ],
+      "tenant_id": 57,
+      "category": 1,
+      "selection_reason": "Scored but ungraded: grade was never assigned.",
+      "coverage_tags": [
+        "ungraded"
+      ],
+      "expected_edge_cases": [
+        "Grade derivation must produce a band even when the legacy grade is 0/empty."
+      ],
+      "observed": {
+        "puntaje": 92,
+        "grado": "0",
+        "factor_sum": 92,
+        "nonzero_factors": 2,
+        "status": "1",
+        "id_realizado_por": 147,
+        "factors": {
+          "educacion": 17,
+          "experiencia": 0,
+          "problemas": 75,
+          "supervision": 0,
+          "financiera": 0,
+          "maquinarias": 0,
+          "contactos": 0,
+          "decisiones": 0,
+          "informacion": 0,
+          "esfuerzo": 0,
+          "mental": 0,
+          "sensorial": 0,
+          "ambiental": 0,
+          "riesgo": 0
+        },
+        "derivation": "recomputable",
+        "cargo_id": 241,
+        "cargo_categoria": 1,
+        "departamento_id": 180
+      },
+      "capture": {
+        "page": "/cargos/valoracion-adm?idc=241&ca=1",
+        "json": [],
+        "note": "idc is the cargo id, not the valoracion primary key"
+      }
+    },
+    {
+      "fixture_id": "V-ADM-09",
+      "kind": "valuation",
+      "provisional": true,
+      "reverify_after": [
+        "B0-07",
+        "B0-11"
+      ],
+      "source_rows": [
+        {
+          "table": "valoracioncargosadmon",
+          "pk": 291
+        }
+      ],
+      "tenant_id": 81,
+      "category": 1,
+      "selection_reason": "Inactive valuation record (status = 0).",
+      "coverage_tags": [
+        "inactive"
+      ],
+      "expected_edge_cases": [
+        "Must be excluded from matrices/derivations, not silently included."
+      ],
+      "observed": {
+        "puntaje": 654,
+        "grado": "0",
+        "factor_sum": 0,
+        "nonzero_factors": 0,
+        "status": "0",
+        "id_realizado_por": 0,
+        "factors": {
+          "educacion": 0,
+          "experiencia": 0,
+          "problemas": 0,
+          "supervision": 0,
+          "financiera": 0,
+          "maquinarias": 0,
+          "contactos": 0,
+          "decisiones": 0,
+          "informacion": 0,
+          "esfuerzo": 0,
+          "mental": 0,
+          "sensorial": 0,
+          "ambiental": 0,
+          "riesgo": 0
+        },
+        "derivation": "detail_lost",
+        "cargo_id": 342,
+        "cargo_categoria": 1,
+        "departamento_id": 241
+      },
+      "capture": {
+        "page": "/cargos/valoracion-adm?idc=342&ca=1",
+        "json": [],
+        "note": "idc is the cargo id, not the valoracion primary key"
+      }
+    },
+    {
+      "fixture_id": "V-ADM-10",
+      "kind": "valuation",
+      "provisional": true,
+      "reverify_after": [
+        "B0-07",
+        "B0-11"
+      ],
+      "source_rows": [
+        {
+          "table": "valoracioncargosadmon",
+          "pk": 159
+        },
+        {
+          "table": "valoracioncargosadmon",
+          "pk": 160
+        }
+      ],
+      "tenant_id": 0,
+      "category": 1,
+      "selection_reason": "Two valuation rows exist for the same cargo (166) with different scores.",
+      "coverage_tags": [
+        "duplicate_row"
+      ],
+      "expected_edge_cases": [
+        "Which row wins on read?",
+        "Ordering must be deterministic (e.g. highest id)."
+      ],
+      "observed": {
+        "puntajes": [
+          980,
+          829
+        ],
+        "grados": [
+          "12",
+          "11"
+        ],
+        "cargo_id": 166,
+        "derivations": [
+          "detail_lost",
+          "recomputable"
+        ]
+      },
+      "capture": {
+        "page": "/cargos/valoracion-adm?idc=166&ca=1",
+        "json": [],
+        "note": "idc is the cargo id, not the valoracion primary key"
+      }
+    },
+    {
+      "fixture_id": "V-ADM-11",
+      "kind": "valuation",
+      "provisional": true,
+      "reverify_after": [
+        "B0-07",
+        "B0-11"
+      ],
+      "source_rows": [
+        {
+          "table": "valoracioncargosadmon",
+          "pk": 238
+        }
+      ],
+      "tenant_id": null,
+      "category": null,
+      "selection_reason": "Valuation references a cargo id that no longer exists (orphan).",
+      "coverage_tags": [
+        "invalid_reference"
+      ],
+      "expected_edge_cases": [
+        "Must not crash; must surface as missing cargo in the UI and be excluded from matrices."
+      ],
+      "observed": {
+        "puntaje": 10,
+        "grado": "0",
+        "factor_sum": 130,
+        "nonzero_factors": 2,
+        "status": "1",
+        "id_realizado_por": 61,
+        "factors": {
+          "educacion": 120,
+          "experiencia": 10,
+          "problemas": 0,
+          "supervision": 0,
+          "financiera": 0,
+          "maquinarias": 0,
+          "contactos": 0,
+          "decisiones": 0,
+          "informacion": 0,
+          "esfuerzo": 0,
+          "mental": 0,
+          "sensorial": 0,
+          "ambiental": 0,
+          "riesgo": 0
+        },
+        "derivation": "inconsistent",
+        "cargo_id": 280,
+        "cargo_categoria": null,
+        "departamento_id": 188
+      },
+      "capture": {
+        "page": null,
+        "json": [],
+        "note": "orphan cargo or unknown category: the legacy page cannot be opened by idc"
+      }
+    },
+    {
+      "fixture_id": "V-ADM-12",
+      "kind": "valuation",
+      "provisional": true,
+      "reverify_after": [
+        "B0-07",
+        "B0-11"
+      ],
+      "source_rows": [
+        {
+          "table": "valoracioncargosadmon",
+          "pk": 305
+        }
+      ],
+      "tenant_id": 83,
+      "category": 1,
+      "selection_reason": "Row belongs to the shared catalog tenant 83.",
+      "coverage_tags": [
+        "shared_tenant_83"
+      ],
+      "expected_edge_cases": [
+        "Tenant 83 is visible to every company (see ADR 0002); must not be treated as a customer."
+      ],
+      "observed": {
+        "puntaje": 322,
+        "grado": "IV",
+        "factor_sum": 322,
+        "nonzero_factors": 14,
+        "status": "1",
+        "id_realizado_por": 61,
+        "factors": {
+          "educacion": 36,
+          "experiencia": 50,
+          "problemas": 37,
+          "supervision": 17,
+          "financiera": 15,
+          "maquinarias": 33,
+          "contactos": 10,
+          "decisiones": 40,
+          "informacion": 17,
+          "esfuerzo": 10,
+          "mental": 15,
+          "sensorial": 15,
+          "ambiental": 10,
+          "riesgo": 17
+        },
+        "derivation": "recomputable",
+        "cargo_id": 356,
+        "cargo_categoria": 1,
+        "departamento_id": 257
+      },
+      "capture": {
+        "page": "/cargos/valoracion-adm?idc=356&ca=1",
+        "json": [],
+        "note": "idc is the cargo id, not the valoracion primary key"
+      }
+    },
+    {
+      "fixture_id": "V-ADM-13",
+      "kind": "valuation",
+      "provisional": true,
+      "reverify_after": [
+        "B0-07",
+        "B0-11"
+      ],
+      "source_rows": [
+        {
+          "table": "valoracioncargosadmon",
+          "pk": 74
+        }
+      ],
+      "tenant_id": 0,
+      "category": 1,
+      "selection_reason": "Row belongs to tenant 0, which is not a company in empresas (unassigned legacy data).",
+      "coverage_tags": [
+        "tenant_zero",
+        "recomputable"
+      ],
+      "expected_edge_cases": [
+        "Tenant 0 must be handled explicitly: excluded from tenant scopes or migrated to a synthetic owner."
+      ],
+      "observed": {
+        "puntaje": 546,
+        "grado": "8",
+        "factor_sum": 546,
+        "nonzero_factors": 14,
+        "status": "1",
+        "id_realizado_por": 89,
+        "factors": {
+          "educacion": 62,
+          "experiencia": 30,
+          "problemas": 80,
+          "supervision": 33,
+          "financiera": 60,
+          "maquinarias": 33,
+          "contactos": 30,
+          "decisiones": 60,
+          "informacion": 38,
+          "esfuerzo": 27,
+          "mental": 20,
+          "sensorial": 20,
+          "ambiental": 20,
+          "riesgo": 33
+        },
+        "derivation": "recomputable",
+        "cargo_id": 28,
+        "cargo_categoria": 1,
+        "departamento_id": 71
+      },
+      "capture": {
+        "page": "/cargos/valoracion-adm?idc=28&ca=1",
+        "json": [],
+        "note": "idc is the cargo id, not the valoracion primary key"
+      }
+    },
+    {
+      "fixture_id": "V-TAL-01",
+      "kind": "valuation",
+      "provisional": true,
+      "reverify_after": [
+        "B0-07",
+        "B0-11"
+      ],
+      "source_rows": [
+        {
+          "table": "valoracioncargostaller",
+          "pk": 43
+        }
+      ],
+      "tenant_id": 57,
+      "category": 2,
+      "selection_reason": "Fully recomputable workshop valuation (workshop has fewer factors than administrative).",
+      "coverage_tags": [
+        "recomputable",
+        "workshop_factor_set"
+      ],
+      "expected_edge_cases": [
+        "Workshop factors exclude financiera/supervision; sum must use the 12 workshop factors."
+      ],
+      "observed": {
+        "puntaje": 380,
+        "grado": "III",
+        "factor_sum": 380,
+        "nonzero_factors": 3,
+        "status": "1",
+        "id_realizado_por": 147,
+        "factors": {
+          "educacion": 120,
+          "experiencia": 120,
+          "problemas": 140,
+          "maquinarias": 0,
+          "contactos": 0,
+          "decisiones": 0,
+          "informacion": 0,
+          "esfuerzo": 0,
+          "mental": 0,
+          "sensorial": 0,
+          "ambiental": 0,
+          "riesgo": 0
+        },
+        "derivation": "recomputable",
+        "cargo_id": 273,
+        "cargo_categoria": 2,
+        "departamento_id": 184
+      },
+      "capture": {
+        "page": "/cargos/valoracion-taller?idc=273&ca=2",
+        "json": [],
+        "note": "idc is the cargo id, not the valoracion primary key"
+      }
+    },
+    {
+      "fixture_id": "V-TAL-02",
+      "kind": "valuation",
+      "provisional": true,
+      "reverify_after": [
+        "B0-07",
+        "B0-11"
+      ],
+      "source_rows": [
+        {
+          "table": "valoracioncargostaller",
+          "pk": 48
+        }
+      ],
+      "tenant_id": 57,
+      "category": 2,
+      "selection_reason": "Workshop maximum score with no persisted factor detail.",
+      "coverage_tags": [
+        "detail_lost",
+        "boundary_max"
+      ],
+      "expected_edge_cases": [
+        "Ceiling with missing breakdown."
+      ],
+      "observed": {
+        "puntaje": 1000,
+        "grado": "0",
+        "factor_sum": 0,
+        "nonzero_factors": 0,
+        "status": "1",
+        "id_realizado_por": 0,
+        "factors": {
+          "educacion": 0,
+          "experiencia": 0,
+          "problemas": 0,
+          "maquinarias": 0,
+          "contactos": 0,
+          "decisiones": 0,
+          "informacion": 0,
+          "esfuerzo": 0,
+          "mental": 0,
+          "sensorial": 0,
+          "ambiental": 0,
+          "riesgo": 0
+        },
+        "derivation": "detail_lost",
+        "cargo_id": 278,
+        "cargo_categoria": 2,
+        "departamento_id": 181
+      },
+      "capture": {
+        "page": "/cargos/valoracion-taller?idc=278&ca=2",
+        "json": [],
+        "note": "idc is the cargo id, not the valoracion primary key"
+      }
+    },
+    {
+      "fixture_id": "V-TAL-03",
+      "kind": "valuation",
+      "provisional": true,
+      "reverify_after": [
+        "B0-07",
+        "B0-11"
+      ],
+      "source_rows": [
+        {
+          "table": "valoracioncargostaller",
+          "pk": 13
+        }
+      ],
+      "tenant_id": 0,
+      "category": 2,
+      "selection_reason": "Workshop score zero.",
+      "coverage_tags": [
+        "zero_score",
+        "tenant_zero"
+      ],
+      "expected_edge_cases": [
+        "Zero vs missing."
+      ],
+      "observed": {
+        "puntaje": 0,
+        "grado": "0",
+        "factor_sum": 0,
+        "nonzero_factors": 0,
+        "status": "1",
+        "id_realizado_por": 0,
+        "factors": {
+          "educacion": 0,
+          "experiencia": 0,
+          "problemas": 0,
+          "maquinarias": 0,
+          "contactos": 0,
+          "decisiones": 0,
+          "informacion": 0,
+          "esfuerzo": 0,
+          "mental": 0,
+          "sensorial": 0,
+          "ambiental": 0,
+          "riesgo": 0
+        },
+        "derivation": "empty",
+        "cargo_id": 68,
+        "cargo_categoria": 2,
+        "departamento_id": 101
+      },
+      "capture": {
+        "page": "/cargos/valoracion-taller?idc=68&ca=2",
+        "json": [],
+        "note": "idc is the cargo id, not the valoracion primary key"
+      }
+    },
+    {
+      "fixture_id": "V-TAL-04",
+      "kind": "valuation",
+      "provisional": true,
+      "reverify_after": [
+        "B0-07",
+        "B0-11"
+      ],
+      "source_rows": [
+        {
+          "table": "valoracioncargostaller",
+          "pk": 42
+        }
+      ],
+      "tenant_id": 57,
+      "category": 2,
+      "selection_reason": "Workshop scored but ungraded.",
+      "coverage_tags": [
+        "ungraded"
+      ],
+      "expected_edge_cases": [
+        "Grade derivation for workshop scales."
+      ],
+      "observed": {
+        "puntaje": 500,
+        "grado": "0",
+        "factor_sum": 0,
+        "nonzero_factors": 0,
+        "status": "1",
+        "id_realizado_por": 0,
+        "factors": {
+          "educacion": 0,
+          "experiencia": 0,
+          "problemas": 0,
+          "maquinarias": 0,
+          "contactos": 0,
+          "decisiones": 0,
+          "informacion": 0,
+          "esfuerzo": 0,
+          "mental": 0,
+          "sensorial": 0,
+          "ambiental": 0,
+          "riesgo": 0
+        },
+        "derivation": "detail_lost",
+        "cargo_id": 242,
+        "cargo_categoria": 2,
+        "departamento_id": 181
+      },
+      "capture": {
+        "page": "/cargos/valoracion-taller?idc=242&ca=2",
+        "json": [],
+        "note": "idc is the cargo id, not the valoracion primary key"
+      }
+    },
+    {
+      "fixture_id": "V-TAL-05",
+      "kind": "valuation",
+      "provisional": true,
+      "reverify_after": [
+        "B0-07",
+        "B0-11"
+      ],
+      "source_rows": [
+        {
+          "table": "valoracioncargostaller",
+          "pk": 28
+        }
+      ],
+      "tenant_id": null,
+      "category": null,
+      "selection_reason": "Workshop valuation referencing a deleted cargo.",
+      "coverage_tags": [
+        "invalid_reference"
+      ],
+      "expected_edge_cases": [
+        "Orphan handling in the workshop track."
+      ],
+      "observed": {
+        "puntaje": 800,
+        "grado": "29",
+        "factor_sum": 0,
+        "nonzero_factors": 0,
+        "status": "1",
+        "id_realizado_por": 0,
+        "factors": {
+          "educacion": 0,
+          "experiencia": 0,
+          "problemas": 0,
+          "maquinarias": 0,
+          "contactos": 0,
+          "decisiones": 0,
+          "informacion": 0,
+          "esfuerzo": 0,
+          "mental": 0,
+          "sensorial": 0,
+          "ambiental": 0,
+          "riesgo": 0
+        },
+        "derivation": "detail_lost",
+        "cargo_id": 182,
+        "cargo_categoria": null,
+        "departamento_id": 163
+      },
+      "capture": {
+        "page": null,
+        "json": [],
+        "note": "orphan cargo or unknown category: the legacy page cannot be opened by idc"
+      }
+    },
+    {
+      "fixture_id": "V-TAL-06",
+      "kind": "valuation",
+      "provisional": true,
+      "reverify_after": [
+        "B0-07",
+        "B0-11"
+      ],
+      "source_rows": [
+        {
+          "table": "valoracioncargostaller",
+          "pk": 58
+        }
+      ],
+      "tenant_id": 83,
+      "category": 2,
+      "selection_reason": "Workshop row in the shared catalog tenant.",
+      "coverage_tags": [
+        "shared_tenant_83"
+      ],
+      "expected_edge_cases": [
+        "Shared catalog in the workshop track."
+      ],
+      "observed": {
+        "puntaje": 0,
+        "grado": "0",
+        "factor_sum": 0,
+        "nonzero_factors": 0,
+        "status": "1",
+        "id_realizado_por": 0,
+        "factors": {
+          "educacion": 0,
+          "experiencia": 0,
+          "problemas": 0,
+          "maquinarias": 0,
+          "contactos": 0,
+          "decisiones": 0,
+          "informacion": 0,
+          "esfuerzo": 0,
+          "mental": 0,
+          "sensorial": 0,
+          "ambiental": 0,
+          "riesgo": 0
+        },
+        "derivation": "empty",
+        "cargo_id": 371,
+        "cargo_categoria": 2,
+        "departamento_id": 273
+      },
+      "capture": {
+        "page": "/cargos/valoracion-taller?idc=371&ca=2",
+        "json": [],
+        "note": "idc is the cargo id, not the valoracion primary key"
+      }
+    },
+    {
+      "fixture_id": "V-TAL-07",
+      "kind": "valuation",
+      "provisional": true,
+      "reverify_after": [
+        "B0-07",
+        "B0-11"
+      ],
+      "source_rows": [
+        {
+          "table": "valoracioncargostaller",
+          "pk": 2
+        }
+      ],
+      "tenant_id": 0,
+      "category": 2,
+      "selection_reason": "Workshop row with unassigned tenant 0.",
+      "coverage_tags": [
+        "tenant_zero"
+      ],
+      "expected_edge_cases": [
+        "Tenant 0 in the workshop track."
+      ],
+      "observed": {
+        "puntaje": 568,
+        "grado": "27",
+        "factor_sum": 0,
+        "nonzero_factors": 0,
+        "status": "1",
+        "id_realizado_por": 0,
+        "factors": {
+          "educacion": 0,
+          "experiencia": 0,
+          "problemas": 0,
+          "maquinarias": 0,
+          "contactos": 0,
+          "decisiones": 0,
+          "informacion": 0,
+          "esfuerzo": 0,
+          "mental": 0,
+          "sensorial": 0,
+          "ambiental": 0,
+          "riesgo": 0
+        },
+        "derivation": "detail_lost",
+        "cargo_id": 36,
+        "cargo_categoria": 2,
+        "departamento_id": 74
+      },
+      "capture": {
+        "page": "/cargos/valoracion-taller?idc=36&ca=2",
+        "json": [],
+        "note": "idc is the cargo id, not the valoracion primary key"
+      }
+    }
+  ],
+  "coverage_gaps": [
+    {
+      "tag": "acreditacion_special_codes",
+      "reason": "acreditacion is '0' in 100% of rows (323/323 ADM, 84/84 TAL); no special codes exist to test.",
+      "action": "Create synthetic fixtures in B0-25 or wait for the fresh dump (B0-07)."
+    },
+    {
+      "tag": "null_attributes",
+      "reason": "There are 0 NULLs in the 14/12 factor columns of both valuation tables; MySQL NOT NULL defaults were used everywhere.",
+      "action": "Synthetic NULL fixtures required for B0-25 (the new schema may allow NULL)."
+    }
+  ]
+}

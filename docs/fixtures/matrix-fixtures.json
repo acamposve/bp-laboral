@@ -1,0 +1,1265 @@
+{
+  "catalogue": "matrix",
+  "version": "0.1.0-provisional",
+  "provisional": true,
+  "generated_at": "2026-12-05",
+  "provenance": {
+    "source_file": "Legacy/u790948797_sidecoms (2).sql",
+    "sha256": "aaf49d3610966f10fc2e65b3656331a4a021cdb8240352b0af00f9eaeaac301a",
+    "dump_generated_at": "2024-04-26T15:57:00 (phpMyAdmin 5.2.1, MariaDB 10.11.7-cll-lve)",
+    "parser": "tools/phase0/fixtures/dump_parser.py",
+    "row_counts": {
+      "valoracioncargosadmon": 323,
+      "valoracioncargostaller": 84,
+      "matriz_nomina": 315,
+      "matriz_jerarquizacion": 91,
+      "matriz_resultados": 91,
+      "matriz_desempeno": 43,
+      "beneficios": 36
+    }
+  },
+  "reverify_after": [
+    "B0-07",
+    "B0-11"
+  ],
+  "capture_contract": [
+    "capture_url(s) for the matrix page(s) at the fixture tenant",
+    "rendered HTML of every table",
+    "the JSON payloads fetched by the page (datos_grafica.php, datos_indicadores.php)",
+    "chart configuration and axis labels",
+    "exported Excel/PDF when the page offers it"
+  ],
+  "assumptions_to_reverify": [
+    "All fixture rows come from the 2024-04-26 dump, not from live production; row ids and values must be re-checked after B0-07/B0-11.",
+    "`grado` mixes numeric and Roman-numeral vocabularies (8/323 ADM and 3/84 TAL rows are Roman); the live schema may have normalised this.",
+    "`acreditacion` is '0' in 100% of rows, so special-code behaviour cannot be tested from this dataset.",
+    "There are no NULLs in the valuation factor columns or the payroll numeric inputs; NULL handling needs synthetic fixtures.",
+    "`periodo` in matriz_nomina is a serial-like integer (e.g. 24248) and does not exist in `periodos`; the mapping to periodos.id is unknown.",
+    "Tenant 0 is not a company in `empresas`; 152/315 payroll rows and 129/323 administrative valuations belong to it.",
+    "Tenant 83 is the shared catalog, not a customer (ADR 0002).",
+    "`puntaje` does not equal the sum of factor columns in 189/323 ADM and 39/84 TAL rows (detail not persisted); parity must use the stored puntaje.",
+    "`matriz_resultados` numeric columns are localized strings ('588.000,00'), not numbers.",
+    "`calculos_beneficios.total` and `.diferencia` are stored as 0; totals are computed in the page.",
+    "There are no negative amounts, no zero dates outside matriz_desempeno, and no foreign keys."
+  ],
+  "coverage": {
+    "by_tag": {
+      "approved_increase": [
+        "M-DES-01"
+      ],
+      "benefits_cost": [
+        "M-BEN-01",
+        "M-BEN-02"
+      ],
+      "benefits_mixed_types": [
+        "M-BEN-01"
+      ],
+      "benefits_single_type": [
+        "M-BEN-02"
+      ],
+      "bond_vef": [
+        "M-DES-01"
+      ],
+      "category_admin": [
+        "M-RES-02"
+      ],
+      "category_workshop": [
+        "M-NOM-05"
+      ],
+      "configured_band": [
+        "M-JER-01",
+        "M-JER-02",
+        "M-JER-03"
+      ],
+      "cross_matrix": [
+        "M-CROSS-01",
+        "M-CROSS-02"
+      ],
+      "division_by_zero_risk": [
+        "M-NOM-03"
+      ],
+      "duplicate_employee": [
+        "M-NOM-07"
+      ],
+      "empty_state": [
+        "M-RES-03"
+      ],
+      "extreme_low_value": [
+        "M-NOM-06"
+      ],
+      "foreign_currency": [
+        "M-NOM-04",
+        "M-NOM-05",
+        "M-NOM-06"
+      ],
+      "grade_band": [
+        "M-JER-01",
+        "M-JER-02",
+        "M-JER-03",
+        "M-JER-04"
+      ],
+      "high_value": [
+        "M-JER-03"
+      ],
+      "localized_numbers": [
+        "M-RES-01",
+        "M-RES-02"
+      ],
+      "non_default": [
+        "M-JER-01"
+      ],
+      "normal_tenant": [
+        "M-NOM-01"
+      ],
+      "percentile_input": [
+        "M-NOM-01",
+        "M-NOM-05",
+        "M-CROSS-01",
+        "M-CROSS-02"
+      ],
+      "period": [
+        "M-BEN-01",
+        "M-BEN-02"
+      ],
+      "period_serial": [
+        "M-NOM-04"
+      ],
+      "placeholder_document": [
+        "M-NOM-07"
+      ],
+      "recomputable_annualisation": [
+        "M-NOM-01"
+      ],
+      "rounding": [
+        "M-NOM-02"
+      ],
+      "shared_tenant_83": [
+        "M-JER-02",
+        "M-BEN-01"
+      ],
+      "tenant_join_chain": [
+        "M-CROSS-01",
+        "M-CROSS-02"
+      ],
+      "tenant_zero": [
+        "M-NOM-02",
+        "M-NOM-04"
+      ],
+      "unconfigured_band": [
+        "M-JER-04"
+      ],
+      "zero_date": [
+        "M-DES-02"
+      ],
+      "zero_factor": [
+        "M-NOM-03"
+      ]
+    },
+    "by_dimension": {
+      "percentile_inputs": [
+        "M-CROSS-01",
+        "M-CROSS-02",
+        "M-NOM-01",
+        "M-NOM-05",
+        "M-NOM-07"
+      ],
+      "category_workshop": [
+        "M-NOM-05"
+      ],
+      "grade_bands": [
+        "M-JER-01",
+        "M-JER-02",
+        "M-JER-03",
+        "M-JER-04"
+      ],
+      "periods": [
+        "M-BEN-01",
+        "M-BEN-02",
+        "M-NOM-04"
+      ],
+      "rounding": [
+        "M-NOM-01",
+        "M-NOM-02"
+      ],
+      "localized_numbers": [
+        "M-RES-01",
+        "M-RES-02"
+      ],
+      "duplicates": [
+        "M-NOM-07"
+      ],
+      "zero_dates": [
+        "M-DES-02"
+      ],
+      "currency": [
+        "M-NOM-04",
+        "M-NOM-05",
+        "M-NOM-06"
+      ],
+      "zero_factor": [
+        "M-NOM-03"
+      ],
+      "empty_state": [
+        "M-RES-03"
+      ],
+      "benefits_cost": [
+        "M-BEN-01",
+        "M-BEN-02"
+      ],
+      "shared_catalog_tenant": [
+        "M-BEN-01",
+        "M-JER-02"
+      ],
+      "unassigned_tenant": [
+        "M-NOM-02",
+        "M-NOM-04"
+      ],
+      "cross_matrix": [
+        "M-CROSS-01",
+        "M-CROSS-02"
+      ],
+      "matrices": [
+        "beneficios",
+        "cross_matrix",
+        "desempeno",
+        "jerarquizacion",
+        "nomina",
+        "resultados"
+      ]
+    }
+  },
+  "fixtures": [
+    {
+      "fixture_id": "M-NOM-01",
+      "kind": "matrix",
+      "provisional": true,
+      "reverify_after": [
+        "B0-07",
+        "B0-11"
+      ],
+      "source_rows": [
+        {
+          "table": "matriz_nomina",
+          "pk": 246
+        }
+      ],
+      "tenant_id": 74,
+      "category": 1,
+      "selection_reason": "Normal payroll row: monthly = base + 100, annual package = monthly × factor 14.",
+      "coverage_tags": [
+        "recomputable_annualisation",
+        "normal_tenant",
+        "percentile_input"
+      ],
+      "expected_edge_cases": [
+        "paqueteanual = sueldomensual × factor must hold exactly.",
+        "sueldo_base and sueldomensual are distinct inputs; the +100 rule is not documented."
+      ],
+      "observed": {
+        "id_empresa": 74,
+        "id_cargo": 286,
+        "id_departamento": 190,
+        "sueldo_base": 2000.0,
+        "sueldomensual": 2100.0,
+        "paqueteanual": 29400.0,
+        "factor": 14.0,
+        "annualisation_delta": 0.0,
+        "id_tipodivisa": 233,
+        "montodivisa": 700.0,
+        "periodo": 0,
+        "status": "1",
+        "cargo_categoria": 1
+      },
+      "matrix": "nomina",
+      "capture": {
+        "page": "/matriz-nomina/?ca=1",
+        "json": [
+          "/matriz-nomina/datos_grafica.php",
+          "/matriz-jerarquizacion/datos_grafica.php",
+          "/matriz-resultados/datos_grafica.php",
+          "/matriz-resultados/datos_indicadores.php"
+        ]
+      }
+    },
+    {
+      "fixture_id": "M-NOM-02",
+      "kind": "matrix",
+      "provisional": true,
+      "reverify_after": [
+        "B0-07",
+        "B0-11"
+      ],
+      "source_rows": [
+        {
+          "table": "matriz_nomina",
+          "pk": 46
+        }
+      ],
+      "tenant_id": 0,
+      "category": 1,
+      "selection_reason": "Factor 14 but the stored annual package is off by one currency unit (36252572 vs 36252573).",
+      "coverage_tags": [
+        "rounding",
+        "tenant_zero"
+      ],
+      "expected_edge_cases": [
+        "Float rounding: legacy rounds/truncates; the new app must reproduce the same result."
+      ],
+      "observed": {
+        "id_empresa": 0,
+        "id_cargo": 67,
+        "id_departamento": 100,
+        "sueldo_base": 2589369.5,
+        "sueldomensual": 2589469.5,
+        "paqueteanual": 36252572.0,
+        "factor": 14.0,
+        "annualisation_delta": -1.0,
+        "id_tipodivisa": 0,
+        "montodivisa": 0.0,
+        "periodo": 24248,
+        "status": "1",
+        "cargo_categoria": 1,
+        "expected_without_rounding": 36252573.0
+      },
+      "matrix": "nomina",
+      "capture": {
+        "page": "/matriz-nomina/?ca=1",
+        "json": [
+          "/matriz-nomina/datos_grafica.php",
+          "/matriz-jerarquizacion/datos_grafica.php",
+          "/matriz-resultados/datos_grafica.php",
+          "/matriz-resultados/datos_indicadores.php"
+        ]
+      }
+    },
+    {
+      "fixture_id": "M-NOM-03",
+      "kind": "matrix",
+      "provisional": true,
+      "reverify_after": [
+        "B0-07",
+        "B0-11"
+      ],
+      "source_rows": [
+        {
+          "table": "matriz_nomina",
+          "pk": 280
+        }
+      ],
+      "tenant_id": 57,
+      "category": 1,
+      "selection_reason": "Factor zero with a positive salary: annual package smaller than one month.",
+      "coverage_tags": [
+        "zero_factor",
+        "division_by_zero_risk"
+      ],
+      "expected_edge_cases": [
+        "Must not divide by factor=0; package is stored, not derived."
+      ],
+      "observed": {
+        "id_empresa": 57,
+        "id_cargo": 241,
+        "id_departamento": 180,
+        "sueldo_base": 321.0,
+        "sueldomensual": 321.0,
+        "paqueteanual": 312.0,
+        "factor": 0.0,
+        "annualisation_delta": 312.0,
+        "id_tipodivisa": 0,
+        "montodivisa": 0.0,
+        "periodo": 0,
+        "status": "1",
+        "cargo_categoria": 1
+      },
+      "matrix": "nomina",
+      "capture": {
+        "page": "/matriz-nomina/?ca=1",
+        "json": [
+          "/matriz-nomina/datos_grafica.php",
+          "/matriz-jerarquizacion/datos_grafica.php",
+          "/matriz-resultados/datos_grafica.php",
+          "/matriz-resultados/datos_indicadores.php"
+        ]
+      }
+    },
+    {
+      "fixture_id": "M-NOM-04",
+      "kind": "matrix",
+      "provisional": true,
+      "reverify_after": [
+        "B0-07",
+        "B0-11"
+      ],
+      "source_rows": [
+        {
+          "table": "matriz_nomina",
+          "pk": 23
+        }
+      ],
+      "tenant_id": 0,
+      "category": 1,
+      "selection_reason": "Unassigned tenant 0 with a legacy period serial (24248) and a foreign-currency amount.",
+      "coverage_tags": [
+        "tenant_zero",
+        "period_serial",
+        "foreign_currency"
+      ],
+      "expected_edge_cases": [
+        "Tenant 0 semantics.",
+        "periodo is stored as a serial-like integer, not a period id."
+      ],
+      "observed": {
+        "id_empresa": 0,
+        "id_cargo": 26,
+        "id_departamento": 64,
+        "sueldo_base": 450000.0,
+        "sueldomensual": 450100.0,
+        "paqueteanual": 6301400.0,
+        "factor": 14.0,
+        "annualisation_delta": 0.0,
+        "id_tipodivisa": 233,
+        "montodivisa": 200.0,
+        "periodo": 24248,
+        "status": "1",
+        "cargo_categoria": 1,
+        "period_in_periodos_table": false,
+        "periodos_ids": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          10,
+          11,
+          12
+        ]
+      },
+      "matrix": "nomina",
+      "capture": {
+        "page": "/matriz-nomina/?ca=1",
+        "json": [
+          "/matriz-nomina/datos_grafica.php",
+          "/matriz-jerarquizacion/datos_grafica.php",
+          "/matriz-resultados/datos_grafica.php",
+          "/matriz-resultados/datos_indicadores.php"
+        ]
+      }
+    },
+    {
+      "fixture_id": "M-NOM-05",
+      "kind": "matrix",
+      "provisional": true,
+      "reverify_after": [
+        "B0-07",
+        "B0-11"
+      ],
+      "source_rows": [
+        {
+          "table": "matriz_nomina",
+          "pk": 501
+        }
+      ],
+      "tenant_id": 93,
+      "category": 2,
+      "selection_reason": "Workshop (category 2) payroll row in foreign currency 68 with a non-zero converted amount.",
+      "coverage_tags": [
+        "foreign_currency",
+        "category_workshop",
+        "percentile_input"
+      ],
+      "expected_edge_cases": [
+        "Workshop percentile buckets must use the same annual package rule.",
+        "Currency conversion must not be applied twice (montodivisa is stored alongside sueldomensual)."
+      ],
+      "observed": {
+        "id_empresa": 93,
+        "id_cargo": 482,
+        "id_departamento": 305,
+        "sueldo_base": 987.0,
+        "sueldomensual": 1257.0,
+        "paqueteanual": 20000.0,
+        "factor": 15.0,
+        "annualisation_delta": 1145.0,
+        "id_tipodivisa": 68,
+        "montodivisa": 325.0,
+        "periodo": 0,
+        "status": "1",
+        "cargo_categoria": 2
+      },
+      "matrix": "nomina",
+      "capture": {
+        "page": "/matriz-nomina/?ca=2",
+        "json": [
+          "/matriz-nomina/datos_grafica.php",
+          "/matriz-jerarquizacion/datos_grafica.php",
+          "/matriz-resultados/datos_grafica.php",
+          "/matriz-resultados/datos_indicadores.php"
+        ]
+      }
+    },
+    {
+      "fixture_id": "M-NOM-06",
+      "kind": "matrix",
+      "provisional": true,
+      "reverify_after": [
+        "B0-07",
+        "B0-11"
+      ],
+      "source_rows": [
+        {
+          "table": "matriz_nomina",
+          "pk": 251
+        }
+      ],
+      "tenant_id": 75,
+      "category": 1,
+      "selection_reason": "Extreme low monthly salary (2.0) in foreign currency 68.",
+      "coverage_tags": [
+        "foreign_currency",
+        "extreme_low_value"
+      ],
+      "expected_edge_cases": [
+        "Low-value rounding: sub-unit salaries must survive export/import."
+      ],
+      "observed": {
+        "id_empresa": 75,
+        "id_cargo": 303,
+        "id_departamento": 202,
+        "sueldo_base": 1.0,
+        "sueldomensual": 2.0,
+        "paqueteanual": 10.0,
+        "factor": 5.0,
+        "annualisation_delta": 0.0,
+        "id_tipodivisa": 68,
+        "montodivisa": 100.0,
+        "periodo": 0,
+        "status": "1",
+        "cargo_categoria": 1
+      },
+      "matrix": "nomina",
+      "capture": {
+        "page": "/matriz-nomina/?ca=1",
+        "json": [
+          "/matriz-nomina/datos_grafica.php",
+          "/matriz-jerarquizacion/datos_grafica.php",
+          "/matriz-resultados/datos_grafica.php",
+          "/matriz-resultados/datos_indicadores.php"
+        ]
+      }
+    },
+    {
+      "fixture_id": "M-NOM-07",
+      "kind": "matrix",
+      "matrix": "nomina",
+      "provisional": true,
+      "reverify_after": [
+        "B0-07",
+        "B0-11"
+      ],
+      "source_rows": [
+        {
+          "table": "matriz_nomina",
+          "pk": 207
+        },
+        {
+          "table": "matriz_nomina",
+          "pk": 238
+        }
+      ],
+      "tenant_id": 57,
+      "category": 1,
+      "selection_reason": "The same document value appears on two payroll rows inside one tenant (placeholder-style document numbers such as '1' make this ambiguous).",
+      "coverage_tags": [
+        "duplicate_employee",
+        "placeholder_document"
+      ],
+      "expected_edge_cases": [
+        "Are duplicates legitimate (two positions) or data-entry errors?",
+        "Aggregations must not double-count unless intended.",
+        "Placeholder documents ('1', '2', '3'…) cannot be used as employee identity."
+      ],
+      "observed": {
+        "row_ids": [
+          207,
+          238
+        ],
+        "duplicate_count": 2,
+        "tenants": [
+          57
+        ]
+      },
+      "capture": {
+        "page": "/matriz-nomina/?ca=1",
+        "json": [
+          "/matriz-nomina/datos_grafica.php",
+          "/matriz-jerarquizacion/datos_grafica.php",
+          "/matriz-resultados/datos_grafica.php",
+          "/matriz-resultados/datos_indicadores.php"
+        ]
+      }
+    },
+    {
+      "fixture_id": "M-JER-01",
+      "kind": "matrix",
+      "provisional": true,
+      "reverify_after": [
+        "B0-07",
+        "B0-11"
+      ],
+      "source_rows": [
+        {
+          "table": "matriz_jerarquizacion",
+          "pk": 1
+        }
+      ],
+      "tenant_id": 57,
+      "category": "2",
+      "selection_reason": "Configured band for tenant 57 (non-default assignment, sueldomin 100).",
+      "coverage_tags": [
+        "configured_band",
+        "non_default",
+        "grade_band"
+      ],
+      "expected_edge_cases": [
+        "Band minimum and step percentages must round like legacy."
+      ],
+      "observed": {
+        "sueldomin": 100.0,
+        "porcentaje_grados": 10.0,
+        "porcentaje_pasos": 10.0,
+        "sueldomin_anual": 200.0,
+        "asignacion": "3",
+        "por_defecto": "0"
+      },
+      "matrix": "jerarquizacion",
+      "capture": {
+        "page": "/matriz-jerarquizacion/",
+        "json": [
+          "/matriz-nomina/datos_grafica.php",
+          "/matriz-jerarquizacion/datos_grafica.php",
+          "/matriz-resultados/datos_grafica.php",
+          "/matriz-resultados/datos_indicadores.php"
+        ]
+      }
+    },
+    {
+      "fixture_id": "M-JER-02",
+      "kind": "matrix",
+      "provisional": true,
+      "reverify_after": [
+        "B0-07",
+        "B0-11"
+      ],
+      "source_rows": [
+        {
+          "table": "matriz_jerarquizacion",
+          "pk": 24
+        }
+      ],
+      "tenant_id": 83,
+      "category": "1",
+      "selection_reason": "Configured band for the shared catalog tenant 83.",
+      "coverage_tags": [
+        "configured_band",
+        "shared_tenant_83",
+        "grade_band"
+      ],
+      "expected_edge_cases": [
+        "Shared tenant band visibility."
+      ],
+      "observed": {
+        "sueldomin": 500.0,
+        "porcentaje_grados": 40.0,
+        "porcentaje_pasos": 46.0,
+        "sueldomin_anual": 8000.0,
+        "asignacion": "2",
+        "por_defecto": "0"
+      },
+      "matrix": "jerarquizacion",
+      "capture": {
+        "page": "/matriz-jerarquizacion/",
+        "json": [
+          "/matriz-nomina/datos_grafica.php",
+          "/matriz-jerarquizacion/datos_grafica.php",
+          "/matriz-resultados/datos_grafica.php",
+          "/matriz-resultados/datos_indicadores.php"
+        ]
+      }
+    },
+    {
+      "fixture_id": "M-JER-03",
+      "kind": "matrix",
+      "provisional": true,
+      "reverify_after": [
+        "B0-07",
+        "B0-11"
+      ],
+      "source_rows": [
+        {
+          "table": "matriz_jerarquizacion",
+          "pk": 138
+        }
+      ],
+      "tenant_id": 93,
+      "category": "1",
+      "selection_reason": "High configured band (sueldomin 8500) for tenant 93.",
+      "coverage_tags": [
+        "configured_band",
+        "high_value",
+        "grade_band"
+      ],
+      "expected_edge_cases": [
+        "Large numbers and percentage rounding."
+      ],
+      "observed": {
+        "sueldomin": 8500.0,
+        "porcentaje_grados": 50.0,
+        "porcentaje_pasos": 20.0,
+        "sueldomin_anual": 100000.0,
+        "asignacion": "2",
+        "por_defecto": "0"
+      },
+      "matrix": "jerarquizacion",
+      "capture": {
+        "page": "/matriz-jerarquizacion/",
+        "json": [
+          "/matriz-nomina/datos_grafica.php",
+          "/matriz-jerarquizacion/datos_grafica.php",
+          "/matriz-resultados/datos_grafica.php",
+          "/matriz-resultados/datos_indicadores.php"
+        ]
+      }
+    },
+    {
+      "fixture_id": "M-JER-04",
+      "kind": "matrix",
+      "provisional": true,
+      "reverify_after": [
+        "B0-07",
+        "B0-11"
+      ],
+      "source_rows": [
+        {
+          "table": "matriz_jerarquizacion",
+          "pk": 59
+        }
+      ],
+      "tenant_id": 63,
+      "category": "1",
+      "selection_reason": "Unconfigured band (sueldomin 0, por_defecto default).",
+      "coverage_tags": [
+        "unconfigured_band",
+        "grade_band"
+      ],
+      "expected_edge_cases": [
+        "No band configured: results pages must show an empty state, not zeros that look real."
+      ],
+      "observed": {
+        "sueldomin": 0.0,
+        "porcentaje_grados": 0.0,
+        "porcentaje_pasos": 0.0,
+        "sueldomin_anual": 0.0,
+        "asignacion": "2",
+        "por_defecto": "1"
+      },
+      "matrix": "jerarquizacion",
+      "capture": {
+        "page": "/matriz-jerarquizacion/",
+        "json": [
+          "/matriz-nomina/datos_grafica.php",
+          "/matriz-jerarquizacion/datos_grafica.php",
+          "/matriz-resultados/datos_grafica.php",
+          "/matriz-resultados/datos_indicadores.php"
+        ]
+      }
+    },
+    {
+      "fixture_id": "M-RES-01",
+      "kind": "matrix",
+      "provisional": true,
+      "reverify_after": [
+        "B0-07",
+        "B0-11"
+      ],
+      "source_rows": [
+        {
+          "table": "matriz_resultados",
+          "pk": 24
+        }
+      ],
+      "tenant_id": 83,
+      "category": "2",
+      "selection_reason": "Localized decimal strings (\"588.000,00\") parsed as numbers: thousand and decimal separators inverted vs en-US.",
+      "coverage_tags": [
+        "localized_numbers"
+      ],
+      "expected_edge_cases": [
+        "Parsing must use es-VE semantics, not floatval()."
+      ],
+      "observed": {
+        "presupuesto_mensual": "588.000,00",
+        "presupuesto_anual": "1.000.000,00",
+        "ventas_mensual": "90.000,00",
+        "ventas_anual": "140.000,00"
+      },
+      "matrix": "resultados",
+      "capture": {
+        "page": "/matriz-resultados/?ca=2&as=1",
+        "json": [
+          "/matriz-nomina/datos_grafica.php",
+          "/matriz-jerarquizacion/datos_grafica.php",
+          "/matriz-resultados/datos_grafica.php",
+          "/matriz-resultados/datos_indicadores.php"
+        ]
+      }
+    },
+    {
+      "fixture_id": "M-RES-02",
+      "kind": "matrix",
+      "provisional": true,
+      "reverify_after": [
+        "B0-07",
+        "B0-11"
+      ],
+      "source_rows": [
+        {
+          "table": "matriz_resultados",
+          "pk": 136
+        }
+      ],
+      "tenant_id": 93,
+      "category": "1",
+      "selection_reason": "Localized numbers with category 1 (administrative) for tenant 93.",
+      "coverage_tags": [
+        "localized_numbers",
+        "category_admin"
+      ],
+      "expected_edge_cases": [
+        "Category split in the indicators."
+      ],
+      "observed": {
+        "presupuesto_mensual": "425.000,00",
+        "presupuesto_anual": "6.000.000,00",
+        "ventas_mensual": "350.000,00",
+        "ventas_anual": "5.000.000,00"
+      },
+      "matrix": "resultados",
+      "capture": {
+        "page": "/matriz-resultados/?ca=1&as=1",
+        "json": [
+          "/matriz-nomina/datos_grafica.php",
+          "/matriz-jerarquizacion/datos_grafica.php",
+          "/matriz-resultados/datos_grafica.php",
+          "/matriz-resultados/datos_indicadores.php"
+        ]
+      }
+    },
+    {
+      "fixture_id": "M-RES-03",
+      "kind": "matrix",
+      "provisional": true,
+      "reverify_after": [
+        "B0-07",
+        "B0-11"
+      ],
+      "source_rows": [
+        {
+          "table": "matriz_resultados",
+          "pk": 1
+        }
+      ],
+      "tenant_id": 59,
+      "category": "1",
+      "selection_reason": "All indicator inputs are the string '0' — the empty-indicator state.",
+      "coverage_tags": [
+        "empty_state"
+      ],
+      "expected_edge_cases": [
+        "Zero vs not-configured distinction."
+      ],
+      "observed": {
+        "presupuesto_mensual": "0",
+        "presupuesto_anual": "0",
+        "ventas_mensual": "0",
+        "ventas_anual": "0"
+      },
+      "matrix": "resultados",
+      "capture": {
+        "page": "/matriz-resultados/?ca=1&as=1",
+        "json": [
+          "/matriz-nomina/datos_grafica.php",
+          "/matriz-jerarquizacion/datos_grafica.php",
+          "/matriz-resultados/datos_grafica.php",
+          "/matriz-resultados/datos_indicadores.php"
+        ]
+      }
+    },
+    {
+      "fixture_id": "M-DES-01",
+      "kind": "matrix",
+      "provisional": true,
+      "reverify_after": [
+        "B0-07",
+        "B0-11"
+      ],
+      "source_rows": [
+        {
+          "table": "matriz_desempeno",
+          "pk": 2
+        }
+      ],
+      "tenant_id": 83,
+      "category": 1,
+      "selection_reason": "Approved increase with a bond in VEF and a concrete effective date.",
+      "coverage_tags": [
+        "approved_increase",
+        "bond_vef"
+      ],
+      "expected_edge_cases": [
+        "Approved vs proposed fields must not be mixed."
+      ],
+      "observed": {
+        "aumento_propuesto": 30,
+        "aumento_aprobado": 35,
+        "nuevo_sueldo_base_sugerido": 1300,
+        "efectivo_a_partir": "2023-12-09",
+        "bonos": "5000",
+        "moneda_bono": "VEF"
+      },
+      "matrix": "desempeno",
+      "capture": {
+        "page": "/matriz-desempeno/?ca=1",
+        "json": [
+          "/matriz-nomina/datos_grafica.php",
+          "/matriz-jerarquizacion/datos_grafica.php",
+          "/matriz-resultados/datos_grafica.php",
+          "/matriz-resultados/datos_indicadores.php"
+        ]
+      }
+    },
+    {
+      "fixture_id": "M-DES-02",
+      "kind": "matrix",
+      "provisional": true,
+      "reverify_after": [
+        "B0-07",
+        "B0-11"
+      ],
+      "source_rows": [
+        {
+          "table": "matriz_desempeno",
+          "pk": 15
+        }
+      ],
+      "tenant_id": 83,
+      "category": 1,
+      "selection_reason": "Zero-date effective date ('0000-00-00') — invalid in PostgreSQL.",
+      "coverage_tags": [
+        "zero_date"
+      ],
+      "expected_edge_cases": [
+        "Must become NULL, not 0001-01-01 or 1970-01-01."
+      ],
+      "observed": {
+        "aumento_propuesto": 0,
+        "aumento_aprobado": 0,
+        "nuevo_sueldo_base_sugerido": 0,
+        "efectivo_a_partir": "0000-00-00",
+        "bonos": "",
+        "moneda_bono": "VEF"
+      },
+      "matrix": "desempeno",
+      "capture": {
+        "page": "/matriz-desempeno/?ca=1",
+        "json": [
+          "/matriz-nomina/datos_grafica.php",
+          "/matriz-jerarquizacion/datos_grafica.php",
+          "/matriz-resultados/datos_grafica.php",
+          "/matriz-resultados/datos_indicadores.php"
+        ]
+      }
+    },
+    {
+      "fixture_id": "M-BEN-01",
+      "kind": "matrix",
+      "matrix": "beneficios",
+      "provisional": true,
+      "reverify_after": [
+        "B0-07",
+        "B0-11"
+      ],
+      "source_rows": [
+        {
+          "table": "beneficios",
+          "pk": 7
+        },
+        {
+          "table": "beneficios",
+          "pk": 20
+        }
+      ],
+      "tenant_id": 83,
+      "category": null,
+      "selection_reason": "Largest benefits set (tenant 83) with both Fijo and Ocasional rows and two periods (5, 6).",
+      "coverage_tags": [
+        "benefits_mixed_types",
+        "shared_tenant_83",
+        "benefits_cost",
+        "period"
+      ],
+      "expected_edge_cases": [
+        "Fijo vs Ocasional cost treatment must match legacy totals.",
+        "calculos_beneficios.total and .diferencia are stored as 0; the totals are computed in the page, so the expected output must be captured from the rendered table (B0-27)."
+      ],
+      "observed": {
+        "benefit_ids": [
+          7,
+          20
+        ],
+        "tipo_pago": {
+          "7": "Fijo",
+          "20": "Ocasional"
+        },
+        "calculation_row_ids": [
+          7,
+          13,
+          20
+        ],
+        "calculation_rows": [
+          {
+            "id": 7,
+            "id_periodo": 5,
+            "monto": 3000,
+            "cantidad_trabajadores": 200,
+            "frecuencia": 180,
+            "presupuesto": 2000000,
+            "total": 0,
+            "diferencia": 0
+          },
+          {
+            "id": 13,
+            "id_periodo": 6,
+            "monto": 100,
+            "cantidad_trabajadores": 150,
+            "frecuencia": 1,
+            "presupuesto": 220000,
+            "total": 0,
+            "diferencia": 0
+          },
+          {
+            "id": 20,
+            "id_periodo": 6,
+            "monto": 700,
+            "cantidad_trabajadores": 5,
+            "frecuencia": 4,
+            "presupuesto": 60000,
+            "total": 0,
+            "diferencia": 0
+          }
+        ],
+        "stored_total_all_zero": true,
+        "period_ids": [
+          5,
+          6
+        ]
+      },
+      "capture": {
+        "page": "/matriz-beneficios/",
+        "json": [
+          "/matriz-nomina/datos_grafica.php",
+          "/matriz-jerarquizacion/datos_grafica.php",
+          "/matriz-resultados/datos_grafica.php",
+          "/matriz-resultados/datos_indicadores.php"
+        ]
+      }
+    },
+    {
+      "fixture_id": "M-BEN-02",
+      "kind": "matrix",
+      "matrix": "beneficios",
+      "provisional": true,
+      "reverify_after": [
+        "B0-07",
+        "B0-11"
+      ],
+      "source_rows": [
+        {
+          "table": "beneficios",
+          "pk": 40
+        }
+      ],
+      "tenant_id": 93,
+      "category": null,
+      "selection_reason": "Tenant 93 benefits set (8 rows, all Fijo) linked to the configured band M-JER-03 and one period (12).",
+      "coverage_tags": [
+        "benefits_single_type",
+        "benefits_cost",
+        "period"
+      ],
+      "expected_edge_cases": [
+        "Combination with a configured band.",
+        "Single frequency/period only."
+      ],
+      "observed": {
+        "benefit_ids": [
+          40
+        ],
+        "tipo_pago": {
+          "40": "Fijo"
+        },
+        "calculation_row_ids": [
+          35
+        ],
+        "calculation_rows": [
+          {
+            "id": 35,
+            "id_periodo": 12,
+            "monto": 160,
+            "cantidad_trabajadores": 10,
+            "frecuencia": 226,
+            "presupuesto": 700000,
+            "total": 0,
+            "diferencia": 0
+          }
+        ],
+        "stored_total_all_zero": true,
+        "period_ids": [
+          12
+        ]
+      },
+      "capture": {
+        "page": "/matriz-beneficios/",
+        "json": [
+          "/matriz-nomina/datos_grafica.php",
+          "/matriz-jerarquizacion/datos_grafica.php",
+          "/matriz-resultados/datos_grafica.php",
+          "/matriz-resultados/datos_indicadores.php"
+        ]
+      }
+    },
+    {
+      "fixture_id": "M-CROSS-01",
+      "kind": "matrix",
+      "matrix": "cross_matrix",
+      "provisional": true,
+      "reverify_after": [
+        "B0-07",
+        "B0-11"
+      ],
+      "source_rows": [
+        {
+          "table": "matriz_nomina",
+          "pk": 481
+        },
+        {
+          "table": "matriz_nomina",
+          "pk": 482
+        },
+        {
+          "table": "matriz_jerarquizacion",
+          "pk": 138
+        },
+        {
+          "table": "matriz_resultados",
+          "pk": 136
+        }
+      ],
+      "tenant_id": 93,
+      "category": "1",
+      "selection_reason": "Tenant 93 has rows in payroll, hierarchy and results; exercises the join chain.",
+      "coverage_tags": [
+        "cross_matrix",
+        "tenant_join_chain",
+        "percentile_input"
+      ],
+      "expected_edge_cases": [
+        "Band lookup by grade for real salaries.",
+        "Percentile buckets must use the same annual package as the payroll matrix."
+      ],
+      "observed": {
+        "nomina_rows": 22,
+        "jerarquizacion_rows": 1,
+        "resultados_rows": 1,
+        "jerarquizacion_categoria": "1"
+      },
+      "capture": {
+        "page": "/matriz-nomina/?ca=1 + /matriz-jerarquizacion/ + /matriz-resultados/?ca=1&as=1",
+        "json": [
+          "/matriz-nomina/datos_grafica.php",
+          "/matriz-jerarquizacion/datos_grafica.php",
+          "/matriz-resultados/datos_grafica.php",
+          "/matriz-resultados/datos_indicadores.php"
+        ]
+      }
+    },
+    {
+      "fixture_id": "M-CROSS-02",
+      "kind": "matrix",
+      "matrix": "cross_matrix",
+      "provisional": true,
+      "reverify_after": [
+        "B0-07",
+        "B0-11"
+      ],
+      "source_rows": [
+        {
+          "table": "matriz_nomina",
+          "pk": 206
+        },
+        {
+          "table": "matriz_nomina",
+          "pk": 207
+        },
+        {
+          "table": "matriz_jerarquizacion",
+          "pk": 1
+        },
+        {
+          "table": "matriz_resultados",
+          "pk": 55
+        }
+      ],
+      "tenant_id": 57,
+      "category": "2",
+      "selection_reason": "Tenant 57 has rows in payroll, hierarchy and results; exercises the join chain.",
+      "coverage_tags": [
+        "cross_matrix",
+        "tenant_join_chain",
+        "percentile_input"
+      ],
+      "expected_edge_cases": [
+        "Band lookup by grade for real salaries.",
+        "Percentile buckets must use the same annual package as the payroll matrix."
+      ],
+      "observed": {
+        "nomina_rows": 61,
+        "jerarquizacion_rows": 1,
+        "resultados_rows": 1,
+        "jerarquizacion_categoria": "2"
+      },
+      "capture": {
+        "page": "/matriz-nomina/?ca=2 + /matriz-jerarquizacion/ + /matriz-resultados/?ca=2&as=1",
+        "json": [
+          "/matriz-nomina/datos_grafica.php",
+          "/matriz-jerarquizacion/datos_grafica.php",
+          "/matriz-resultados/datos_grafica.php",
+          "/matriz-resultados/datos_indicadores.php"
+        ]
+      }
+    }
+  ],
+  "coverage_gaps": [
+    {
+      "tag": "null_inputs",
+      "reason": "No NULLs exist in matriz_nomina inputs (sueldo_base/sueldomensual/paqueteanual/factor) or in matriz_jerarquizacion/matriz_resultados numeric text columns.",
+      "action": "Synthetic NULL fixtures required for B0-27."
+    },
+    {
+      "tag": "negative_values",
+      "reason": "No negative salary, factor or budget values exist in the snapshot.",
+      "action": "Add synthetic negative-value fixtures; the legacy UI never produced them."
+    }
+  ]
+}

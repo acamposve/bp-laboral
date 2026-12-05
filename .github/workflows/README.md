@@ -1,0 +1,19 @@
+# GitHub workflows
+
+## CI (`ci.yml`)
+
+Runs on `pull_request` and `push` to `main`.
+
+| Job name | Purpose |
+|---|---|
+| `Backend quality & tests` | Composer install, PHP 8.4 setup, PostgreSQL 16 migration, Pint, PHPStan level 8, Pest (Feature + Unit + Architecture) |
+| `Frontend build & browser checks` | Composer/PHP setup for `artisan serve`, npm ci, Vite build, Playwright + axe checks |
+
+The job `name` values are the required status-check contexts for `main` branch protection.
+
+## Release validation (`release-validation.yml`)
+
+Manual `workflow_dispatch` only. It runs the same quality gates plus the browser baseline, but it
+does **not** deploy and does **not** require production secrets. A future deploy workflow should be
+separate, use a protected `production` environment, and be explicitly gated so unconfigured secrets
+cannot fail PR checks.

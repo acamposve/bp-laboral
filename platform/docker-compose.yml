@@ -1,0 +1,68 @@
+# BPlaboral — modern platform (Phase 0 skeleton)
+#
+#   docker compose build
+#   docker compose up -d db redis mailpit
+#   docker compose run --rm app php artisan migrate --seed
+#   docker compose run --rm app php artisan test
+#
+# Ports on the host are offset (55432/6380) to avoid clashing with a local install.
+name: bplaboral
+
+services:
+  app:
+    build:
+      context: ./docker/php
+    working_dir: /app
+    volumes:
+      - ./:/app
+    environment:
+      DB_CONNECTION: pgsql
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_DATABASE: bplaboral
+      DB_USERNAME: bplaboral
+      DB_PASSWORD: secret
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      CACHE_STORE: redis
+      QUEUE_CONNECTION: redis
+      MAIL_MAILER: smtp
+      MAIL_HOST: mailpit
+      MAIL_PORT: 1025
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    command: ["sleep", "infinity"]
+
+  db:
+    image: postgres:16-alpine
+    ports:
+      - "55432:5432"
+    environment:
+      POSTGRES_DB: bplaboral
+      POSTGRES_USER: bplaboral
+      POSTGRES_PASSWORD: secret
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bplaboral -d bplaboral"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6380:6379"
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "8025:8025"
+      - "1025:1025"
+
+volumes:
+  pgdata:

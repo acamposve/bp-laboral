@@ -1,0 +1,63 @@
+# OS / editor
+.DS_Store
+*.swp
+.idea/
+*.iml
+
+# Secrets — never commit
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Phase 0 captures: large, machine-generated, may contain personal data
+artifacts/
+/fixtures/
+/discovery/
+/pic.odt
+
+# Legacy archives (duplicated; see docs/phase0/M0-01-drift-report.md)
+Legacy/*.zip
+Legacy/*.rar
+Legacy/*.sql
+*.rar
+*.zip
+
+# Legacy application source is a local-only reference: production credentials and PII.
+# Do not create a gitlink/submodule for Legacy/app/.git.
+Legacy/app/
+Legacy/app/.git/
+
+# Datasets / dumps
+*.sql
+*.sqlite
+
+# Laravel platform
+platform/vendor/
+platform/node_modules/
+platform/public/build/
+platform/public/hot
+platform/storage/*.key
+platform/storage/framework/cache/*/*
+platform/storage/framework/sessions/*/*
+platform/storage/framework/views/*/*
+platform/storage/logs/*.log
+platform/bootstrap/cache/*.php
+platform/.docker-cfg/
+platform/.npm-cache/
+platform/.phpunit.result.cache
+
+# Python
+__pycache__/
+*.pyc
+
+# Node
+node_modules/
+
+# Playwright / test output
+playwright-report/
+test-results/
+blob-report/
+playwright/.cache/
+.npm-cache/

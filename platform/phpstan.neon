@@ -1,0 +1,23 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    level: 8
+    paths:
+        - app/
+        - database/
+        - routes/
+        - tests/
+    # No blanket ignores: every suppression must name the symbol and carry a
+    # comment explaining why, so they get re-reviewed each phase.
+
+    ignoreErrors:
+        -
+            message: '#Call to an undefined method Pest\\PendingCalls\\TestCall::expect\(\)\.#'
+            path: tests/Architecture/BoundaryTest.php
+            # Pest 4 arch() returns a TestCall; its expect() macro is invisible to PHPStan
+            # without Pest's test-side PHPStan extension, which this skeleton does not install.
+        -
+            message: '#Access to an undefined property Pest\\Mixins\\Expectation.*::\$not\.#'
+            path: tests/Architecture/BoundaryTest.php
+            # ->not is a Pest dynamic expectation macro that PHPStan cannot resolve.
