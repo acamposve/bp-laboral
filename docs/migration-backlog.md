@@ -241,8 +241,8 @@ For tasks that have meaningful uncertainty, record **Best / Expected / Worst** a
   - Depends: B0-31, B0-32, B0-33.
   - Run migrations, seeds, formatting, static analysis, and tests.
   - Acceptance: pull request and main branch checks block failures.
-  - Evidence: local `main` with `origin https://github.com/acamposve/bp-laboral.git` only; `.github/workflows/ci.yml` defines `Backend quality & tests` (PG16 migration, Pint, PHPStan, Pest) and `Frontend build & browser checks` (npm ci, Vite build, Playwright/axe). PostgreSQL 16 migration validated locally; `release-validation.yml` is manual and secret-free. Protection payload/script in `scripts/`.
-  - Blocked: `gh` is not installed and no GitHub auth/token is available; the remote repository exists but is public/empty and the initial push failed (`could not read Username`). Branch protection has not been applied or verified. B0-34 remains partial.
+  - Evidence: remote `acamposve/bp-laboral` is private; `main` pushed at `d8e0e4d` and tracks `origin/main`. GitHub Actions run `47514961736` is green: `Backend quality & tests` and `Frontend build & browser checks` both success. Local PG16 migration, Pint, PHPStan, Pest, and Playwright/axe also pass. `release-validation.yml` is manual and secret-free. Protection payload/script in `scripts/`.
+  - Blocked: branch protection and rulesets both return HTTP 403 on this **private** repository on the GitHub Free plan: “Upgrade to GitHub Pro or make this repository public to enable this feature.” No protection is live. B0-34 remains partial; either GitHub Pro or a public repository is required. Classic protection also has no user-level bypass list: `enforce_admins:false` is owner/admin bypass, and `acamposve` is the only collaborator/admin.
 - [x] **B0-35 · Configure Tailwind and Vite** — 3 h.
   - Depends: B0-30.
   - Add design tokens, base typography, breakpoints, and asset compilation.

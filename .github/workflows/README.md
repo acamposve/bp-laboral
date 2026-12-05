@@ -34,3 +34,11 @@ Required checks are exactly:
 
 The payload requires pull requests, blocks force pushes and deletions, and leaves
 `enforce_admins: false` so the repository owner (`acamposve`) is the only bypass actor.
+
+### GitHub plan limitation
+
+On a **private** repository owned by a GitHub Free account, both classic branch protection and
+repository rulesets return HTTP 403. The repo must be upgraded to GitHub Pro or made public before
+the payload can be applied. Classic branch protection has no per-user bypass list; with
+`enforce_admins: false`, the repository owner/admin can bypass, and `acamposve` is the only
+collaborator/admin. Rulesets support bypass actors, but not user-level actors on personal repos.
