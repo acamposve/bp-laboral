@@ -1,10 +1,14 @@
 using System.Text.RegularExpressions;
 
+using Bplaboral.Web.Routing;
+
+using Microsoft.AspNetCore.Http;
+
 namespace Bplaboral.WebTests;
 
 public sealed class RouteInventoryTests
 {
-    private const string ProvisionalMarker = "Provisional — Awaiting Owner & Route Test Approval";
+    private const string Approval = "T0-12-ROUTES-001";
 
     [Fact]
     public void RouteInventory_HasAllExpectedRowsAndStructure()
@@ -19,14 +23,15 @@ public sealed class RouteInventoryTests
     }
 
     [Fact]
-    public void RouteInventory_IsExplicitlyProvisional()
+    public void RouteInventory_IsTheApprovedBaseline()
     {
         string inventory = ReadInventory();
         List<string[]> rows = ParseRows(inventory);
 
-        Assert.Contains("All target routes and redirect codes are Provisional — Awaiting Owner & Route Test Approval", inventory, StringComparison.Ordinal);
-        Assert.All(rows, row => Assert.Contains(ProvisionalMarker, row[7], StringComparison.Ordinal));
-        Assert.DoesNotContain("| Approved |", inventory, StringComparison.Ordinal);
+        Assert.Contains("Approved baseline (T0-12-ROUTES-001)", inventory, StringComparison.Ordinal);
+        Assert.Contains("Approval | **T0-12-ROUTES-001**", inventory, StringComparison.Ordinal);
+        Assert.All(rows, row => Assert.StartsWith($"**Approved — {Approval}", row[7], StringComparison.Ordinal));
+        Assert.Equal(18, rows.Count(row => row[7].Contains("policy deferred", StringComparison.Ordinal)));
     }
 
     [Fact]
@@ -42,23 +47,139 @@ public sealed class RouteInventoryTests
     }
 
     [Fact]
-    public void RouteInventory_RedirectAndQueryContractsAreProvisionalAndComplete()
+    public void Catalog_MatchesEveryApprovedInventoryRow()
     {
         List<string[]> rows = ParseRows(ReadInventory());
 
-        Assert.All(rows, row =>
-        {
-            Assert.True(
-                row[4] is "301" or "302" or "302 after POST"
-                || row[4].StartsWith("N/A", StringComparison.Ordinal),
-                $"Unexpected redirect type '{row[4]}' for {row[0]}");
-            Assert.False(string.IsNullOrWhiteSpace(row[5]), $"Missing query handling for {row[0]}");
-            Assert.False(string.IsNullOrWhiteSpace(row[6]), $"Missing auth/tenant notes for {row[0]}");
-        });
+        Assert.Equal(100, LegacyRouteCatalog.Routes.Count);
+        Assert.Equal(rows.Select(row => row[0]), LegacyRouteCatalog.Routes.Select(route => route.Id));
 
-        Assert.Contains(rows, row => row[5].Contains("ca=1", StringComparison.Ordinal));
-        Assert.Contains(rows, row => row[5].Contains("ca=2", StringComparison.Ordinal));
-        Assert.Contains(rows, row => row[3].StartsWith("Not Migrated (TBD)", StringComparison.Ordinal));
+        foreach (string[] row in rows)
+        {
+            LegacyRoute route = Assert.Single(LegacyRouteCatalog.Routes, candidate => candidate.Id == row[0]);
+            Assert.Equal(ParseLegacyPath(row[1]), route.LegacyPath);
+            Assert.Equal(ParseKind(row[3]), route.Kind);
+
+            if (route.Kind == LegacyRouteKind.Redirect)
+            {
+                Assert.Equal(ParseTarget(row[3]), route.TargetPath);
+                Assert.Equal(int.Parse(row[4][..3], System.Globalization.CultureInfo.InvariantCulture), route.StatusCode);
+            }
+            else if (route.Kind == LegacyRouteKind.Direct)
+            {
+                Assert.False(string.IsNullOrWhiteSpace(route.TargetPath));
+                Assert.Null(route.StatusCode);
+            }
+            else
+            {
+                Assert.Null(route.TargetPath);
+                Assert.Null(route.StatusCode);
+            }
+        }
+    }
+
+    [Fact]
+    public void UnmappedLegacyPath_IsNotSilentlyAccepted()
+    {
+        Assert.Null(LegacyRouteCatalog.Find("/definitely-not-in-the-approved-inventory"));
+        Assert.Null(LegacyRouteCatalog.Find("//external.example/path"));
+    }
+
+    [Fact]
+    public void QueryRules_MapCategoryActionsAndIdsAndDropFlashFlags()
+    {
+        Assert.True(LegacyRouteTargetBuilder.TryBuild(
+            Route("R-042"),
+            Query(("ca", "1"), ("inserted", "1")),
+            out string? administrative,
+            out int administrativeStatus));
+        Assert.Equal(302, administrativeStatus);
+        Assert.Equal("/organizacion/departamentos?categoria=administrativo", administrative);
+
+        Assert.True(LegacyRouteTargetBuilder.TryBuild(
+            Route("R-047"),
+            Query(("ca", "2"), ("new", "1"), ("ban", "1")),
+            out string? workshop,
+            out _));
+        Assert.Equal("/organizacion/cargos/nuevo?categoria=taller", workshop);
+
+        Assert.True(LegacyRouteTargetBuilder.TryBuild(
+            Route("R-049"),
+            Query(("id", "42"), ("nombre", "display-only")),
+            out string? description,
+            out _));
+        Assert.Equal("/organizacion/cargos/42/descripcion?categoria=administrativo", description);
+
+        Assert.False(LegacyRouteTargetBuilder.TryBuild(
+            Route("R-042"),
+            Query(("ca", "3")),
+            out _,
+            out int invalidStatus));
+        Assert.Equal(400, invalidStatus);
+
+        Assert.False(LegacyRouteTargetBuilder.TryBuild(Route("R-051"), Query(), out _, out int missingIdStatus));
+        Assert.Equal(400, missingIdStatus);
+    }
+
+    [Fact]
+    public void QueryRules_NeverPreserveDeleteIdOrArbitraryReturnTargets()
+    {
+        Assert.True(LegacyRouteTargetBuilder.TryBuild(
+            Route("R-057"),
+            Query(("deleteid", "7"), ("returnUrl", "https://evil.example")),
+            out string? location,
+            out _));
+
+        Assert.Equal("/compensacion/nomina", location);
+        Assert.DoesNotContain("deleteid", location, StringComparison.Ordinal);
+        Assert.DoesNotContain("returnUrl", location, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Approved301Alias_IsTheOnlyPermanentRedirect()
+    {
+        Assert.Equal(1, LegacyRouteCatalog.Routes.Count(route => route.StatusCode == 301));
+        Assert.Equal("R-097", LegacyRouteCatalog.Routes.Single(route => route.StatusCode == 301).Id);
+    }
+
+    private static LegacyRoute Route(string id) =>
+        LegacyRouteCatalog.Routes.Single(route => route.Id == id);
+
+    private static IQueryCollection Query(params (string Key, string Value)[] values)
+    {
+        return new QueryCollection(values.ToDictionary(
+            item => item.Key,
+            item => new Microsoft.Extensions.Primitives.StringValues(item.Value),
+            StringComparer.Ordinal));
+    }
+
+    private static LegacyRouteKind ParseKind(string target)
+    {
+        if (target.StartsWith("Direct →", StringComparison.Ordinal)) return LegacyRouteKind.Direct;
+        if (target.StartsWith("Redirect →", StringComparison.Ordinal)) return LegacyRouteKind.Redirect;
+        return LegacyRouteKind.NotMigrated;
+    }
+
+    private static string ParseLegacyPath(string legacy)
+    {
+        string raw = Regex.Match(legacy, "`([^`]+)`").Groups[1].Value.Split('?')[0];
+        if (raw.StartsWith("../", StringComparison.Ordinal))
+        {
+            raw = "/" + raw[3..];
+        }
+
+        if (raw.StartsWith("/uploads/", StringComparison.Ordinal))
+        {
+            return "/uploads";
+        }
+
+        return raw.Length > 1 ? raw.TrimEnd('/').ToLowerInvariant() : raw;
+    }
+
+    private static string? ParseTarget(string target)
+    {
+        Match match = Regex.Match(target, "→\\s*`([^`]+)`");
+        return match.Success ? match.Groups[1].Value : null;
     }
 
     private static string ReadInventory()
@@ -79,9 +200,7 @@ public sealed class RouteInventoryTests
             }
 
             string[] cells = trimmed.Split('|', StringSplitOptions.TrimEntries);
-            // Leading and trailing delimiters produce empty cells.
-            string[] row = cells[1..^1];
-            rows.Add(row);
+            rows.Add(cells[1..^1]);
         }
 
         return rows;

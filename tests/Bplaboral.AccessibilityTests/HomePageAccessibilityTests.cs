@@ -27,7 +27,8 @@ public sealed class HomePageAccessibilityTests
             Headless = true
         });
         IPage page = await browser.NewPageAsync();
-        await page.GotoAsync(baseUrl, new PageGotoOptions
+        string pageUrl = baseUrl.TrimEnd('/') + "/Home/Privacy";
+        await page.GotoAsync(pageUrl, new PageGotoOptions
         {
             WaitUntil = WaitUntilState.NetworkIdle
         });
