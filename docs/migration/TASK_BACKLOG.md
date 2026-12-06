@@ -384,7 +384,8 @@ T3-16 + T1-16 → T5-01/T5-02 → T5-03/T5-04 → T5-05/T5-06 → T5-07/T5-08 �
   - Application rollback and data rollback documented separately, including post-switch writes/files.
   - Restore verification compares counts/checksums.
   - No destructive production test; the rules in `docs/migration/BACKUP_ROLLBACK_SPEC.md` are followed and D-01/D-08 gaps remain explicit.
-- **Verification (2026-12-06, local):** `python3 scripts/backup_restore_drill.py` — PASS; 5 synthetic rows before/after, checksum match, backup 0.366 s, restore 0.320 s, one post-switch row detected and not replayed (owner decision required). Writer-lease, file-manifest, and delta tests — 3/3. No production data or credentials were used.
+- **Verification (2026-12-06, local):** `python3 scripts/backup_restore_drill.py` — PASS; 5 synthetic rows before/after, checksum match, backup 0.366 s, restore 0.320 s, one post-switch row detected and not replayed (owner decision required). Writer-lease, file-manifest, and delta tests — 3/3.
+- **CI verification (2026-12-06):** backend [47711446221](https://github.com/acamposve/bp-laboral/actions/runs/47711446221) — PASS, 105/105 tests, 0 skipped; backup/restore drill step PASS; artifact `backend-quality-47711446221-1` expires 2026-12-20. Frontend [47711446255](https://github.com/acamposve/bp-laboral/actions/runs/47711446255) — axe 1/1; web 48/49 with 1 readiness skip. No production data or credentials were used.
 
 ## T0-15 — Slice 0 acceptance review
 
