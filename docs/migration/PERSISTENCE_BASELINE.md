@@ -78,13 +78,24 @@ Enforcing *deployment* prerequisites (staging/production must have a database, k
 
 ### 3.2 Aspire
 
-The existing opt-in switch is unchanged: the AppHost adds PostgreSQL only when `Aspire:UsePostgres=true`. When enabled, the connection string is injected under the documented key:
+**Current behaviour — delivered by `T0-05b`, awaiting external acceptance.** PostgreSQL is part of
+the default local composition: `Aspire:UsePostgres` is `true` in the code default and explicitly in
+`src/Bplaboral.AppHost/appsettings.json` and `appsettings.Development.json`. The AppHost adds the
+PostgreSQL resource and injects its connection string under the documented key:
 
 ```csharp
 web.WithEnvironment("ConnectionStrings__Default", database).WaitFor(database);
 ```
 
-So Aspire, `dotnet run`, and tests all read the same key — no second connection-string name exists.
+`Aspire__UsePostgres=false` (environment variable) or `"UsePostgres": false` in the AppHost settings
+runs the web application alone, without a database. So Aspire, `dotnet run`, and tests all read the
+same key — no second connection-string name exists.
+
+**Historical observation (2026-12-06 audit of T0-05/T0-06a), kept as evidence.** This file previously
+said: *"The existing opt-in switch is unchanged: the AppHost adds PostgreSQL only when
+`Aspire:UsePostgres=true`"*, with the key `false` by default, so the default local environment had no
+database. That is superseded by `T0-05b`; the injection point above is unchanged and remains the only
+one.
 
 ---
 
