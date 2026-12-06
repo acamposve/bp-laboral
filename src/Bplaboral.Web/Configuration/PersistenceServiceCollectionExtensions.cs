@@ -1,4 +1,5 @@
 using Bplaboral.Infrastructure.Persistence;
+using Bplaboral.ServiceDefaults;
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -69,6 +70,15 @@ public static class PersistenceServiceCollectionExtensions
             DatabaseOptions options = provider.GetRequiredService<IOptions<DatabaseOptions>>().Value;
             builder.UseBplaboralNpgsql(options);
         });
+
+        // Readiness for the dependency this registration introduced (T0-05b). Registered next to
+        // the context so the check cannot exist without the context, or the reverse.
+        services.AddHealthChecks()
+            .AddCheck<PostgresReadinessCheck>(
+                "postgres",
+                failureStatus: null,
+                tags: [HealthCheckDefaults.Readiness],
+                timeout: HealthCheckDefaults.CheckTimeout);
 
         return services;
     }
