@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Status | **Planning draft — scaffold, harness, and CI gates complete; Slice 0 not accepted; business slices gated** |
-| Version | 0.17 |
+| Status | **Planning draft — scaffold, harness, CI gates, and route compatibility complete; Slice 0 not accepted; business slices gated** |
+| Version | 0.18 |
 | Date | 2026-12-06 |
 | Governing documents | [`constitution.md`](../../constitution.md) (binding, amendment A-001); [`docs/adr/0001-pin-dotnet-lts.md`](../adr/0001-pin-dotnet-lts.md) (Accepted; SDK pin superseded); [`docs/adr/0002-sdk-11-0-100-pin.md`](../adr/0002-sdk-11-0-100-pin.md) (Accepted) |
 | Target | **`net10.0`** built with **.NET SDK `11.0.100`** and runtime `10.0.15`, ASP.NET Core MVC + Razor, Aspire-orchestrated modular monolith, PostgreSQL + EF Core |
@@ -40,7 +40,7 @@
 | ADRs | **ADR 0001 Accepted** for the .NET LTS baseline; **ADR 0002 Accepted** re-pins SDK `11.0.100`; no other ADRs present | `docs/adr/0001-pin-dotnet-lts.md`, `docs/adr/0002-sdk-11-0-100-pin.md` |
 | Migration reports | **None present** | same |
 | Table map | **Per-table document absent.** Constitution cites 36 keep / 11 owner-confirmation / 27 dead-or-archive; 74 tables remain `UNRESOLVED` | `constitution.md:88-93`; `table_reconciliation.template.*`; §2.3 |
-| Tests / CI | **Seven harness axes exist** (88 C#/browser cases across five test projects, plus six Python scanner tests: unit, PostgreSQL integration, web, golden-master, ETL, security/tenancy, accessibility, and synthetic-fixture guard); CI includes secret/PII scans, dependency audit, migration drift, and 14-day artifact retention (T0-09, verified 2026-12-06) | `dotnet test` results; `.github/workflows/*`; §3.7 |
+| Tests / CI | **Seven harness axes exist** (103 C#/browser cases across five test projects, plus six Python scanner tests: unit, PostgreSQL integration, web, golden-master, ETL, security/tenancy, accessibility, and synthetic-fixture guard); CI includes secret/PII scans, dependency audit, migration drift, and 14-day artifact retention (T0-09, verified 2026-12-06) | `dotnet test` results; `.github/workflows/*`; §3.7 |
 
 ### 1.2 What this plan delivers
 
@@ -783,7 +783,7 @@ This applies to every gate in §6.1 and §6.2 (`D-01`–`D-08`, `G-EVID`, `G-FRE
 | 4 (conditional, weeks 14–22) | Slice 3 payroll/bands/results; Slice 4 benefits model in parallel after S1 | D-01, D-04, D-05 (S3), D-06 | Payroll schema/import staging, band/benefit models, capture harness, synthetic cases; no formula/rounding claims | S3/S4 accepted (T3-16/T4-09); D-01/D-04/D-05/D-06 resolved |
 | 5 (conditional, weeks 20–26) | Slice 5 performance; hardening; cutover readiness | D-01, D-04, D-06, D-08 | Performance models/UI shells, competency catalog interfaces, hardening; no scoring/categories or production cutover | S5 accepted (T5-12); D-01/D-04/D-06 resolved; D-08 before any production cutover |
 
-If a gate remains open past a wave's planning window, the wave does not silently proceed: it records the blocking gate, completes only §6.4 work, and re-plans after the owner decision. The .NET 10 scaffold (T0-01/T0-02), EF baseline (T0-06a), PostgreSQL readiness (T0-05b), CI PostgreSQL (T0-07a), seven-axis harness (T0-07), and synthetic fixture generator (T0-08) are complete; remaining Wave 1 work is T0-12 route implementation and T0-03 owner evidence.
+If a gate remains open past a wave's planning window, the wave does not silently proceed: it records the blocking gate, completes only §6.4 work, and re-plans after the owner decision. The .NET 10 scaffold (T0-01/T0-02), EF baseline (T0-06a), PostgreSQL readiness (T0-05b), CI PostgreSQL (T0-07a), seven-axis harness (T0-07), and synthetic fixture generator (T0-08) are complete; remaining Wave 1 work is T0-03 owner evidence.
 
 > **Status of that sentence (2026-12-06, after T0-11b).** The EF baseline was delivered by `T0-06a`, CI execution of PostgreSQL by `T0-07a`, the PostgreSQL container path by `T0-05b`, the seven-axis harness by `T0-07`, the synthetic-only generator by `T0-08`, the CI/security gates by `T0-09`, and fail-closed deployed-configuration validation by `T0-11b`. `T0-13b` is complete; `T0-03` still needs owner evidence and `T0-12` route implementation remains. No data/business gate is closed by this note.
 
@@ -816,6 +816,7 @@ If a gate remains open past a wave's planning window, the wave does not silently
 | 2026-12-05 | 0.8 | AppHost/ServiceDefaults, `/alive`/`/health`, PII-safe logging/correlation, and route-inventory tests added; T0-13 complete; T0-05 runtime pending; no schema/business logic | Migration lead |
 | 2026-12-06 | 0.9 | Owner re-pinned the toolchain to SDK `11.0.100` (ADR 0002, constitution A-001); target framework unchanged at `net10.0`. Dump filename updated to `Legacy/BPlaboral_database_dump.sql` (same SHA-256). Evidence base re-verified against the present `Legacy/` tree; Verification & Blockers split into current and historical blocks. No gate was closed and no schema/business logic was added | Migration lead |
 | 2026-12-06 | 0.10 | Owner decisions recorded as constitution **A-002**: legacy tree never versioned (and purged at decommission), synthetic-only fixtures (no anonymization path), D-06/D-07 confirmed Open with no signed baseline. Plan updated accordingly and T0-06 split into T0-06a/T0-06b in the backlog. No gate closed, no behavior change | Migration lead |
+| 2026-12-06 | 0.18 | T0-12 approved route map implemented: 100-route catalog, redirects/query rules, 404 policy deferral, canonical HTTPS, and tests; 102 backend cases + axe 1/1 | Migration lead |
 | 2026-12-06 | 0.17 | T0-13b verified in hosted CI: allow-listed log schema, W3C trace context, metric-label policy, exception sanitization, and EF logging test; 87 backend cases + axe 1/1 | Migration lead |
 | 2026-12-06 | 0.16 | T0-11b verified in hosted CI (81 backend cases, axe 1/1); local/CI remains runnable; production secret-store choice remains D-08 | Migration lead |
 | 2026-12-06 | 0.15 | T0-11b fail-closed deployed-configuration validation and startup tests delivered; local/CI remains runnable; production secret-store choice remains D-08 | Migration lead |
@@ -1051,9 +1052,9 @@ Preserved as recorded. Where a line below states the SDK version, **ADR 0002 sup
   - `dotnet build BPlaboral.slnx -warnaserror` — PASS (0 warnings, 0 errors; 11 projects).
   - `dotnet build BPlaboral.slnx -warnaserror --no-restore` — PASS (0 warnings, 0 errors; 11 projects).
   - `dotnet build BPlaboral.slnx -c Release -warnaserror --no-restore` — PASS (0 warnings, 0 errors).
-  - `dotnet test BPlaboral.slnx --filter "Category!=Accessibility"` with a local ephemeral PostgreSQL 18.6 — PASS (87 passed, 0 failed, 0 skipped: TestHarness 21, Unit 8, Integration 24, Web 34).
+  - `dotnet test BPlaboral.slnx --filter "Category!=Accessibility"` with a local ephemeral PostgreSQL 18.6 — PASS (102 passed, 0 failed, 0 skipped: TestHarness 21, Unit 8, Integration 24, Web 49).
   - `dotnet test tests/Bplaboral.TestHarness` — PASS (21 golden-master/ETL/security/synthetic-guard/generator cases).
-  - `dotnet test BPlaboral.slnx --no-build --configuration Release --filter "Category!=Accessibility"` with PostgreSQL — PASS (87 passed; 0 skipped).
+  - `dotnet test BPlaboral.slnx --no-build --configuration Release --filter "Category!=Accessibility"` with PostgreSQL — PASS (102 passed; 0 skipped).
   - `BPLABORAL_A11Y_BASE_URL=http://127.0.0.1:5080 dotnet test tests/Bplaboral.AccessibilityTests --configuration Release` — PASS (1 axe scan; initial target-size violation fixed in `site.css`).
   - `dotnet sln BPlaboral.slnx list` — PASS (11 projects: 6 source + 5 test projects).
   - `dotnet format BPlaboral.slnx --verify-no-changes --no-restore` — PASS.

@@ -1,5 +1,6 @@
 using Bplaboral.ServiceDefaults;
 using Bplaboral.Web.Configuration;
+using Bplaboral.Web.Routing;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
@@ -13,8 +14,10 @@ builder.Services.AddBplaboralPersistence(builder.Configuration);
 builder.Services.AddBplaboralRuntimeValidation(builder.Configuration, builder.Environment);
 
 var app = builder.Build();
+app.UseCanonicalHost();
 app.UseW3CTraceContext();
 app.UseCorrelationId();
+app.UseLegacyRoutes();
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
