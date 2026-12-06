@@ -178,16 +178,31 @@ A container/CI service works the same way: point the variable at it. The remaini
 | Service | GitHub Actions `services.postgres`, published on `127.0.0.1:5432` for the job | Ephemeral container with no volume: destroying the runner destroys the data. |
 | Health check | `pg_isready -U bplaboral_ci -d bplaboral_ci` (5 s interval, 12 retries, 10 s start period) | GitHub fails the job if the service never becomes healthy. |
 | Preflight step | Waits up to 60 s for `127.0.0.1:5432` to accept a connection, using bash `/dev/tcp` only | Separates "service down" from "test logic" and needs no extra tool. |
-| Credentials | `bplaboral_ci` / throwaway password, created with the container | CI-only, ephemeral, not a production secret, not committed to a shared store. |
+| Credentials | **Fixed CI-only pair**: user `bplaboral_ci`, password `bplaboral_ci_ephemeral` | Literal values on purpose. The instance is a container that lives for one job, holds nothing of value, has no volume and is not reachable from outside the runner; it grants no access to any other system. Moving the pair to GitHub secrets would add indirection without protection. Never reuse it outside this throwaway service. |
 | `BPLABORAL_TEST_POSTGRES` | Admin connection string for the job | Each test creates and drops its own uniquely named database. No shared or production database is ever touched. |
 | `BPLABORAL_REQUIRE_POSTGRES` | `1` | A missing or unreachable server **fails** the run instead of skipping, so the pipeline cannot report a false green. |
+| No-skip assertion | `dotnet test` writes a TRX file and a final step fails if any result has `outcome="NotExecuted"` | Makes "tests must not be skipped" enforceable regardless of which mechanism a future change might use. |
 | Steps preserved | locked restore, `dotnet format --verify-no-changes`, Debug and Release builds with `-warnaserror`, full `dotnet test` | Same gates as before, plus the database the integration tests need. |
 
 Local development keeps the previous behaviour: without `BPLABORAL_TEST_POSTGRES` the PostgreSQL tests are reported as **Skipped**, so a workstation with no database is not blocked.
 
 **Verified in CI (2026-12-06).** PR #10, run [47642503531](https://github.com/acamposve/bp-laboral/actions/runs/47642503531): the preflight logged `PostgreSQL accepted a connection on attempt 1`, and the test step reported `Failed: 0, Passed: 5, Skipped: 0` (UnitTests), `Failed: 0, Passed: 22, Skipped: 0` (IntegrationTests — the six PostgreSQL cases executed) and `Failed: 0, Passed: 15, Skipped: 0` (WebTests). Total 42 executed, 0 skipped.
 
-**Failure behaviour (verified locally, not by breaking CI on purpose).** Running the integration suite with `BPLABORAL_REQUIRE_POSTGRES=1` and no reachable server produces six failures with `BPLABORAL_TEST_POSTGRES is not set while BPLABORAL_REQUIRE_POSTGRES=1 ... refusing to skip the test`, instead of six skips. In CI the same path is reached if the service is unavailable; the `pg_isready` health check and the preflight step fail the job even earlier.
+### 5.3 Guard behaviour of the six migration tests
+
+Executed on 2026-12-06 by running the **real** `PostgresMigrationTests` class (`--filter FullyQualifiedName~PostgresMigrationTests`), not the guard method in isolation:
+
+| Scenario | Variables | Result |
+|---|---|---|
+| A — local, no database | none | `Failed: 0, Passed: 0, Skipped: 6` |
+| B — required, no database | `BPLABORAL_REQUIRE_POSTGRES=1` | `Failed: 6, Passed: 0, Skipped: 0` — message: `BPLABORAL_TEST_POSTGRES is not set while BPLABORAL_REQUIRE_POSTGRES=1 ... refusing to skip the test` |
+| C — database available | both variables | `Failed: 0, Passed: 6, Skipped: 0` |
+| D — configured but unreachable | `BPLABORAL_TEST_POSTGRES` pointing at a closed port | `Failed: 6, Passed: 0, Skipped: 0` — `Npgsql.NpgsqlException: Failed to connect to 127.0.0.1:59999` |
+
+Each test calls `PostgresTestDatabase.EnsureAvailable()` exactly once; the decision lives in that single method (configured → continue, required and missing → throw, otherwise → skip). No test duplicates the logic.
+
+**Audit note (2026-12-06).** A follow-up report claimed the tests still contained `Skip.IfNot(...)` before `EnsureAvailable()`, and that `backend-quality.yml` restored twice (locked and unlocked). Neither is present on `main` at `80bfba6`: the only `Skip.If` call in the solution is the single one inside `EnsureAvailable()`, and the workflow contains one restore, already `--locked-mode`. No code change was made for those two claims. The documentation of the credential *was* imprecise and is corrected above.
+
 
 **What CI does not do:** no migration is applied to a shared or production database, no deployment is performed, and the golden-master/ETL/security/accessibility harnesses still do not exist (`T0-07` remains open for them).
 
