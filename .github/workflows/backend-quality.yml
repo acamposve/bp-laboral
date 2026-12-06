@@ -20,8 +20,12 @@ jobs:
     # Ephemeral PostgreSQL for the persistence integration tests (T0-07a).
     # - Explicit patch tag: never `latest`. It is the same image the Aspire AppHost
     #   provisions locally, so CI and local composition agree.
-    # - Credentials are created with the throwaway container and exist only for this
-    #   job. They are not production secrets and are not stored in the repository.
+    # - The user and password below are a FIXED, CI-ONLY credential pair. They are
+    #   literal values on purpose: the instance is a container that lives for one job,
+    #   holds no data of any value, has no volume, and cannot be reached from outside
+    #   the runner. They grant no access to any other system, so moving them to GitHub
+    #   secrets would add indirection without adding protection.
+    # - Never reuse this pair outside this throwaway service.
     # - The service has no volume: destroying the runner destroys the data.
     services:
       postgres:
@@ -83,4 +87,20 @@ jobs:
         run: dotnet build BPlaboral.slnx --no-restore --configuration Release -warnaserror
 
       - name: Test
-        run: dotnet test BPlaboral.slnx --no-build --configuration Release
+        run: >-
+          dotnet test BPlaboral.slnx --no-build --configuration Release
+          --logger "trx;LogFileName=results.trx" --results-directory TestResults
+
+      # Acceptance criterion for T0-07a: this pipeline must never report green while
+      # tests were skipped. The guard inside the tests already turns a missing server
+      # into a failure; this step makes the criterion enforceable no matter which
+      # mechanism a future change might use to skip them.
+      - name: Assert no test was skipped
+        run: |
+          skipped=$(grep -rho 'outcome="NotExecuted"' TestResults | wc -l)
+          if [ "$skipped" -ne 0 ]; then
+            echo "Found $skipped skipped test(s) in this run; CI must not skip tests." >&2
+            grep -rho 'testName="[^"]*" [^>]*outcome="NotExecuted"' TestResults | head -20 >&2
+            exit 1
+          fi
+          echo "No tests were skipped."
