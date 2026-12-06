@@ -116,6 +116,52 @@ public sealed class BplaboralDbContextModelTests
     }
 
     [Fact]
+    public void Missing_postgres_fails_instead_of_skipping_when_the_environment_requires_it()
+    {
+        // CI sets BPLABORAL_REQUIRE_POSTGRES=1 so a missing or broken service fails the run
+        // instead of silently skipping the migration tests (T0-07a).
+        string? previousServer = Environment.GetEnvironmentVariable(PostgresTestDatabase.EnvironmentVariable);
+        string? previousRequire = Environment.GetEnvironmentVariable(PostgresTestDatabase.RequireEnvironmentVariable);
+
+        try
+        {
+            Environment.SetEnvironmentVariable(PostgresTestDatabase.EnvironmentVariable, null);
+            Environment.SetEnvironmentVariable(PostgresTestDatabase.RequireEnvironmentVariable, "1");
+
+            InvalidOperationException failure =
+                Assert.Throws<InvalidOperationException>(PostgresTestDatabase.EnsureAvailable);
+
+            Assert.Contains(PostgresTestDatabase.EnvironmentVariable, failure.Message, StringComparison.Ordinal);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(PostgresTestDatabase.EnvironmentVariable, previousServer);
+            Environment.SetEnvironmentVariable(PostgresTestDatabase.RequireEnvironmentVariable, previousRequire);
+        }
+    }
+
+    [Fact]
+    public void Missing_postgres_skips_when_the_environment_does_not_require_it()
+    {
+        string? previousServer = Environment.GetEnvironmentVariable(PostgresTestDatabase.EnvironmentVariable);
+        string? previousRequire = Environment.GetEnvironmentVariable(PostgresTestDatabase.RequireEnvironmentVariable);
+
+        try
+        {
+            Environment.SetEnvironmentVariable(PostgresTestDatabase.EnvironmentVariable, null);
+            Environment.SetEnvironmentVariable(PostgresTestDatabase.RequireEnvironmentVariable, null);
+
+            // The skip signal is what makes xUnit report Skipped instead of Passed.
+            Assert.Throws<SkipException>(PostgresTestDatabase.EnsureAvailable);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(PostgresTestDatabase.EnvironmentVariable, previousServer);
+            Environment.SetEnvironmentVariable(PostgresTestDatabase.RequireEnvironmentVariable, previousRequire);
+        }
+    }
+
+    [Fact]
     public void Design_time_placeholder_cannot_reach_a_database()
     {
         // Pins the safety properties of the design-time fallback: an unconfigured
