@@ -1,0 +1,15 @@
+{
+  "case_id": "SYNTH-GM-001",
+  "amount": 1234.5,
+  "nullable": null,
+  "rounding": {
+    "mode": "half-up",
+    "decimals": 2
+  },
+  "items": [
+    {
+      "code": "SYNTH-A",
+      "value": 10.005
+    }
+  ]
+}

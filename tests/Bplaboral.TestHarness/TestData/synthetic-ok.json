@@ -1,0 +1,7 @@
+{
+  "marker": "SYNTHETIC-ONLY",
+  "email": "worker@example.invalid",
+  "documento": "SYNTH-DOC-9001-001",
+  "salary": "SYNTHETIC",
+  "notes": "No real worker, document, salary, email, password, or key."
+}

@@ -2,15 +2,15 @@
 
 | Field | Value |
 |---|---|
-| Status | **Planning draft — not approved for implementation** |
-| Version | 0.11 |
+| Status | **Planning draft — authorized Slice 0 foundation underway; Slice 0 acceptance pending** |
+| Version | 0.12 |
 | Date | 2026-12-06 |
 | Companion plan | [`MIGRATION_PLAN.md`](./MIGRATION_PLAN.md) |
 | Audit record | [`AUDIT_2026-12-06.md`](./AUDIT_2026-12-06.md) |
 | Persistence baseline | [`PERSISTENCE_BASELINE.md`](./PERSISTENCE_BASELINE.md) |
 | Governing document | [`constitution.md`](../../constitution.md) (amendments A-001, A-002); ADRs [`0001`](../adr/0001-pin-dotnet-lts.md) and [`0002`](../adr/0002-sdk-11-0-100-pin.md) |
 | Total tasks | **84** top-level (S0: 15, S1: 16, S2: 16, S3: 16, S4: 9, S5: 12), plus 5 child tasks from splits |
-| Changes made | 2026-12-06 (0.11): **T0-06a executed and closed** — EF Core/Npgsql baseline, typed options, conditional registration, empty baseline migration, pinned `dotnet-ef` 10.0.15, and PostgreSQL-backed tests; T0-07 unblocked. Parent T0-06 stays open via T0-06b (D-01). No decision gate was closed and no business schema was created. 2026-12-06 (0.10): owner decisions A-002 applied, T0-06 split, child tasks created. |
+| Changes made | 2026-12-06 (0.12): **T0-07 executed and closed** — golden-master comparator, deterministic ETL rerun harness, cross-tenant matrix, synthetic-fixture guard, and Playwright/axe accessibility scan; CI wired; T0-08/T0-09 unblocked. T0-05b acceptance evidence recorded. 2026-12-06 (0.11): **T0-06a executed and closed** — EF Core/Npgsql baseline, typed options, conditional registration, empty baseline migration, pinned `dotnet-ef` 10.0.15, and PostgreSQL-backed tests. No decision gate was closed and no business schema was created. |
 
 > **No PII or secrets.** Tasks name sensitive tables/columns only to scope controls. No real users, workers, salaries, documents, passwords, keys, or connection strings are included.
 
@@ -46,7 +46,7 @@
 
 - `Ready (pending prerequisites/owner input)` — the task's immediate next action is owner input or preparation; this is **not** implementation approval.
 - `Blocked (gate)` — at least one named decision gate must close before the task can start.
-- `In progress` · `Done` · `Deferred` — execution states; **T0-01 and T0-02 are Done**, no task is in progress or deferred.
+- `In progress` · `Done` · `Deferred` — execution states; **T0-01, T0-02, T0-05, T0-06a, T0-07, and T0-13 are Done**, no top-level task is in progress or deferred.
 
 ---
 
@@ -154,19 +154,19 @@ T3-16 + T1-16 → T5-01/T5-02 → T5-03/T5-04 → T5-05/T5-06 → T5-07/T5-08 �
 
 - **Layer:** `Bplaboral.AppHost`, `Bplaboral.ServiceDefaults`, `Bplaboral.Web`, `Bplaboral.Infrastructure`
 - **Depends on:** T0-02 · **Parallel:** yes
-- **Status:** **Done (2026-12-05)** — AppHost/ServiceDefaults wiring; Web resource reached Running; optional PostgreSQL container path not exercised. **Audit note (2026-12-06):** acceptance criterion 2 (“health/readiness endpoints distinguish database readiness”) is **not** met — `/health` runs a single `self` check and is mapped only in Development or with `Health:ExposeReadiness=true`. The task remains Done for its delivered scope, but the criterion is carried forward as follow-up work, not as a closed item. **Superseded note (after `T0-05b`, awaiting external acceptance):** the container path was exercised non-interactively in a local run reported by the author (the AppHost started `postgres:18.6`; the web resource answered `/health` with `200`; no command output for that run is recorded in this repository), PostgreSQL is now part of the default local composition, and readiness reports PostgreSQL and the data-protection key ring. This note records behaviour; `T0-05`'s status and **acceptance are unchanged**.
+- **Status:** **Done (2026-12-05)** — AppHost/ServiceDefaults wiring; Web resource reached Running; optional PostgreSQL container path not exercised. **Audit note (2026-12-06):** acceptance criterion 2 (“health/readiness endpoints distinguish database readiness”) is **not** met — `/health` runs a single `self` check and is mapped only in Development or with `Health:ExposeReadiness=true`. The task remains Done for its delivered scope, but the criterion is carried forward as follow-up work, not as a closed item. **Superseded note (after `T0-05b`, locally evidenced 2026-12-06):** the AppHost started `postgres:18.6`, the web resource answered `/health` with `200 {"status":"ready"}`, and `/alive` with `200 {"status":"alive"}`; command/output evidence is recorded under `T0-05b`. PostgreSQL is now part of the default local composition, and readiness reports PostgreSQL and the data-protection key ring.
 - **Evidence:** `constitution.md:22` (Aspire for local composition/health/telemetry), `:25-39`; `src/Bplaboral.AppHost`, `src/Bplaboral.ServiceDefaults`, `BPlaboral.slnx`; at the time of writing, optional Postgres wiring defaulted to disabled (superseded by `T0-05b`); `/alive` and `/health` tests in `tests/Bplaboral.WebTests/HealthEndpointTests.cs`, with readiness tests in `ReadinessEndpointTests.cs` and `ReadinessProbeResourceTests.cs`.
 - **Gates:** G-NET resolved; D-08 for production topology only.
 - **Tests:** D — n/a; PG — resource starts and accepts a connection; W — `/health`/`/alive`; GM — n/a; ETL — n/a; SEC — no secrets in AppHost config; A11Y — n/a.
 - **Acceptance criteria:**
-  - `dotnet run --project src/Bplaboral.AppHost --launch-profile http` starts the dashboard and the Web resource with `Aspire:UsePostgres=false`. The optional `Aspire:UsePostgres=true` PostgreSQL container path remains to be exercised. *(Superseded by `T0-05b`: the container path was exercised non-interactively. The criterion is left as written to preserve the record; its conclusion is not current.)*
+  - `dotnet run --project src/Bplaboral.AppHost --launch-profile http` starts the dashboard and the Web resource; with `Aspire:UsePostgres=true` (the default) it also starts PostgreSQL. Exercised 2026-12-06: `postgres:18.6` started; `/health` returned `200 {"status":"ready"}`; `/alive` returned `200 {"status":"alive"}`.
   - Health/readiness endpoints distinguish database readiness.
   - Local secrets come from user-secrets/environment, never `appsettings` committed values.
   - Aspire is not used as a justification for microservices.
 
 ### T0-05b — PostgreSQL composition and dependency-aware readiness
 
-- **Status:** Ready (created 2026-12-06 from the unmet T0-05 criterion; no owner input required)
+- **Status:** **Done (2026-12-06)** — PostgreSQL is in the default local composition; readiness reports PostgreSQL and data protection; local AppHost + `/health` evidence recorded
 - **Scope:** make the local PostgreSQL resource part of the default composition and make readiness reflect real dependencies instead of a single `self` check.
 - **Acceptance criteria:**
   - `dotnet run --project src/Bplaboral.AppHost --launch-profile http` starts Web **and** PostgreSQL, and the Web resource reaches `Running` while waiting for the database.
@@ -175,6 +175,7 @@ T3-16 + T1-16 → T5-01/T5-02 → T5-03/T5-04 → T5-05/T5-06 → T5-07/T5-08 �
   - Bodies contain status only: no connection string, credential, host, or schema detail.
   - Tests cover the ready, degraded, and unavailable paths without mocks standing in for the database.
 - **Traceability (audit finding A-9, 2026-12-06):** verified that `/health` answers `ready` (200) while a configured database is unreachable, because readiness runs a single `self` check. That is the gap this task closes. **Not advanced by T0-06a.**
+- **Evidence (2026-12-06):** `dotnet run --project src/Bplaboral.AppHost/Bplaboral.AppHost.csproj --no-build --launch-profile http` with SDK `11.0.100` and Docker: AppHost dashboard started, PostgreSQL container `postgres:18.6` reached `Up`, Web listened on `http://127.0.0.1:5186`, and `/health` returned `200` `{"status":"ready"}` while `/alive` returned `200` `{"status":"alive"}`. The readiness body contained no host, credential, database, or schema detail. Unit/Web tests cover ready, degraded, and unavailable paths; CI provisions PostgreSQL for the integration/readiness suites.
 
 ## T0-06 — EF Core baseline, naming, and first migration
 
@@ -201,15 +202,15 @@ T3-16 + T1-16 → T5-01/T5-02 → T5-03/T5-04 → T5-05/T5-06 → T5-07/T5-08 �
   - `dotnet ef migrations script` — the baseline emits **only** `__EFMigrationsHistory`; no business table.
   - Integration tests against a real PostgreSQL server: apply, roll back, idempotent rerun, and "no business/legacy table exists". The tests created a disposable PostgreSQL 18 cluster; the four PostgreSQL cases **ran and passed** (not skipped).
   - Without a test server the six PostgreSQL cases are reported **Skipped**, so an unconfigured environment can never show a false PASS.
-  - **Independent audit (2026-12-06, post-merge):** seven findings inside T0-06a scope were corrected in a follow-up change — test/environment isolation, an unconnectable design-time placeholder, the idempotent deployment script (documented and pinned), stricter connection-string validation, and three test-quality gaps. Integration suite is now 19 cases, 6 of which require PostgreSQL. Details: `docs/migration/PERSISTENCE_BASELINE.md` §9. CI still provisions no PostgreSQL, so those six skip there (`T0-07`).
+  - **Independent audit (2026-12-06, post-merge):** seven findings inside T0-06a scope were corrected in a follow-up change — test/environment isolation, an unconnectable design-time placeholder, the idempotent deployment script (documented and pinned), stricter connection-string validation, and three test-quality gaps. Integration suite is now 19 cases, 6 of which require PostgreSQL. Details: `docs/migration/PERSISTENCE_BASELINE.md` §9. At the time of that audit CI provisioned no PostgreSQL, so those six skipped there; `T0-07a` has since added the ephemeral service and anti-skip guard.
 - **Acceptance criteria (met):**
   - A migration exists and applies cleanly to an empty PostgreSQL database, and rolls back. ✔
   - No business or legacy table is created; the migration is infrastructure-only. ✔
   - Connection configuration comes from `ConnectionStrings:Default` and is never hardcoded. ✔
   - The decided conventions (provider, key name, migrations assembly, sensitive-data logging off, conditional registration) are documented in the repository and exercised by tests. ✔
   - Behaviour when PostgreSQL is not enabled is defined and tested: the app starts, the context is not registered. ✔
-- **Handover:** dependency-aware readiness is `T0-05b`; fail-closed startup validation is `T0-11b`; the permanent test harness (including Testcontainers for all seven test types) is `T0-07`.
-- **Blocks:** `T0-07` — now unblocked.
+- **Handover:** dependency-aware readiness was `T0-05b` (Done); fail-closed startup validation is `T0-11b`; the permanent seven-axis test harness is `T0-07` (Done).
+- **Blocks:** `T0-07` — completed 2026-12-06.
 
 ### T0-06b — First business-schema migration (D-01)
 
@@ -222,19 +223,19 @@ T3-16 + T1-16 → T5-01/T5-02 → T5-03/T5-04 → T5-05/T5-06 → T5-07/T5-08 �
 
 ## T0-07 — Test harness for all seven test types
 
-- **Layer:** `tests/Bplaboral.UnitTests`, `IntegrationTests`, `WebTests`; CI
+- **Layer:** `tests/Bplaboral.UnitTests`, `IntegrationTests`, `WebTests`, `TestHarness`, `AccessibilityTests`; CI
 - **Depends on:** T0-06a (the D-01-dependent `T0-06b` is not a prerequisite) · **Parallel:** no
-- **Status:** Ready (prerequisite `T0-06a` satisfied on 2026-12-06)
-- **Evidence:** `constitution.md:126-137` (test categories), `:131` (structured golden masters, not pixels); `docs/migration/PERSISTENCE_BASELINE.md` §5 (current suites and the `BPLABORAL_TEST_POSTGRES` convention that the harness must generalise).
-- **Traceability (audit finding A-8, 2026-12-06):** CI runs `dotnet test` without a PostgreSQL service, so the six PostgreSQL migration cases are skipped there and a green pipeline does not prove migration application. Provisioning the database service and generalising the skip convention belongs to this task. **Not advanced by T0-06a.**
+- **Status:** **Done (2026-12-06)** — all seven harness axes implemented; backend suite 65 cases and accessibility scan wired into CI
+- **Evidence:** `constitution.md:126-137` (test categories), `:131` (structured golden masters, not pixels); `docs/migration/PERSISTENCE_BASELINE.md` §5; `tests/Bplaboral.TestHarness` (golden-master, ETL, security/tenancy, synthetic guard); `tests/Bplaboral.AccessibilityTests` (Playwright + axe); `.github/workflows/backend-quality.yml` and `frontend-browser.yml`.
+- **Traceability (audit finding A-8, 2026-12-06):** T0-07a provisioned PostgreSQL in CI and removed the false-green skip path; this task adds the remaining golden-master, ETL, security/tenancy, accessibility, and synthetic-fixture harnesses.
 - **Gates:** G-NET resolved; prerequisite T0-06a satisfied; no decision gate of its own.
-- **Tests:** D — sample test; PG — Testcontainers PostgreSQL; W — `WebApplicationFactory` smoke; GM — JSON comparator skeleton; ETL — rerun harness; SEC — cross-tenant matrix skeleton; A11Y — axe/Playwright skeleton.
+- **Tests:** D — unit/architecture; PG — PostgreSQL integration; W — `WebApplicationFactory`; GM — structured JSON comparator; ETL — deterministic rerun harness; SEC — cross-tenant matrix; A11Y — Playwright + axe. CI runs `Category!=Accessibility` in the backend job and the accessibility scan in the web job.
 - **Acceptance criteria:**
-  - All seven test projects/harnesses exist and run in CI; no SQLite substitute for PostgreSQL.
+  - All seven test axes (D/PG/W/GM/ETL/SEC/A11Y) exist and run in CI; no SQLite substitute for PostgreSQL.
   - Golden-master comparator supports decimals, nulls, rounding metadata, and explicit exceptions.
   - Accessibility harness runs at least one page scan and fails on serious violations.
   - Test data is synthetic; a guard test fails if a real-looking PII fixture is committed.
-- **Status detail (2026-12-06):** split. `T0-07a` (PostgreSQL executed in CI) is **Done**; the remaining harness types — golden-master comparator, ETL rerun harness, security/tenancy matrix, accessibility scan, synthetic-fixture guard — stay **open** under this parent. The parent is not complete until those exist.
+- **Status detail (2026-12-06):** `T0-07a` (PostgreSQL executed in CI) is **Done**. The remaining axes are now implemented: `tests/Bplaboral.TestHarness` (golden-master comparator, ETL rerun, cross-tenant matrix, synthetic-fixture guard) and `tests/Bplaboral.AccessibilityTests` (Playwright + axe). The backend job filters out `Category=Accessibility`; the web job starts the app and runs the scan. No SQLite substitute is used.
 
 ### T0-07a — PostgreSQL executed in CI (D-01-independent)
 
@@ -255,7 +256,7 @@ T3-16 + T1-16 → T5-01/T5-02 → T5-03/T5-04 → T5-05/T5-06 → T5-07/T5-08 �
 
 - **Layer:** `tests/*`, `Bplaboral.Infrastructure` (test-only fixture builder)
 - **Depends on:** T0-07 · **Parallel:** yes
-- **Status:** Blocked (prerequisite T0-07; synthetic-only; real-data derivation permanently excluded by A-002)
+- **Status:** Ready (prerequisite T0-07 satisfied; synthetic-only; real-data derivation permanently excluded by A-002)
 - **Evidence:** `constitution.md:113`, `:135` and amendment **A-002** (synthetic-only; no anonymization path); snapshot PII columns (`matriz_nomina.nombre/documento`, `usuarios.email/password`) named only to scope prohibitions. Specification: `docs/migration/SYNTHETIC_FIXTURES_SPEC.md` (deterministic scenarios, `83`/`0`, `ca=1`/`ca=2`, edge cases, prohibitions).
 - **Gates:** G-NET resolved; D-01 only for any real-data derivation.
 - **Tests:** D — generator invariants; PG — load into test schema; W — n/a; GM — fixture determinism; ETL — repeatable output; SEC — PII scan; A11Y — n/a.
@@ -270,8 +271,8 @@ T3-16 + T1-16 → T5-01/T5-02 → T5-03/T5-04 → T5-05/T5-06 → T5-07/T5-08 �
 
 - **Layer:** `Tests`, `AppHost` (CI job definitions), repository CI configuration
 - **Depends on:** T0-07 · **Parallel:** yes
-- **Status:** Blocked (prerequisite T0-07; G-NET resolved) — two workflows exist (`.github/workflows/backend-quality.yml`, `frontend-browser.yml`) but neither provisions PostgreSQL, runs the remaining gates, or has its purpose documented; see the traceability note below
-- **Traceability (audit finding A-10, 2026-12-06):** the two workflows were merged with PR #7 without being part of the declared T0-06a scope. `backend-quality.yml` restores, formats, builds and tests but provides no PostgreSQL service. `frontend-browser.yml` is misnamed: it starts the ASP.NET Core app and curls `/alive`; it runs no frontend build and no browser or accessibility checks. Documenting or replacing them is this task's work. **Not advanced by T0-06a.**
+- **Status:** Ready (prerequisite T0-07 satisfied; PostgreSQL and accessibility jobs exist; remaining quality/security gates pending)
+- **Traceability (audit finding A-10, 2026-12-06):** the workflows were merged with PR #7 outside the declared T0-06a scope. `backend-quality.yml` now provisions PostgreSQL, filters the accessibility category, and retains the skipped-test guard; `frontend-browser.yml` now builds the solution, starts the app, installs Chromium, and runs the axe scan. Remaining T0-09 gates are secret/PII scans, dependency audit, migration drift, and merge-blocking retention.
 - **Evidence:** `constitution.md:137` (state checks/results), `:113` (no PII/secrets in artifacts).
 - **Gates:** G-NET resolved.
 - **Tests:** D — n/a; PG — integration job; W — web tests; GM — golden tests; ETL — ETL tests; SEC — secret scan, dependency audit, PII scan; A11Y — a11y job.
@@ -1403,12 +1404,12 @@ T3-16 + T1-16 → T5-01/T5-02 → T5-03/T5-04 → T5-05/T5-06 → T5-07/T5-08 �
 
 | Slice | Tasks | Ready (pending prerequisites/owner input) | Blocked (gate) | Done |
 |---|---:|---:|---:|---:|
-| S0 | 15 | 3 | 7 | 5 |
+| S0 | 15 | 4 | 5 | 6 |
 | S1 | 16 | 0 | 16 | 0 |
 | S2 | 16 | 1 | 15 | 0 |
 | S3 | 16 | 0 | 16 | 0 |
 | S4 | 9 | 0 | 9 | 0 |
 | S5 | 12 | 0 | 12 | 0 |
-| **Total** | **84** | **4** | **75** | **5** |
+| **Total** | **84** | **5** | **73** | **6** |
 
-> Counts cover the 84 top-level tasks only; child tasks created by splits (`T0-05b`, `T0-06a`, `T0-06b`, `T0-11b`, `T0-13b`) are tracked inside their parent and do not change the totals. **T0-06 is counted under Done** because its D-01-independent scope (`T0-06a`) is complete and verified; `T0-06b` remains Blocked on D-01 and is tracked as a child. **Done:** T0-01 (toolchain pin/ADR — SDK `11.0.100` per ADR 0002), T0-02 (solution scaffold/build/test), T0-05 (AppHost/ServiceDefaults + Web startup; readiness gap carried to T0-05b), T0-06a (EF Core/PostgreSQL persistence baseline, 2026-12-06), and T0-13 (observability baseline; schema gap carried to T0-13b). **Ready:** T0-03 (evidence pack re-verified; table map and signed dispositions outstanding), T0-07 (test harness — prerequisite satisfied), T0-12 (route tests added, redirect implementation pending), and T2-08 (14/12 arithmetic/owner confirmation). **Blocked:** tasks whose named gates/prerequisites remain open, including D-01/D-07/D-08 and all later-slice work. T0-15 (Slice 0 acceptance) remains blocked by D-01 evidence.
+> Counts cover the 84 top-level tasks only; child tasks created by splits (`T0-05b`, `T0-06a`, `T0-06b`, `T0-11b`, `T0-13b`) are tracked inside their parent and do not change the totals. **T0-06 is counted under Done** because its D-01-independent scope (`T0-06a`) is complete and verified; `T0-06b` remains Blocked on D-01 and is tracked as a child. **Done:** T0-01 (toolchain pin/ADR — SDK `11.0.100` per ADR 0002), T0-02 (solution scaffold/build/test), T0-05 (AppHost/ServiceDefaults + Web startup; readiness follow-up `T0-05b` Done), T0-06a (EF Core/PostgreSQL persistence baseline, 2026-12-06), T0-07 (all seven harness axes, 2026-12-06), and T0-13 (observability baseline; schema gap carried to T0-13b). **Ready:** T0-03 (evidence pack re-verified; table map and signed dispositions outstanding), T0-08 (synthetic fixtures), T0-09 (remaining CI gates), T0-12 (route tests added, redirect implementation pending), and T2-08 (14/12 arithmetic/owner confirmation). **Blocked:** tasks whose named gates/prerequisites remain open, including D-01/D-07/D-08 and all later-slice work. T0-15 (Slice 0 acceptance) remains blocked by D-01 evidence.

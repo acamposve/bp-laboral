@@ -89,6 +89,7 @@ jobs:
       - name: Test
         run: >-
           dotnet test BPlaboral.slnx --no-build --configuration Release
+          --filter "Category!=Accessibility"
           --logger trx --results-directory TestResults
 
       # Acceptance criterion for T0-07a: this pipeline must never report green while

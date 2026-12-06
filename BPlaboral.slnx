@@ -8,7 +8,9 @@
     <Project Path="src/Bplaboral.Web/Bplaboral.Web.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Bplaboral.AccessibilityTests/Bplaboral.AccessibilityTests.csproj" />
     <Project Path="tests/Bplaboral.IntegrationTests/Bplaboral.IntegrationTests.csproj" />
+    <Project Path="tests/Bplaboral.TestHarness/Bplaboral.TestHarness.csproj" />
     <Project Path="tests/Bplaboral.UnitTests/Bplaboral.UnitTests.csproj" />
     <Project Path="tests/Bplaboral.WebTests/Bplaboral.WebTests.csproj" />
   </Folder>
