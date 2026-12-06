@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | **Preparation — specification plus a partial implementation delivered 2026-12-05 (§12.1); gaps remain** |
+| Status | **Specification — implementation completed by T0-13b (2026-12-06); production retention/export policy remains D-08** |
 | Date | 2026-12-05 |
 | Scope | Structured logs, traces, metrics, correlation IDs, health/readiness endpoints, and PII/secret redaction |
 | Related | `constitution.md:22`, `:110`, `:113`; `MIGRATION_PLAN.md` §3.7, §6.4; `TASK_BACKLOG.md` T0-13 |
@@ -200,7 +200,7 @@ Every event should use this shape (field names are illustrative; no values):
 
 This specification does not require this document to create a `.NET` solution, project, logger, exporter, health check, dashboard, or schema. The delivered baseline is narrower than §5/§6/§8 require; §12.1 records exactly what exists and what does not.
 
-### 12.1 Implementation drift (audited 2026-12-06)
+### 12.1 Historical implementation drift (audited 2026-12-06; resolved by T0-13b)
 
 | Requirement in this specification | State in the repository | Evidence |
 |---|---|---|
@@ -213,7 +213,17 @@ This specification does not require this document to create a `.NET` solution, p
 | Metrics for auth/ETL/backup flows | **Not implemented** — only ASP.NET Core, HTTP client, and runtime instrumentation | `Extensions.cs` |
 | §11 verification list | **Partial** — health/correlation/redaction tests exist; no PII-injection test across traces/metrics, no EF Core logging test, no exception-sanitization test, no metrics cardinality test | `tests/Bplaboral.*` |
 
-**Status implication:** `TASK_BACKLOG.md` records T0-13 as **Done** on the strength of the delivered baseline. That status is **not** withdrawn here, but it must not be read as "this specification is fully implemented". Closing the gaps above is follow-up work and must be scheduled explicitly; it is not authorised by this document.
+**Status implication (historical).** T0-13 recorded the delivered baseline; T0-13b closed the gaps above on 2026-12-06. Production exporter/retention/access choices remain D-08.
+
+### 12.2 T0-13b implementation (2026-12-06)
+
+- Logs use an explicit allow-list schema (`SafeTelemetrySchema.LogFields`); `SafeLogContext` only accepts typed operation/outcome/duration/count/error/dependency fields.
+- `event_id` is a stable string code; numeric `EventId.Id` is not emitted.
+- Exception `Message` is never emitted; only `exception_type` and a sanitized `error_code`.
+- W3C `traceparent`/`tracestate` is parsed by `W3CTraceContextMiddleware` when the host has not already started an Activity; invalid headers are ignored. Correlation remains validated/echoed.
+- Metric labels are limited to `route`, `method`, `status_class`, `outcome`, `dependency`, `operation`; identity/PII labels are rejected by policy.
+- EF Core sensitive-data logging is asserted off; tests cover allow-list fields, trace/span IDs, log injection, exception-message omission, and metric-label denial.
+- `/health` still returns only aggregate status. Production exporter/retention/access remain D-08.
 
 ## 13. Evidence
 

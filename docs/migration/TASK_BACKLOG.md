@@ -3,14 +3,14 @@
 | Field | Value |
 |---|---|
 | Status | **Planning draft — authorized Slice 0 foundation underway; Slice 0 acceptance pending** |
-| Version | 0.16 |
+| Version | 0.17 |
 | Date | 2026-12-06 |
 | Companion plan | [`MIGRATION_PLAN.md`](./MIGRATION_PLAN.md) |
 | Audit record | [`AUDIT_2026-12-06.md`](./AUDIT_2026-12-06.md) |
 | Persistence baseline | [`PERSISTENCE_BASELINE.md`](./PERSISTENCE_BASELINE.md) |
 | Governing document | [`constitution.md`](../../constitution.md) (amendments A-001, A-002); ADRs [`0001`](../adr/0001-pin-dotnet-lts.md) and [`0002`](../adr/0002-sdk-11-0-100-pin.md) |
 | Total tasks | **84** top-level (S0: 15, S1: 16, S2: 16, S3: 16, S4: 9, S5: 12), plus 5 child tasks from splits |
-| Changes made | 2026-12-06 (0.16): **T0-11b executed and closed** — fail-closed runtime configuration validation for deployed environments, non-sensitive failure codes, and startup tests; hosted CI verified; production secret-store selection remains D-08. 2026-12-06 (0.15): **T0-09 executed and closed** — secret/PII scanners with unit tests, dependency vulnerability audit, migration-drift check, branch-protection-compatible job names, and 14-day artifact retention; hosted CI verified. 2026-12-06 (0.14): **T0-09 gates implemented** — secret/PII scanners with unit tests, dependency vulnerability audit, migration-drift check, branch-protection-compatible job names, and 14-day artifact retention. 2026-12-06 (0.13): **T0-08 executed and closed** — deterministic synthetic-only scenario generator, PII/secret guard coverage, and PostgreSQL JSONB load into a disposable fixture schema; no business schema or data-policy decision created. 2026-12-06 (0.12): **T0-07 executed and closed** — golden-master comparator, deterministic ETL rerun harness, cross-tenant matrix, synthetic-fixture guard, and Playwright/axe accessibility scan; CI wired; T0-08/T0-09 unblocked. T0-05b acceptance evidence recorded. 2026-12-06 (0.11): **T0-06a executed and closed** — EF Core/Npgsql baseline, typed options, conditional registration, empty baseline migration, pinned `dotnet-ef` 10.0.15, and PostgreSQL-backed tests. No decision gate was closed and no business schema was created. |
+| Changes made | 2026-12-06 (0.17): **T0-13b executed and closed** — allow-listed log schema, safe scope fields, exception-message removal, W3C trace-context acceptance, metrics-label policy, and EF sensitive-logging test. 2026-12-06 (0.16): **T0-11b executed and closed** — fail-closed runtime configuration validation for deployed environments, non-sensitive failure codes, and startup tests; hosted CI verified; production secret-store selection remains D-08. 2026-12-06 (0.15): **T0-09 executed and closed** — secret/PII scanners with unit tests, dependency vulnerability audit, migration-drift check, branch-protection-compatible job names, and 14-day artifact retention; hosted CI verified. 2026-12-06 (0.14): **T0-09 gates implemented** — secret/PII scanners with unit tests, dependency vulnerability audit, migration-drift check, branch-protection-compatible job names, and 14-day artifact retention. 2026-12-06 (0.13): **T0-08 executed and closed** — deterministic synthetic-only scenario generator, PII/secret guard coverage, and PostgreSQL JSONB load into a disposable fixture schema; no business schema or data-policy decision created. 2026-12-06 (0.12): **T0-07 executed and closed** — golden-master comparator, deterministic ETL rerun harness, cross-tenant matrix, synthetic-fixture guard, and Playwright/axe accessibility scan; CI wired; T0-08/T0-09 unblocked. T0-05b acceptance evidence recorded. 2026-12-06 (0.11): **T0-06a executed and closed** — EF Core/Npgsql baseline, typed options, conditional registration, empty baseline migration, pinned `dotnet-ef` 10.0.15, and PostgreSQL-backed tests. No decision gate was closed and no business schema was created. |
 
 > **No PII or secrets.** Tasks name sensitive tables/columns only to scope controls. No real users, workers, salaries, documents, passwords, keys, or connection strings are included.
 
@@ -46,7 +46,7 @@
 
 - `Ready (pending prerequisites/owner input)` — the task's immediate next action is owner input or preparation; this is **not** implementation approval.
 - `Blocked (gate)` — at least one named decision gate must close before the task can start.
-- `In progress` · `Done` · `Deferred` — execution states; **T0-01, T0-02, T0-05, T0-06a, T0-07, T0-08, T0-09, and T0-13 are Done**, no top-level task is in progress or deferred.
+- `In progress` · `Done` · `Deferred` — execution states; **T0-01, T0-02, T0-05, T0-06a, T0-07, T0-08, T0-09, T0-11b, T0-13, and T0-13b are Done**, no top-level task is in progress or deferred.
 
 ---
 
@@ -359,7 +359,7 @@ T3-16 + T1-16 → T5-01/T5-02 → T5-03/T5-04 → T5-05/T5-06 → T5-07/T5-08 �
 
 ### T0-13b — Observability gaps from the 2026-12-06 audit
 
-- **Status:** Ready (created 2026-12-06 from `OBSERVABILITY_SPEC.md` §12.1)
+- **Status:** **Done (2026-12-06)** — allow-listed logs, W3C trace context, metric-label policy, exception sanitization, and EF logging verification delivered
 - **Scope:** close the measured gap between the T0-13 specification and the delivered baseline. T0-13 stays Done for what it delivered; this task carries the remainder.
 - **Acceptance criteria:**
   - Log schema extended to the required fields: `service`, `service_version`, `environment`, `trace_id`, `span_id`, `operation`, `outcome`, `duration_ms`, `count`, `error_code`, `dependency`; `event_id` emitted as a stable code, not a numeric id.
@@ -368,6 +368,7 @@ T3-16 + T1-16 → T5-01/T5-02 → T5-03/T5-04 → T5-05/T5-06 → T5-07/T5-08 �
   - `traceparent`/`tracestate` accepted and propagated; correlation id remains validated and echoed.
   - Verification: synthetic PII/secret injection across logs, traces, and metrics; EF Core sensitive-data logging disabled and SQL parameters absent; metric labels free of user/tenant identifiers; log-injection (control-character) test.
   - `/health` remains free of schema and secret detail.
+- **Verification (2026-12-06, CI procedure):** backend with ephemeral PostgreSQL 18.6 and `BPLABORAL_REQUIRE_POSTGRES=1` — PASS 87/87, 0 skipped; TRX guard PASS; web — 33 passed, 1 PostgreSQL-dependent readiness skip; axe — PASS 1/1; Debug/Release builds and format — PASS. Hosted backend run [47707694117](https://github.com/acamposve/bp-laboral/actions/runs/47707694117) (87/87, 0 skipped) and web/accessibility run [47707694101](https://github.com/acamposve/bp-laboral/actions/runs/47707694101) (axe 1/1; web 33/34 with 1 readiness skip); artifacts expire 2026-12-20. Unit tests cover allow-list schema, safe scope fields, trace/span IDs, exception-message omission, log injection, and metric-label denial; integration covers EF sensitive-data logging off.
 
 ## T0-14 — Backup, restore, and rollback drill harness
 

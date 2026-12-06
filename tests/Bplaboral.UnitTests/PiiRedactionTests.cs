@@ -1,3 +1,6 @@
+using System.Diagnostics;
+using System.Text.Json;
+
 using Bplaboral.ServiceDefaults;
 
 using Microsoft.Extensions.Logging;
@@ -34,7 +37,7 @@ public sealed class PiiRedactionTests
     }
 
     [Fact]
-    public void RedactingLogger_RedactsMessageAndException()
+    public void Logger_EmitsOnlyAllowListedFieldsAndNeverParameterValuesOrExceptionMessage()
     {
         using var writer = new StringWriter();
         using var provider = new RedactingConsoleLoggerProvider(writer, LogLevel.Information);
@@ -52,11 +55,85 @@ public sealed class PiiRedactionTests
             "Synthetic failure");
 
         string output = writer.ToString();
-        Assert.DoesNotContain("worker@example.invalid", output, StringComparison.Ordinal);
-        Assert.DoesNotContain("SYNTH-DOC-9001-001", output, StringComparison.Ordinal);
-        Assert.DoesNotContain("1234.50", output, StringComparison.Ordinal);
-        Assert.DoesNotContain("not-a-real-secret", output, StringComparison.Ordinal);
-        Assert.Contains("[REDACTED", output, StringComparison.Ordinal);
-        Assert.Contains("\"level\":\"Information\"", output, StringComparison.Ordinal);
+        string[] lines = output.Split('\n', StringSplitOptions.RemoveEmptyEntries);
+        Assert.Equal(2, lines.Length);
+
+        foreach (string line in lines)
+        {
+            using JsonDocument document = JsonDocument.Parse(line);
+            JsonElement root = document.RootElement;
+            Assert.All(root.EnumerateObject(), property => Assert.Contains(property.Name, SafeTelemetrySchema.LogFields));
+
+            Assert.DoesNotContain("worker@example.invalid", line, StringComparison.Ordinal);
+            Assert.DoesNotContain("SYNTH-DOC-9001-001", line, StringComparison.Ordinal);
+            Assert.DoesNotContain("1234.50", line, StringComparison.Ordinal);
+            Assert.DoesNotContain("not-a-real-secret", line, StringComparison.Ordinal);
+            Assert.False(root.TryGetProperty("exception_message", out _));
+        }
+
+        using JsonDocument first = JsonDocument.Parse(lines[0]);
+        Assert.Equal("Information", first.RootElement.GetProperty("level").GetString());
+        Assert.Equal("log", first.RootElement.GetProperty("event_id").GetString());
+        Assert.Equal("Bplaboral", first.RootElement.GetProperty("service").GetString());
+    }
+
+    [Fact]
+    public void Logger_EmitsSafeScopeFieldsAndStableEventCode()
+    {
+        using var writer = new StringWriter();
+        using var provider = new RedactingConsoleLoggerProvider(writer, LogLevel.Information);
+        ILogger logger = provider.CreateLogger("SafeScopeTests");
+
+        using (SafeLogContext.BeginScope(new SafeLogFields
+        {
+            Operation = "catalog.read",
+            Outcome = "success",
+            DurationMs = 12.5,
+            Count = 3,
+            ErrorCode = "bad\ncode",
+            Dependency = "postgres"
+        }))
+        {
+            logger.LogInformation(new EventId(42, "synthetic.operation"), "Synthetic event");
+        }
+
+        using JsonDocument document = JsonDocument.Parse(writer.ToString());
+        JsonElement root = document.RootElement;
+        Assert.Equal("synthetic.operation", root.GetProperty("event_id").GetString());
+        Assert.Equal("catalog.read", root.GetProperty("operation").GetString());
+        Assert.Equal("success", root.GetProperty("outcome").GetString());
+        Assert.Equal(12.5, root.GetProperty("duration_ms").GetDouble());
+        Assert.Equal(3, root.GetProperty("count").GetInt32());
+        Assert.Equal("bad code", root.GetProperty("error_code").GetString());
+        Assert.Equal("postgres", root.GetProperty("dependency").GetString());
+        Assert.DoesNotContain("42", root.GetProperty("event_id").GetString()!, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Logger_IncludesCurrentTraceAndSpanIdentifiers()
+    {
+        using var writer = new StringWriter();
+        using var provider = new RedactingConsoleLoggerProvider(writer, LogLevel.Information);
+        ILogger logger = provider.CreateLogger("TraceTests");
+        using Activity activity = new("synthetic"); activity.Start();
+
+        logger.LogInformation("Synthetic event");
+
+        using JsonDocument document = JsonDocument.Parse(writer.ToString());
+        Assert.Equal(activity.TraceId.ToString(), document.RootElement.GetProperty("trace_id").GetString());
+        Assert.Equal(activity.SpanId.ToString(), document.RootElement.GetProperty("span_id").GetString());
+    }
+
+    [Fact]
+    public void TelemetrySchema_DoesNotAllowIdentityOrPiiFieldsOrMetricLabels()
+    {
+        Assert.DoesNotContain("email", SafeTelemetrySchema.LogFields);
+        Assert.DoesNotContain("documento", SafeTelemetrySchema.LogFields);
+        Assert.DoesNotContain("salary", SafeTelemetrySchema.LogFields);
+        Assert.DoesNotContain("tenant_name", SafeTelemetrySchema.LogFields);
+        Assert.False(SafeTelemetrySchema.IsAllowedMetricLabel("user_id"));
+        Assert.False(SafeTelemetrySchema.IsAllowedMetricLabel("tenant_id"));
+        Assert.False(SafeTelemetrySchema.IsAllowedMetricLabel("email"));
+        Assert.True(SafeTelemetrySchema.IsAllowedMetricLabel("route"));
     }
 }

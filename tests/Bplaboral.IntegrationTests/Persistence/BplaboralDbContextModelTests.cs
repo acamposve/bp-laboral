@@ -3,6 +3,7 @@ using System.Reflection;
 using Bplaboral.Infrastructure.Persistence;
 
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 using Npgsql;
@@ -56,6 +57,19 @@ public sealed class BplaboralDbContextModelTests
         using BplaboralDbContext context = CreateContext();
 
         Assert.Empty(context.Model.GetEntityTypes());
+    }
+
+    [Fact]
+    public void Sensitive_data_logging_is_disabled()
+    {
+        using BplaboralDbContext context = CreateContext();
+
+        CoreOptionsExtension options = context.GetService<IDbContextOptions>()
+            .Extensions
+            .OfType<CoreOptionsExtension>()
+            .Single();
+
+        Assert.False(options.IsSensitiveDataLoggingEnabled);
     }
 
     [Fact]
