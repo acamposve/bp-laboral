@@ -64,14 +64,11 @@ public sealed class ReadinessProbeResourceTests
             using WebApplicationFactory<Program> factory = new ReadinessFactory();
             using HttpClient client = factory.CreateClient();
 
-            var observed = new List<TimeSpan>(ProbeCount);
-
             for (int probe = 1; probe <= ProbeCount; probe++)
             {
                 var stopwatch = System.Diagnostics.Stopwatch.StartNew();
                 HttpResponseMessage response = await client.GetAsync("/health");
                 stopwatch.Stop();
-                observed.Add(stopwatch.Elapsed);
 
                 // Not ready, never a server error, and never the outer registration timeout.
                 Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
@@ -81,11 +78,13 @@ public sealed class ReadinessProbeResourceTests
                     $"{PerProbeCeiling.TotalSeconds:F1} s ceiling for a {ProbeBudgetSeconds} s budget.");
             }
 
-            // The dependency was contacted once per probe and not retried behind our back.
-            Assert.InRange(server.Accepted, 1, ProbeCount + 1);
-
-            // Every connection the client opened must be closed by the client.
-            await server.WaitForAllClosedAsync(TimeSpan.FromSeconds(10));
+            // One connection per probe, and all of them closed by the client. The wait is a barrier
+            // for the harness, not a weakening: the listener's accept loop may not have registered
+            // the last connection at the instant the response returns, so the exact equality is
+            // asserted once every expected connection has been observed and closed. A hidden retry
+            // would push Accepted above the probe count and fail the equality below.
+            await server.WaitForSettledAsync(ProbeCount, TimeSpan.FromSeconds(10));
+            Assert.Equal(ProbeCount, server.Accepted);
             Assert.Equal(server.Accepted, server.ClosedByClient);
 
             // No abandoned operation may survive to be reported later.
@@ -201,12 +200,26 @@ public sealed class ReadinessProbeResourceTests
             get { lock (this.gate) { return this.closedByClient; } }
         }
 
-        internal async Task WaitForAllClosedAsync(TimeSpan timeout)
+        /// <summary>
+        /// Waits until at least <paramref name="expected"/> connections have been accepted and every
+        /// accepted connection has been closed by the client, or until the timeout expires. Callers
+        /// then assert the exact counts; this only removes the harness race between the last
+        /// response and the listener's accept/read loops.
+        /// </summary>
+        internal async Task WaitForSettledAsync(int expected, TimeSpan timeout)
         {
             DateTimeOffset deadline = DateTimeOffset.UtcNow + timeout;
             while (DateTimeOffset.UtcNow < deadline)
             {
-                if (this.ClosedByClient >= this.Accepted)
+                int acceptedNow;
+                int closedNow;
+                lock (this.gate)
+                {
+                    acceptedNow = this.accepted;
+                    closedNow = this.closedByClient;
+                }
+
+                if (acceptedNow >= expected && closedNow >= acceptedNow)
                 {
                     return;
                 }
