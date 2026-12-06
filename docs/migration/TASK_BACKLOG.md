@@ -341,7 +341,7 @@ T3-16 + T1-16 → T5-01/T5-02 → T5-03/T5-04 → T5-05/T5-06 → T5-07/T5-08 �
   - A test fails when a legacy route is unmapped (catalog/inventory comparison).
   - 301/302 choices, query-string preservation, and policy-deferred routes are documented and tested.
   - No open redirect is introduced; canonical host/HTTPS is configuration-driven.
-- **Verification (2026-12-06, CI procedure):** backend with ephemeral PostgreSQL 18.6 and `BPLABORAL_REQUIRE_POSTGRES=1` — PASS 102/102, 0 skipped; TRX guard PASS; web without PostgreSQL — 48 passed, 1 readiness skip; axe — PASS 1/1. Route tests cover all 100 catalog entries, query rules, 404/deferred policy, auth-before-redirect, canonical host, and external-path rejection.
+- **Verification (2026-12-06, CI procedure):** backend with ephemeral PostgreSQL 18.6 and `BPLABORAL_REQUIRE_POSTGRES=1` — PASS 102/102, 0 skipped; TRX guard PASS; web without PostgreSQL — 48 passed, 1 readiness skip; axe — PASS 1/1. Hosted backend run [47710034560](https://github.com/acamposve/bp-laboral/actions/runs/47710034560) (102/102, 0 skipped) and web/accessibility run [47710034558](https://github.com/acamposve/bp-laboral/actions/runs/47710034558) (axe 1/1; web 48/49 with 1 readiness skip); artifacts expire 2026-12-20. Route tests cover all 100 catalog entries, query rules, 404/deferred policy, auth-before-redirect, canonical host, and external-path rejection.
 
 ## T0-13 — Observability and privacy-safe logging baseline
 
