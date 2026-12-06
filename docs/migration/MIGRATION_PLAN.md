@@ -39,7 +39,7 @@
 | Target solution | **.NET 10 target framework scaffold exists** (`net10.0` built with SDK `11.0.100`): `BPlaboral.slnx`, Domain/Application/Infrastructure/Web/AppHost/ServiceDefaults, five test projects, CPM, lock files, health/observability baseline, and an **EF Core/PostgreSQL persistence baseline** (T0-06a: empty baseline migration, no business tables); no business schema or logic | `global.json`, `BPlaboral.slnx`, build/test results, `docs/migration/PERSISTENCE_BASELINE.md` |
 | ADRs | **ADR 0001 Accepted** for the .NET LTS baseline; **ADR 0002 Accepted** re-pins SDK `11.0.100`; no other ADRs present | `docs/adr/0001-pin-dotnet-lts.md`, `docs/adr/0002-sdk-11-0-100-pin.md` |
 | Migration reports | **None present** | same |
-| Table map | **Per-table document absent.** Constitution cites 36 keep / 11 owner-confirmation / 27 dead-or-archive; 74 tables remain `UNRESOLVED` | `constitution.md:88-93`; `table_reconciliation.template.*`; §2.3 |
+| Table map | **Per-table document absent.** Constitution cites 36 keep / 11 owner-confirmation / 27 dead-or-archive; 74 tables remain `UNRESOLVED`. The worklist now carries context/name-reference evidence and blank retention/recoverability fields | `constitution.md:88-93`; `table_reconciliation.template.*`; §2.3 |
 | Tests / CI | **Seven harness axes exist** (103 C#/browser cases across five test projects, plus six Python scanner tests: unit, PostgreSQL integration, web, golden-master, ETL, security/tenancy, accessibility, and synthetic-fixture guard); CI includes secret/PII scans, dependency audit, migration drift, and 14-day artifact retention (T0-09, verified 2026-12-06) | `dotnet test` results; `.github/workflows/*`; §3.7 |
 
 ### 1.2 What this plan delivers
