@@ -747,6 +747,7 @@ T3-16 + T1-16 → T5-01/T5-02 → T5-03/T5-04 → T5-05/T5-06 → T5-07/T5-08 �
 - **Status:** Ready (pure domain service implemented under T2-08-SCORE-PURE-001; persistence, maximum/rounding policy, and D-02/D-04 remain pending)
 - **Evidence:** `constitution.md:61`; `docs/decisions/decision-t2-08.md` (T2-08-SCORE-PURE-001); `valoracioncargosadmon` 14 factor columns; `valoracioncargostaller` 12 (no `supervision`/`financiera`); `cargos/assets/js/valoracion-adm.js:424`; `valoracion-taller.js:392`; snapshot sum mismatches; `src/Bplaboral.Domain/Valuation`.
 - **Verification (2026-12-06, pure domain):** 14 unit tests pass: admin 14-factor sum, workshop 12-factor set, null/missing invalid, zero valid, negative/unknown rejected, overflow rejected, 1000 accepted while maximum policy remains unapproved. No persistence or business rule beyond the owner decision was added.
+- **CI verification (2026-12-06):** backend [47714003064](https://github.com/acamposve/bp-laboral/actions/runs/47714003064) — PASS, 111/111, 0 skipped; web/accessibility [47714003009](https://github.com/acamposve/bp-laboral/actions/runs/47714003009) — axe 1/1; web 48/49 with 1 readiness skip.
 - **Gates:** D-02 for canonical persistence; D-04 if weights change.
 - **Tests:** D — 14/12 sum, zero/null, overflow; PG — persistence; W — n/a; GM — arithmetic cases; ETL — n/a; SEC — n/a; A11Y — n/a.
 - **Acceptance criteria:**
