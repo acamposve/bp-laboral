@@ -61,15 +61,40 @@ public sealed class ValuationScoreServiceTests
     }
 
     [Fact]
-    public void Overflow_IsExplicitAndNeverTruncated()
+    public void FactorAboveOneThousand_IsRejectedWithoutTruncation()
     {
         var factors = new Dictionary<string, int?>(AllFactors(ValuationCategory.Administrative, 1), StringComparer.Ordinal);
-        factors["educacion"] = int.MaxValue;
+        factors["educacion"] = 1001;
 
         ValuationScoreResult result = ValuationScoreService.Calculate(ValuationCategory.Administrative, factors);
 
         Assert.False(result.IsValid);
-        Assert.Contains(result.Errors, error => error.Code == ValuationErrorCode.Overflow);
+        Assert.Contains(result.Errors, error => error.Code == ValuationErrorCode.FactorOutOfRange && error.Factor == "educacion");
+    }
+
+    [Fact]
+    public void TotalAboveOneThousand_IsRejectedWithoutTruncation()
+    {
+        var factors = new Dictionary<string, int?>(AllFactors(ValuationCategory.Administrative, 0), StringComparer.Ordinal);
+        factors["educacion"] = 1000;
+        factors["experiencia"] = 1;
+
+        ValuationScoreResult result = ValuationScoreService.Calculate(ValuationCategory.Administrative, factors);
+
+        Assert.False(result.IsValid);
+        Assert.Contains(result.Errors, error => error.Code == ValuationErrorCode.TotalExceedsMaximum);
+    }
+
+    [Fact]
+    public void DecimalInput_IsRejected()
+    {
+        var factors = new Dictionary<string, string?>(AllFactorsAsStrings(ValuationCategory.Administrative, "1"), StringComparer.Ordinal);
+        factors["educacion"] = "1.5";
+
+        ValuationScoreResult result = ValuationScoreService.CalculateFromStrings(ValuationCategory.Administrative, factors);
+
+        Assert.False(result.IsValid);
+        Assert.Contains(result.Errors, error => error.Code == ValuationErrorCode.InvalidNumber && error.Factor == "educacion");
     }
 
     [Fact]
@@ -88,5 +113,11 @@ public sealed class ValuationScoreServiceTests
     {
         return ValuationFactorCatalog.For(category)
             .ToDictionary(factor => factor, _ => (int?)value, StringComparer.Ordinal);
+    }
+
+    private static Dictionary<string, string?> AllFactorsAsStrings(ValuationCategory category, string value)
+    {
+        return ValuationFactorCatalog.For(category)
+            .ToDictionary(factor => factor, _ => (string?)value, StringComparer.Ordinal);
     }
 }

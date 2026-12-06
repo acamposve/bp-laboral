@@ -2,10 +2,10 @@
 
 | Field | Value |
 |---|---|
-| Status | **Implemented and verified (2026-12-06)** — infrastructure only; no business schema |
+| Status | **Implemented and verified (2026-12-06)** — T0-06a infrastructure plus the approved T2-08 canonical valuation table |
 | Task | `T0-06a` (child of `T0-06`); `T0-06b` remains **Blocked (D-01)** |
-| Scope | EF Core 10.0.15 + Npgsql 10.0.4 baseline, typed options, DI wiring, migrations assembly, empty baseline migration, tests |
-| Out of scope | business entities, legacy tables, relationships, repositories, ETL, imports, module logic, D-01/D-06/D-07 decisions |
+| Scope | EF Core 10.0.15 + Npgsql 10.0.4 baseline, typed options, DI wiring, migrations assembly, baseline + T2-08 canonical snapshot migration, tests |
+| Out of scope | legacy table mapping, other business entities, relationships, repositories, ETL, imports, grade derivation, alternate formulas, D-01/D-03/D-06/D-07 decisions |
 | Governing documents | [`constitution.md`](../../constitution.md) §2/§4/§7/§9; [ADR 0002](../../docs/adr/0002-sdk-11-0-100-pin.md); [`ENVIRONMENT_MATRIX.md`](./ENVIRONMENT_MATRIX.md) §3; [`OBSERVABILITY_SPEC.md`](./OBSERVABILITY_SPEC.md) |
 
 > **No secrets in this document.** Only configuration key names, commands, and placeholders. Connection strings are supplied externally and are never committed, logged, or echoed.
@@ -16,16 +16,16 @@
 
 | Capability | Where |
 |---|---|
-| `DbContext` with no business entity sets | `src/Bplaboral.Infrastructure/Persistence/BplaboralDbContext.cs` |
+| `DbContext` with the approved canonical valuation snapshot entity | `src/Bplaboral.Infrastructure/Persistence/BplaboralDbContext.cs` |
 | Typed options (`ConnectionString`, `EnableDetailedErrors`, `MaxRetryCount`) | `src/Bplaboral.Infrastructure/Persistence/DatabaseOptions.cs` |
 | Provider + migrations-assembly configuration in one place | `src/Bplaboral.Infrastructure/Persistence/PersistenceConfiguration.cs` |
 | Design-time factory for `dotnet ef` (no web host, no credentials) | `src/Bplaboral.Infrastructure/Persistence/BplaboralDbContextFactory.cs` |
 | Composition-root registration (conditional) | `src/Bplaboral.Web/Configuration/PersistenceServiceCollectionExtensions.cs` |
-| Empty baseline migration | `src/Bplaboral.Infrastructure/Migrations/` |
+| Baseline + `AddValuationScoreSnapshots` migrations | `src/Bplaboral.Infrastructure/Migrations/` |
 | Pinned EF tooling (`dotnet-ef` 10.0.15) | `.config/dotnet-tools.json` |
 | Aspire injection of the documented key | `src/Bplaboral.AppHost/AppHost.cs` |
 
-**Deliberately absent:** `DbSet`s, entity configurations, relationships, `IRepository<T>`, per-table repositories, CQRS/MediatR, business tables, ETL, and any legacy-derived mapping. Business schema arrives only with `T0-06b`, after each table has a signed disposition (`D-01`).
+**Deliberately absent:** legacy table mappings, additional business entities, relationships, `IRepository<T>`, per-table repositories, CQRS/MediatR, ETL, grade derivation, and alternate formulas. The only target table is the approved `valuation_score_snapshots`; legacy schema remains unmapped and governed by the signed T0-03 dispositions.
 
 ---
 
@@ -38,7 +38,7 @@ Bplaboral.Web            (composition root, HTTP edge)
         └─ Bplaboral.Infrastructure          (persistence internals)
               ├─ DatabaseOptions              typed configuration, no hosting dependency
               ├─ PersistenceConfiguration     provider, retries, migrations assembly
-              ├─ BplaboralDbContext           empty model by design
+              ├─ BplaboralDbContext           canonical valuation snapshot model only
               └─ Migrations/                  schema source of truth (constitution §2)
 ```
 
@@ -118,9 +118,9 @@ dotnet ef database update --project src/Bplaboral.Infrastructure --startup-proje
 
 Export the variable before any command that touches a database.
 
-### 4.1 The empty baseline migration
+### 4.1 Baseline and canonical score migration
 
-`InitialInfrastructureBaseline` has empty `Up`/`Down` on purpose: it establishes the migration ledger without creating a single business table. The only object it produces is EF Core's own journal:
+`InitialInfrastructureBaseline` has empty `Up`/`Down` on purpose; `AddValuationScoreSnapshots` adds the only target business table, `valuation_score_snapshots` (`bigint` identity, category, canonical/direct/legacy scores, `jsonb` factors, provenance/status/reason, `timestamptz`). The baseline journal remains EF Core's own table:
 
 ```sql
 CREATE TABLE IF NOT EXISTS "__EFMigrationsHistory" (
@@ -130,7 +130,7 @@ CREATE TABLE IF NOT EXISTS "__EFMigrationsHistory" (
 );
 ```
 
-This is what the Slice 0 exit criterion calls an "empty baseline schema". Applying and reverting it is verified against a real PostgreSQL server (§5). Automatic migration on startup is **not** enabled, and no production database update is authorised by this document (`D-08`).
+The empty baseline established the Slice 0 schema; the canonical table is the first approved target business table. Applying, reverting, and reapplying both migrations is verified against a real PostgreSQL server (§5). Automatic migration on startup is **not** enabled, and no production database update is authorised by this document (`D-08`).
 
 ### 4.2 Deployment script: use the idempotent form
 
@@ -153,7 +153,8 @@ Verified on 2026-12-06 against PostgreSQL 18:
 |---|---|---|
 | Model shape, provider, configuration validation | `tests/Bplaboral.IntegrationTests/Persistence/BplaboralDbContextModelTests.cs` | No |
 | Composition root, fail-safe start, provider registration | `tests/Bplaboral.WebTests/PersistenceRegistrationTests.cs` | No |
-| Apply / roll back / reapply / idempotent script / no business tables | `tests/Bplaboral.IntegrationTests/Persistence/PostgresMigrationTests.cs` | **Yes** |
+| Apply / roll back / reapply / idempotent script / legacy-table exclusion | `tests/Bplaboral.IntegrationTests/Persistence/PostgresMigrationTests.cs` | **Yes** |
+| Canonical/direct/incomplete provenance persistence | `tests/Bplaboral.IntegrationTests/Persistence/ValuationScorePersistenceTests.cs` | **Yes** |
 
 > **CI executes PostgreSQL for real (T0-07a, 2026-12-06).** `.github/workflows/backend-quality.yml` provisions an ephemeral `postgres:18.6` service container with a `pg_isready` health check, exports `BPLABORAL_TEST_POSTGRES` for the job, and sets `BPLABORAL_REQUIRE_POSTGRES=1`. With that flag a missing or unreachable server **fails** the run instead of skipping, so the pipeline can never report green while the migration tests were skipped. Details in §5.2.
 

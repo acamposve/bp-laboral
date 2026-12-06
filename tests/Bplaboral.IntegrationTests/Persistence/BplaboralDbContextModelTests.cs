@@ -40,7 +40,7 @@ public sealed class BplaboralDbContextModelTests
     }
 
     [Fact]
-    public void Context_declares_no_business_entity_sets()
+    public void Context_declares_only_the_canonical_valuation_entity_set()
     {
         PropertyInfo[] dbSets = typeof(BplaboralDbContext)
             .GetProperties(BindingFlags.Public | BindingFlags.Instance)
@@ -48,15 +48,19 @@ public sealed class BplaboralDbContextModelTests
                 && property.PropertyType.GetGenericTypeDefinition() == typeof(DbSet<>))
             .ToArray();
 
-        Assert.Empty(dbSets);
+        Assert.Single(dbSets);
+        Assert.Equal(nameof(BplaboralDbContext.ValuationScoreSnapshots), dbSets[0].Name);
     }
 
     [Fact]
-    public void Model_contains_no_entity_types()
+    public void Model_contains_only_the_canonical_valuation_entity()
     {
         using BplaboralDbContext context = CreateContext();
 
-        Assert.Empty(context.Model.GetEntityTypes());
+        Assert.Single(context.Model.GetEntityTypes());
+        Assert.Equal(
+            nameof(ValuationScoreSnapshot),
+            context.Model.GetEntityTypes().Single().ClrType.Name);
     }
 
     [Fact]

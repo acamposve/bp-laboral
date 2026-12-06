@@ -21,7 +21,7 @@ public sealed class PostgresMigrationTests
     ];
 
     [SkippableFact]
-    public async Task Baseline_migration_applies_to_an_empty_database_and_creates_only_the_history_table()
+    public async Task Migrations_apply_to_an_empty_database_and_create_the_history_and_canonical_score_tables()
     {
         PostgresTestDatabase.EnsureAvailable();
 
@@ -33,11 +33,12 @@ public sealed class PostgresMigrationTests
         await context.Database.MigrateAsync();
 
         string[] applied = (await context.Database.GetAppliedMigrationsAsync()).ToArray();
-        Assert.Single(applied);
-        Assert.Contains("InitialInfrastructureBaseline", applied[0], StringComparison.Ordinal);
+        Assert.Equal(2, applied.Length);
+        Assert.Contains(applied, name => name.Contains("InitialInfrastructureBaseline", StringComparison.Ordinal));
+        Assert.Contains(applied, name => name.Contains("AddValuationScoreSnapshots", StringComparison.Ordinal));
 
         IReadOnlyList<string> tables = await database.GetTableNamesAsync();
-        Assert.Equal(["__EFMigrationsHistory"], tables);
+        Assert.Equal(["__EFMigrationsHistory", "valuation_score_snapshots"], tables);
     }
 
     [SkippableFact]
@@ -60,7 +61,7 @@ public sealed class PostgresMigrationTests
     }
 
     [SkippableFact]
-    public async Task Baseline_migration_can_be_reapplied_after_a_rollback()
+    public async Task Migrations_can_be_reapplied_after_a_rollback()
     {
         PostgresTestDatabase.EnsureAvailable();
 
@@ -71,8 +72,8 @@ public sealed class PostgresMigrationTests
         await context.Database.GetService<IMigrator>().MigrateAsync("0");
         await context.Database.MigrateAsync();
 
-        Assert.Single(await context.Database.GetAppliedMigrationsAsync());
-        Assert.Equal(["__EFMigrationsHistory"], await database.GetTableNamesAsync());
+        Assert.Equal(2, (await context.Database.GetAppliedMigrationsAsync()).Count());
+        Assert.Equal(["__EFMigrationsHistory", "valuation_score_snapshots"], await database.GetTableNamesAsync());
     }
 
     [SkippableFact]
@@ -92,12 +93,12 @@ public sealed class PostgresMigrationTests
         await context.Database.ExecuteSqlRawAsync(script);
         await context.Database.ExecuteSqlRawAsync(script);
 
-        Assert.Single(await context.Database.GetAppliedMigrationsAsync());
-        Assert.Equal(["__EFMigrationsHistory"], await database.GetTableNamesAsync());
+        Assert.Equal(2, (await context.Database.GetAppliedMigrationsAsync()).Count());
+        Assert.Equal(["__EFMigrationsHistory", "valuation_score_snapshots"], await database.GetTableNamesAsync());
     }
 
     [SkippableFact]
-    public async Task No_legacy_or_business_table_is_created_by_the_baseline()
+    public async Task No_legacy_table_is_created_by_the_migrations()
     {
         PostgresTestDatabase.EnsureAvailable();
 
@@ -108,11 +109,12 @@ public sealed class PostgresMigrationTests
 
         IReadOnlyList<string> tables = await database.GetTableNamesAsync();
 
-        Assert.Empty(context.Model.GetEntityTypes());
+        Assert.Single(context.Model.GetEntityTypes());
+        Assert.Equal(nameof(ValuationScoreSnapshot), context.Model.GetEntityTypes().Single().ClrType.Name);
         Assert.DoesNotContain(tables, name => LegacyTableNames.Contains(name, StringComparer.OrdinalIgnoreCase));
 
-        // The only object the baseline is allowed to create is EF Core's own history table.
-        Assert.Equal(["__EFMigrationsHistory"], tables);
+        // The only objects are EF Core's journal and the approved canonical score table.
+        Assert.Equal(["__EFMigrationsHistory", "valuation_score_snapshots"], tables);
     }
 
     [SkippableFact]
@@ -126,7 +128,7 @@ public sealed class PostgresMigrationTests
         await context.Database.MigrateAsync();
         await context.Database.MigrateAsync();
 
-        Assert.Single(await context.Database.GetAppliedMigrationsAsync());
-        Assert.Equal(["__EFMigrationsHistory"], await database.GetTableNamesAsync());
+        Assert.Equal(2, (await context.Database.GetAppliedMigrationsAsync()).Count());
+        Assert.Equal(["__EFMigrationsHistory", "valuation_score_snapshots"], await database.GetTableNamesAsync());
     }
 }
