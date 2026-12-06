@@ -188,6 +188,8 @@ Local development keeps the previous behaviour: without `BPLABORAL_TEST_POSTGRES
 
 **Verified in CI (2026-12-06).** PR #10, run [47642503531](https://github.com/acamposve/bp-laboral/actions/runs/47642503531): the preflight logged `PostgreSQL accepted a connection on attempt 1`, and the test step reported `Failed: 0, Passed: 5, Skipped: 0` (UnitTests), `Failed: 0, Passed: 22, Skipped: 0` (IntegrationTests — the six PostgreSQL cases executed) and `Failed: 0, Passed: 15, Skipped: 0` (WebTests). Total 42 executed, 0 skipped.
 
+**No-skip assertion confirmed in CI (2026-12-06).** PR #11, run [47643571540](https://github.com/acamposve/bp-laboral/actions/runs/47643571540): the same counts, and the new step logged `No tests were skipped.` The run log also masks the connection string password (`Password=bplaboral_ci;***`), so the literal credential does not appear in published logs.
+
 ### 5.3 Guard behaviour of the six migration tests
 
 Executed on 2026-12-06 by running the **real** `PostgresMigrationTests` class (`--filter FullyQualifiedName~PostgresMigrationTests`), not the guard method in isolation:
