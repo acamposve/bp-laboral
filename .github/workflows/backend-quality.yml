@@ -89,18 +89,13 @@ jobs:
       - name: Test
         run: >-
           dotnet test BPlaboral.slnx --no-build --configuration Release
-          --logger "trx;LogFileName=results.trx" --results-directory TestResults
+          --logger trx --results-directory TestResults
 
       # Acceptance criterion for T0-07a: this pipeline must never report green while
       # tests were skipped. The guard inside the tests already turns a missing server
       # into a failure; this step makes the criterion enforceable no matter which
-      # mechanism a future change might use to skip them.
+      # mechanism a future change might use to skip them. The script fails when there
+      # is no TRX file to inspect, when a TRX file cannot be parsed, and when any
+      # result is NotExecuted.
       - name: Assert no test was skipped
-        run: |
-          skipped=$(grep -rho 'outcome="NotExecuted"' TestResults | wc -l)
-          if [ "$skipped" -ne 0 ]; then
-            echo "Found $skipped skipped test(s) in this run; CI must not skip tests." >&2
-            grep -rho 'testName="[^"]*" [^>]*outcome="NotExecuted"' TestResults | head -20 >&2
-            exit 1
-          fi
-          echo "No tests were skipped."
+        run: python3 scripts/verify_trx_results.py TestResults
