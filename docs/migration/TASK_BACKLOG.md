@@ -3,14 +3,14 @@
 | Field | Value |
 |---|---|
 | Status | **Planning draft — authorized Slice 0 foundation underway; Slice 0 acceptance pending** |
-| Version | 0.14 |
+| Version | 0.15 |
 | Date | 2026-12-06 |
 | Companion plan | [`MIGRATION_PLAN.md`](./MIGRATION_PLAN.md) |
 | Audit record | [`AUDIT_2026-12-06.md`](./AUDIT_2026-12-06.md) |
 | Persistence baseline | [`PERSISTENCE_BASELINE.md`](./PERSISTENCE_BASELINE.md) |
 | Governing document | [`constitution.md`](../../constitution.md) (amendments A-001, A-002); ADRs [`0001`](../adr/0001-pin-dotnet-lts.md) and [`0002`](../adr/0002-sdk-11-0-100-pin.md) |
 | Total tasks | **84** top-level (S0: 15, S1: 16, S2: 16, S3: 16, S4: 9, S5: 12), plus 5 child tasks from splits |
-| Changes made | 2026-12-06 (0.14): **T0-09 gates implemented** — secret/PII scanners with unit tests, dependency vulnerability audit, migration-drift check, branch-protection-compatible job names, and 14-day artifact retention. Hosted CI confirmation was still pending at the time of writing. 2026-12-06 (0.13): **T0-08 executed and closed** — deterministic synthetic-only scenario generator, PII/secret guard coverage, and PostgreSQL JSONB load into a disposable fixture schema; no business schema or data-policy decision created. 2026-12-06 (0.12): **T0-07 executed and closed** — golden-master comparator, deterministic ETL rerun harness, cross-tenant matrix, synthetic-fixture guard, and Playwright/axe accessibility scan; CI wired; T0-08/T0-09 unblocked. T0-05b acceptance evidence recorded. 2026-12-06 (0.11): **T0-06a executed and closed** — EF Core/Npgsql baseline, typed options, conditional registration, empty baseline migration, pinned `dotnet-ef` 10.0.15, and PostgreSQL-backed tests. No decision gate was closed and no business schema was created. |
+| Changes made | 2026-12-06 (0.15): **T0-09 executed and closed** — secret/PII scanners with unit tests, dependency vulnerability audit, migration-drift check, branch-protection-compatible job names, and 14-day artifact retention; hosted CI verified. 2026-12-06 (0.14): **T0-09 gates implemented** — secret/PII scanners with unit tests, dependency vulnerability audit, migration-drift check, branch-protection-compatible job names, and 14-day artifact retention. 2026-12-06 (0.13): **T0-08 executed and closed** — deterministic synthetic-only scenario generator, PII/secret guard coverage, and PostgreSQL JSONB load into a disposable fixture schema; no business schema or data-policy decision created. 2026-12-06 (0.12): **T0-07 executed and closed** — golden-master comparator, deterministic ETL rerun harness, cross-tenant matrix, synthetic-fixture guard, and Playwright/axe accessibility scan; CI wired; T0-08/T0-09 unblocked. T0-05b acceptance evidence recorded. 2026-12-06 (0.11): **T0-06a executed and closed** — EF Core/Npgsql baseline, typed options, conditional registration, empty baseline migration, pinned `dotnet-ef` 10.0.15, and PostgreSQL-backed tests. No decision gate was closed and no business schema was created. |
 
 > **No PII or secrets.** Tasks name sensitive tables/columns only to scope controls. No real users, workers, salaries, documents, passwords, keys, or connection strings are included.
 
@@ -46,7 +46,7 @@
 
 - `Ready (pending prerequisites/owner input)` — the task's immediate next action is owner input or preparation; this is **not** implementation approval.
 - `Blocked (gate)` — at least one named decision gate must close before the task can start.
-- `In progress` · `Done` · `Deferred` — execution states; **T0-01, T0-02, T0-05, T0-06a, T0-07, T0-08, and T0-13 are Done**, no top-level task is in progress or deferred.
+- `In progress` · `Done` · `Deferred` — execution states; **T0-01, T0-02, T0-05, T0-06a, T0-07, T0-08, T0-09, and T0-13 are Done**, no top-level task is in progress or deferred.
 
 ---
 
@@ -225,7 +225,7 @@ T3-16 + T1-16 → T5-01/T5-02 → T5-03/T5-04 → T5-05/T5-06 → T5-07/T5-08 �
 
 - **Layer:** `tests/Bplaboral.UnitTests`, `IntegrationTests`, `WebTests`, `TestHarness`, `AccessibilityTests`; CI
 - **Depends on:** T0-06a (the D-01-dependent `T0-06b` is not a prerequisite) · **Parallel:** no
-- **Status:** **Done (2026-12-06)** — all seven harness axes implemented; backend suite 65 cases and accessibility scan wired into CI
+- **Status:** **Done (2026-12-06)** — all seven harness axes implemented; backend suite 72 cases and accessibility scan wired into CI
 - **Evidence:** `constitution.md:126-137` (test categories), `:131` (structured golden masters, not pixels); `docs/migration/PERSISTENCE_BASELINE.md` §5; `tests/Bplaboral.TestHarness` (golden-master, ETL, security/tenancy, synthetic guard); `tests/Bplaboral.AccessibilityTests` (Playwright + axe); `.github/workflows/backend-quality.yml` and `frontend-browser.yml`.
 - **Traceability (audit finding A-8, 2026-12-06):** T0-07a provisioned PostgreSQL in CI and removed the false-green skip path; this task adds the remaining golden-master, ETL, security/tenancy, accessibility, and synthetic-fixture harnesses.
 - **Gates:** G-NET resolved; prerequisite T0-06a satisfied; no decision gate of its own.
@@ -257,7 +257,7 @@ T3-16 + T1-16 → T5-01/T5-02 → T5-03/T5-04 → T5-05/T5-06 → T5-07/T5-08 �
 
 - **Layer:** `tests/*`, `Bplaboral.Infrastructure` (test-only fixture builder)
 - **Depends on:** T0-07 · **Parallel:** yes
-- **Status:** Done (2026-12-06; synthetic-only; no real-data derivation or business-schema changes)
+- **Status:** **Done (2026-12-06)** — synthetic-only; no real-data derivation or business-schema changes
 - **Evidence:** `constitution.md:113`, `:135` and amendment **A-002** (synthetic-only; no anonymization path); snapshot PII columns (`matriz_nomina.nombre/documento`, `usuarios.email/password`) named only to scope prohibitions. Specification: `docs/migration/SYNTHETIC_FIXTURES_SPEC.md` (deterministic scenarios, `83`/`0`, `ca=1`/`ca=2`, edge cases, prohibitions).
 - **Gates:** G-NET resolved; D-01 only for any real-data derivation.
 - **Tests:** D — generator invariants and synthetic-only guard; PG — generated JSON loaded as JSONB in a disposable `synthetic_fixture` schema; W — n/a; GM — deterministic unapproved case; ETL — repeatable generated inputs; SEC — PII/secret guard; A11Y — n/a.
@@ -273,7 +273,7 @@ T3-16 + T1-16 → T5-01/T5-02 → T5-03/T5-04 → T5-05/T5-06 → T5-07/T5-08 �
 
 - **Layer:** `Tests`, `AppHost` (CI job definitions), repository CI configuration
 - **Depends on:** T0-07 · **Parallel:** yes
-- **Status:** Ready (gates implemented; hosted CI verification pending)
+- **Status:** **Done (2026-12-06)** — all required CI/security/dependency/migration gates pass; artifacts retained for 14 days
 - **Traceability (audit finding A-10, 2026-12-06):** the workflows were merged with PR #7 outside the declared T0-06a scope. `backend-quality.yml` provisions PostgreSQL, filters the accessibility category, and retains the skipped-test guard; `frontend-browser.yml` builds the solution, starts the app, installs Chromium, and runs the axe scan. T0-09 adds the secret/PII scanners, dependency audit, migration drift, protected job names, and artifact retention.
 - **Evidence:** `constitution.md:137` (state checks/results), `:113` (no PII/secrets in artifacts); `docs/migration/CI_GATES.md`; `scripts/scan_secrets.py`; `scripts/scan_pii.py`; `scripts/check_vulnerabilities.py`; `scripts/test_scanners.py`.
 - **Gates:** G-NET resolved.
@@ -282,7 +282,8 @@ T3-16 + T1-16 → T5-01/T5-02 → T5-03/T5-04 → T5-05/T5-06 → T5-07/T5-08 �
   - Required checks: build, format, analyzers, unit, PostgreSQL integration, web, a11y, secret scan, PII scan, dependency audit, migration drift.
   - Failing checks block merge; results are retained.
   - No job prints environment secrets or production data.
-- **Verification (2026-12-06, local):** `python3 scripts/test_scanners.py` PASS (6/6); `scan_secrets.py` PASS (127 paths); `scan_pii.py` PASS (127 paths); `dotnet list ... --vulnerable` + `check_vulnerabilities.py` PASS (11 projects, no vulnerable packages); `dotnet ef migrations has-pending-model-changes` PASS ("No changes ..."). Hosted PR #16 CI was pending at the time of this entry.
+- **Verification (2026-12-06, local):** `python3 scripts/test_scanners.py` PASS (6/6); `scan_secrets.py` PASS (127 paths); `scan_pii.py` PASS (127 paths); `dotnet list ... --vulnerable` + `check_vulnerabilities.py` PASS (11 projects, no vulnerable packages); `dotnet ef migrations has-pending-model-changes` PASS ("No changes ...").
+- **CI verification (2026-12-06):** backend [47702533286](https://github.com/acamposve/bp-laboral/actions/runs/47702533286) PASS — scanner tests, secret/PII scans, vulnerability audit, migration drift, 72/72 tests, 0 skipped; artifact `backend-quality-47702533286-1` expires 2026-12-20. Frontend [47702533227](https://github.com/acamposve/bp-laboral/actions/runs/47702533227) PASS — axe 1/1, web 22 passed/1 PostgreSQL-dependent skip; artifact `web-accessibility-47702533227-1` expires 2026-12-20. Branch protection requires `Backend quality & tests` and `Frontend build & browser checks` with `strict: true`.
 
 ## T0-10 — Security baseline for the new application
 
@@ -1407,12 +1408,12 @@ T3-16 + T1-16 → T5-01/T5-02 → T5-03/T5-04 → T5-05/T5-06 → T5-07/T5-08 �
 
 | Slice | Tasks | Ready (pending prerequisites/owner input) | Blocked (gate) | Done |
 |---|---:|---:|---:|---:|
-| S0 | 15 | 3 | 5 | 7 |
+| S0 | 15 | 2 | 5 | 8 |
 | S1 | 16 | 0 | 16 | 0 |
 | S2 | 16 | 1 | 15 | 0 |
 | S3 | 16 | 0 | 16 | 0 |
 | S4 | 9 | 0 | 9 | 0 |
 | S5 | 12 | 0 | 12 | 0 |
-| **Total** | **84** | **4** | **73** | **7** |
+| **Total** | **84** | **3** | **73** | **8** |
 
-> Counts cover the 84 top-level tasks only; child tasks created by splits (`T0-05b`, `T0-06a`, `T0-06b`, `T0-11b`, `T0-13b`) are tracked inside their parent and do not change the totals. **T0-06 is counted under Done** because its D-01-independent scope (`T0-06a`) is complete and verified; `T0-06b` remains Blocked on D-01 and is tracked as a child. **Done:** T0-01 (toolchain pin/ADR — SDK `11.0.100` per ADR 0002), T0-02 (solution scaffold/build/test), T0-05 (AppHost/ServiceDefaults + Web startup; readiness follow-up `T0-05b` Done), T0-06a (EF Core/PostgreSQL persistence baseline, 2026-12-06), T0-07 (all seven harness axes, 2026-12-06), T0-08 (synthetic fixture generator and PostgreSQL test load, 2026-12-06), and T0-13 (observability baseline; schema gap carried to T0-13b). **Ready:** T0-03 (evidence pack re-verified; table map and signed dispositions outstanding), T0-09 (remaining CI gates), T0-12 (route tests added, redirect implementation pending), and T2-08 (14/12 arithmetic/owner confirmation). **Blocked:** tasks whose named gates/prerequisites remain open, including D-01/D-07/D-08 and all later-slice work. T0-15 (Slice 0 acceptance) remains blocked by D-01 evidence.
+> Counts cover the 84 top-level tasks only; child tasks created by splits (`T0-05b`, `T0-06a`, `T0-06b`, `T0-11b`, `T0-13b`) are tracked inside their parent and do not change the totals. **T0-06 is counted under Done** because its D-01-independent scope (`T0-06a`) is complete and verified; `T0-06b` remains Blocked on D-01 and is tracked as a child. **Done:** T0-01 (toolchain pin/ADR — SDK `11.0.100` per ADR 0002), T0-02 (solution scaffold/build/test), T0-05 (AppHost/ServiceDefaults + Web startup; readiness follow-up `T0-05b` Done), T0-06a (EF Core/PostgreSQL persistence baseline, 2026-12-06), T0-07 (all seven harness axes, 2026-12-06), T0-08 (synthetic fixture generator and PostgreSQL test load, 2026-12-06), T0-09 (CI/security/dependency/migration gates, 2026-12-06), and T0-13 (observability baseline; schema gap carried to T0-13b). **Ready:** T0-03 (evidence pack re-verified; table map and signed dispositions outstanding), T0-12 (route tests added, redirect implementation pending), and T2-08 (14/12 arithmetic/owner confirmation). **Blocked:** tasks whose named gates/prerequisites remain open, including D-01/D-07/D-08 and all later-slice work. T0-15 (Slice 0 acceptance) remains blocked by D-01 evidence.

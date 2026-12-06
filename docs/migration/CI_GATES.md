@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Implemented; required-check names verified against branch protection |
+| Status | **Implemented and verified in hosted CI (2026-12-06)**; required-check names verified against branch protection |
 | Date | 2026-12-06 |
 | Scope | Pull-request quality, security, dependency, migration, test-result retention, and merge-blocking checks |
 | Related | `MIGRATION_PLAN.md` §3.7; `TASK_BACKLOG.md` T0-07/T0-09; `.github/workflows/backend-quality.yml`; `.github/workflows/frontend-browser.yml` |
@@ -28,6 +28,8 @@ gh api repos/acamposve/bp-laboral/branches/main/protection
 ```
 
 The response listed both contexts in `required_status_checks.contexts` and had `strict: true`.
+
+Hosted evidence: backend run `47702533286` (72/72, 0 skipped; scanners, vulnerability audit, drift, artifacts) and frontend run `47702533227` (axe 1/1; web 22 passed/1 skip). Both artifacts expire 2026-12-20.
 
 ## 2. Backend job sequence
 
