@@ -13,6 +13,7 @@ builder.Services.AddBplaboralPersistence(builder.Configuration);
 builder.Services.AddBplaboralRuntimeValidation(builder.Configuration, builder.Environment);
 
 var app = builder.Build();
+app.UseW3CTraceContext();
 app.UseCorrelationId();
 
 // Configure the HTTP request pipeline.

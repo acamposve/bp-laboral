@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Reflection;
 
 using Bplaboral.ServiceDefaults;
 
@@ -134,7 +135,11 @@ public static class Extensions
             ? parsed
             : LogLevel.Information;
 
-        builder.Logging.AddProvider(new RedactingConsoleLoggerProvider(minimumLevel: minimumLevel));
+        builder.Logging.AddProvider(new RedactingConsoleLoggerProvider(
+            minimumLevel: minimumLevel,
+            serviceName: builder.Environment.ApplicationName,
+            serviceVersion: Assembly.GetEntryAssembly()?.GetName().Version?.ToString() ?? "unknown",
+            environment: builder.Environment.EnvironmentName));
     }
 
     private static void AddOpenTelemetryExporter<TBuilder>(TBuilder builder)
