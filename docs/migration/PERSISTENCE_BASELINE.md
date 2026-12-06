@@ -144,7 +144,7 @@ Verified on 2026-12-06 against PostgreSQL 18:
 | Composition root, fail-safe start, provider registration | `tests/Bplaboral.WebTests/PersistenceRegistrationTests.cs` | No |
 | Apply / roll back / reapply / idempotent script / no business tables | `tests/Bplaboral.IntegrationTests/Persistence/PostgresMigrationTests.cs` | **Yes** |
 
-> **CI gap (recorded, not fixed here).** `.github/workflows/backend-quality.yml` runs `dotnet test` without a PostgreSQL service and without `BPLABORAL_TEST_POSTGRES`, so the six PostgreSQL cases are **skipped** in CI. A green pipeline therefore does not prove migration application. Provisioning the database service belongs to `T0-07` (test harness); until then the PostgreSQL results come only from a run that exports the variable.
+> **CI executes PostgreSQL for real (T0-07a, 2026-12-06).** `.github/workflows/backend-quality.yml` provisions an ephemeral `postgres:18.6` service container with a `pg_isready` health check, exports `BPLABORAL_TEST_POSTGRES` for the job, and sets `BPLABORAL_REQUIRE_POSTGRES=1`. With that flag a missing or unreachable server **fails** the run instead of skipping, so the pipeline can never report green while the migration tests were skipped. Details in §5.2.
 
 ### 5.1 Running the PostgreSQL tests
 
@@ -168,7 +168,24 @@ dotnet test BPlaboral.slnx
 pg_ctl -D C:\temp\bplaboral-pg\data stop -m fast    # then delete the directory
 ```
 
-A container/CI service works the same way: point the variable at it. `T0-07` owns the permanent test harness (including Testcontainers) for all seven test types.
+A container/CI service works the same way: point the variable at it. The remaining harness types (golden-master, ETL, security matrix, accessibility) are still owned by `T0-07`.
+
+### 5.2 CI design (T0-07a)
+
+| Element | Value | Why |
+|---|---|---|
+| Image | `postgres:18.6` | Explicit patch tag, never `latest`. It is the image the Aspire AppHost provisions, so CI and local composition agree. |
+| Service | GitHub Actions `services.postgres`, published on `127.0.0.1:5432` for the job | Ephemeral container with no volume: destroying the runner destroys the data. |
+| Health check | `pg_isready -U bplaboral_ci -d bplaboral_ci` (5 s interval, 12 retries, 10 s start period) | GitHub fails the job if the service never becomes healthy. |
+| Preflight step | Waits up to 60 s for `127.0.0.1:5432` to accept a connection, using bash `/dev/tcp` only | Separates "service down" from "test logic" and needs no extra tool. |
+| Credentials | `bplaboral_ci` / throwaway password, created with the container | CI-only, ephemeral, not a production secret, not committed to a shared store. |
+| `BPLABORAL_TEST_POSTGRES` | Admin connection string for the job | Each test creates and drops its own uniquely named database. No shared or production database is ever touched. |
+| `BPLABORAL_REQUIRE_POSTGRES` | `1` | A missing or unreachable server **fails** the run instead of skipping, so the pipeline cannot report a false green. |
+| Steps preserved | locked restore, `dotnet format --verify-no-changes`, Debug and Release builds with `-warnaserror`, full `dotnet test` | Same gates as before, plus the database the integration tests need. |
+
+Local development keeps the previous behaviour: without `BPLABORAL_TEST_POSTGRES` the PostgreSQL tests are reported as **Skipped**, so a workstation with no database is not blocked.
+
+**What CI does not do:** no migration is applied to a shared or production database, no deployment is performed, and the golden-master/ETL/security/accessibility harnesses still do not exist (`T0-07` remains open for them).
 
 ---
 

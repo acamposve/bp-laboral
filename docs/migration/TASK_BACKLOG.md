@@ -234,6 +234,21 @@ T3-16 + T1-16 → T5-01/T5-02 → T5-03/T5-04 → T5-05/T5-06 → T5-07/T5-08 �
   - Golden-master comparator supports decimals, nulls, rounding metadata, and explicit exceptions.
   - Accessibility harness runs at least one page scan and fails on serious violations.
   - Test data is synthetic; a guard test fails if a real-looking PII fixture is committed.
+- **Status detail (2026-12-06):** split. `T0-07a` (PostgreSQL executed in CI) is delivered; the remaining harness types — golden-master comparator, ETL rerun harness, security/tenancy matrix, accessibility scan, synthetic-fixture guard — stay **open** under this parent. The parent is not complete until those exist.
+
+### T0-07a — PostgreSQL executed in CI (D-01-independent)
+
+- **Status:** Ready (implementation complete; awaiting the first green CI run to record as Done)
+- **Scope:** `.github/workflows/backend-quality.yml` provisions an ephemeral `postgres:18.6` service with a `pg_isready` health check, exports `BPLABORAL_TEST_POSTGRES`, and sets `BPLABORAL_REQUIRE_POSTGRES=1` so a missing or broken server fails the job instead of skipping. The preserved gates stay: locked restore, `dotnet format --verify-no-changes`, Debug and Release builds with `-warnaserror`, and the full `dotnet test`.
+- **Code:** `tests/Bplaboral.IntegrationTests/Persistence/PostgresTestDatabase.cs` (`RequireEnvironmentVariable`, `EnsureAvailable`), `PostgresMigrationTests.cs` (guard instead of bare `Skip.IfNot`), and two guard tests in `BplaboralDbContextModelTests.cs`.
+- **Acceptance criteria (this slice only):**
+  - CI runs a real PostgreSQL server, pinned to an explicit tag; no `latest`. ✔
+  - The PostgreSQL integration tests execute rather than skip when the server is available. ✔
+  - A missing or unreachable server produces a failed run, not a false green. ✔ (guard throws; verified locally)
+  - Locked restore, format, Debug/Release builds and all test projects pass. ✔ (local; CI run recorded in `PERSISTENCE_BASELINE.md` §5.2)
+  - No production or shared credentials or databases: the container is ephemeral and each test creates and drops its own database. ✔
+  - Documentation states what runs in CI and what does not. ✔
+- **Out of scope:** the other six harness types (`T0-07`), readiness of the deployed app (`T0-05b`), CI quality/security gates beyond the preserved ones (`T0-09`), fail-closed configuration (`T0-11b`).
 
 ## T0-08 — Synthetic fixture generator and deterministic dataset toolkit
 
