@@ -326,7 +326,7 @@ tests/
   Bplaboral.WebTests/
 ```
 
-**Current scaffold (T0-02 + T0-05/T0-13; updated by T0-06a, T0-07a and T0-05b):** `BPlaboral.slnx` contains Domain, Application, Infrastructure, Web, AppHost, ServiceDefaults, UnitTests, IntegrationTests, and WebTests. Domain has no framework references; Application depends on Domain; Infrastructure depends on Application/Domain and references EF Core/Npgsql; Web depends inward. `AppHost` wires Web **with PostgreSQL by default** (`Aspire:UsePostgres` is `true` in the code default and in the AppHost settings; `Aspire__UsePostgres=false` runs Web alone) — changed by `T0-05b`, awaiting external acceptance; `ServiceDefaults` provides health endpoints (readiness reports PostgreSQL and the data-protection key ring), correlation IDs, PII-safe JSON logging, and conditional OTLP export. AppHost/Web startup was verified locally, and the PostgreSQL container path was exercised non-interactively by `T0-05b` (the AppHost started `postgres:18.6` and the web resource answered `/health` with `200`). Central package management and lock files are in place; build/test/format pass with zero warnings.
+**Current scaffold (T0-02 + T0-05/T0-13; updated by T0-06a, T0-07a and T0-05b):** `BPlaboral.slnx` contains Domain, Application, Infrastructure, Web, AppHost, ServiceDefaults, UnitTests, IntegrationTests, and WebTests. Domain has no framework references; Application depends on Domain; Infrastructure depends on Application/Domain and references EF Core/Npgsql; Web depends inward. `AppHost` wires Web **with PostgreSQL by default** (`Aspire:UsePostgres` is `true` in the code default and in the AppHost settings; `Aspire__UsePostgres=false` runs Web alone) — changed by `T0-05b`, awaiting external acceptance; `ServiceDefaults` provides health endpoints (readiness reports PostgreSQL and the data-protection key ring), correlation IDs, PII-safe JSON logging, and conditional OTLP export. AppHost/Web startup was verified locally, and the PostgreSQL container path was exercised non-interactively in a local run reported by the author (the AppHost started `postgres:18.6` and the web resource answered `/health` with `200`); no command output for that run is recorded in this repository, so it is reported verification, not reproduced evidence, and acceptance is still pending. Central package management and lock files are in place; build/test/format pass with zero warnings.
 
 ### 3.2 Engineering rules
 
@@ -785,7 +785,7 @@ This applies to every gate in §6.1 and §6.2 (`D-01`–`D-08`, `G-EVID`, `G-FRE
 
 If a gate remains open past a wave's planning window, the wave does not silently proceed: it records the blocking gate, completes only §6.4 work, and re-plans after the owner decision. The .NET 10 scaffold (T0-01/T0-02) is complete; remaining Wave 1 foundation work is the optional PostgreSQL container path, EF baseline, CI, and the full test harness.
 
-> **Status of that sentence (2026-12-06, after T0-06a/T0-07a/T0-05b).** The EF baseline was delivered by `T0-06a`, CI execution of PostgreSQL by `T0-07a`, and the PostgreSQL container path by `T0-05b` (exercised non-interactively; awaiting external acceptance). The remaining foundation work is the rest of the test harness under `T0-07`. The wave plan itself is unchanged and no gate is closed by this note.
+> **Status of that sentence (2026-12-06, after T0-06a/T0-07a/T0-05b).** The EF baseline was delivered by `T0-06a`, CI execution of PostgreSQL by `T0-07a`, and the PostgreSQL container path by `T0-05b` (local run reported by the author; awaiting external acceptance). The foundation work named in that sentence is **not** exhausted by the test harness: `T0-07` remains open for its outstanding harness axes (`T0-07a` is Done; golden-master, ETL rerun, security/tenancy matrix, accessibility and fixture-guard axes are not), `T0-08` (synthetic fixtures) is still Blocked on `T0-07`, `T0-09` (CI quality, security and privacy gates) is still Blocked with `T0-07` as its prerequisite, and `T0-11b` (fail-closed configuration validation) is Ready only for its local/CI subset. The wave plan itself is unchanged and no gate is closed by this note.
 
 ---
 
@@ -1000,9 +1000,9 @@ Every mapping is provisional; final routes require the URL compatibility test (T
 
 > **Dated records, not current state.** The blocks below are the verification snapshots of the dates
 > they name and are kept as written. One conclusion among them has since been superseded: `T0-05b`
-> exercised the `Aspire:UsePostgres=true` PostgreSQL container path non-interactively — the AppHost
+> exercised the `Aspire:UsePostgres=true` PostgreSQL container path non-interactively in a local run reported by the author — the AppHost
 > started `postgres:18.6` and the web resource answered `/health` with `200 {"status":"ready"}` — and
-> PostgreSQL is now part of the default local composition. No gate is closed by this note.
+> PostgreSQL is now part of the default local composition. No command output for that run is recorded in this repository, so it is reported verification rather than reproduced evidence. No gate is closed by this note.
 
 ### Re-verification 2026-12-06 (current tree, SDK `11.0.100`)
 

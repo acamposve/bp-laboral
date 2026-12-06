@@ -13,24 +13,51 @@ namespace Bplaboral.WebTests;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The probe owns one short-lived connection per call: it creates it with pooling disabled, awaits the
-/// open to completion and disposes it. What it does <b>not</b> own is how many TCP connections the
-/// provider opens for that single open. Measured on this toolchain: three per call against a server
-/// that refuses TLS and answers FATAL, one or two against a server that stalls, one per call when the
-/// check is invoked directly. An exact "one accepted connection per probe" assertion would therefore
-/// encode Npgsql's internal retry behaviour rather than a property of the probe, and would break on a
-/// provider upgrade. The assertions here target what the probe is responsible for:
+/// The probe owns one logical open per call: it creates one short-lived connection with pooling
+/// disabled, awaits the open to completion and disposes it. What it does <b>not</b> own is how many TCP
+/// connections the provider issues for that single open: a failed open can produce more than one,
+/// depending on the failure mode, which both server behaviours below make observable. An exact
+/// "one accepted connection per probe" assertion would therefore encode the provider's internal retry
+/// behaviour rather than a property of the probe, and would break on a provider upgrade. The
+/// assertions here target what the probe is responsible for:
 /// </para>
 /// <list type="bullet">
+/// <item><description>the probe reaches the configured destination — at least one connection is
+/// accepted, so a probe that never connects cannot pass;</description></item>
 /// <item><description>a bounded answer per probe, decided by the probe's own socket timeout;</description></item>
-/// <item><description>every connection the provider opened is closed by the client — nothing abandoned;</description></item>
-/// <item><description>no growth between two consecutive batches of probes — nothing accumulates;</description></item>
+/// <item><description>every accepted connection reaches a terminal state before the snapshot: an orderly
+/// close by the peer, or an abort (a reset). A connection that is still open at that point makes the
+/// wait throw;</description></item>
 /// <item><description>no faulted task survives to be reported as an unobserved exception.</description></item>
 /// </list>
 /// <para>
 /// Two server behaviours are used. <b>FATAL</b>: refuses SSL on the same socket and answers the
 /// startup message with an error, so the failure is immediate and deterministic. <b>Stall</b>: accepts
 /// and never answers, so the open can only end through the probe's socket timeout.
+/// </para>
+/// <para>
+/// The server records <b>how</b> each accepted connection ended, because the counter alone would be
+/// misleading: a read of zero is counted as an orderly close, a read that fails with an I/O error is
+/// counted as an abort, and a connection with neither is still open. A reader failing with anything else,
+/// or the accept loop failing while the server is running, is a defect in this server, not a
+/// disconnection: it is recorded and the wait throws, so it can never be counted as a normal close. Both
+/// counters describe what the reader observed, not the peer's intent: a
+/// reset can reach the application as an end of stream or as a read error depending on platform and timing
+/// (measured: a Python client closing with <c>SO_LINGER 0</c> produced a reset error on Windows and Linux,
+/// while the .NET reader in this test observed that scenario as an orderly EOF). Asserting
+/// <c>accepted == orderly + aborts</c> is therefore a statement about terminal states, not a claim that the
+/// peer closed every socket gracefully or that a reset was classified as such.
+/// </para>
+/// <para>
+/// The counters are read as one atomic snapshot, and only after a bounded wait that also requires
+/// <b>nothing waiting to be accepted</b> and <b>no accept in flight</b>. Those two checks close the
+/// windows in which a connection has left the listener's queue but is not counted yet: the pending check
+/// covers a connection still queued (<see cref="TcpListener.Pending"/>), and the in-flight flag covers the
+/// instant between the accept call returning and the counter being incremented. Neither depends on the
+/// order in which connections are dequeued. What the wait does not cover is a connection that reaches the
+/// listener after the observation — the tests stop issuing requests before waiting, so they cannot create
+/// one — and an undrained queue or an open connection is a failure: the wait is bounded and throws instead
+/// of returning a partial view.
 /// </para>
 /// <para>
 /// Assigned to <see cref="EnvironmentMutationCollection"/> for the same reason as the other readiness
@@ -43,7 +70,7 @@ public sealed class ReadinessProbeResourceTests
     private const string ConnectionStringVariable = "ConnectionStrings__Default";
     private const string ProbeTimeoutVariable = "Health__PostgresProbeTimeoutSeconds";
     private const int ProbeBudgetSeconds = 1;
-    private const int BatchSize = 6;
+    private const int ProbeCount = 6;
 
     /// <summary>
     /// Per-probe ceiling. With a 1 s budget the socket timeout must decide well inside this window;
@@ -52,7 +79,7 @@ public sealed class ReadinessProbeResourceTests
     private static readonly TimeSpan PerProbeCeiling = TimeSpan.FromSeconds(2.5);
 
     [Fact]
-    public async Task Probes_do_not_accumulate_connections_and_release_all_of_them()
+    public async Task Probes_reach_the_dependency_and_release_every_connection()
     {
         using UnobservedTaskExceptionProbe unobserved = new();
 
@@ -61,21 +88,18 @@ public sealed class ReadinessProbeResourceTests
         using WebApplicationFactory<Program> factory = new ReadinessFactory();
         using HttpClient client = factory.CreateClient();
 
-        await RunBatchAsync(client, server, firstProbeNumber: 1);
-        int afterFirstBatch = server.Accepted;
+        await RunProbesAsync(client);
+        var batch = await server.WaitForQuiescenceAsync(TimeSpan.FromSeconds(10));
 
-        await RunBatchAsync(client, server, firstProbeNumber: BatchSize + 1);
-        int afterSecondBatch = server.Accepted;
-
-        // Linear, not quadratic: a second, identical batch must cost the same as the first. A probe
-        // that accumulated a connection per call would grow faster than this, and a probe that
-        // abandoned one would fail the release assertion below.
-        Assert.Equal(afterFirstBatch, afterSecondBatch - afterFirstBatch);
-
-        await server.WaitForClosedAsync(TimeSpan.FromSeconds(10));
+        // Without this, a probe that never reached the configured destination would pass while
+        // opening no connection at all.
         Assert.True(
-            server.ClosedByClient >= afterSecondBatch,
-            $"client closed {server.ClosedByClient} of {afterSecondBatch} connections");
+            batch.Accepted > 0,
+            "the probe never opened a connection to the configured destination");
+
+        // Nothing abandoned: every accepted connection reached a terminal state — an orderly close by
+        // the peer or an abort — before the snapshot was taken.
+        Assert.Equal(batch.Accepted, batch.OrderlyCloses + batch.Aborts);
 
         Assert.Equal(0, unobserved.Count);
         await AssertHostStillUsableAsync(client);
@@ -91,12 +115,18 @@ public sealed class ReadinessProbeResourceTests
         using WebApplicationFactory<Program> factory = new ReadinessFactory();
         using HttpClient client = factory.CreateClient();
 
-        await RunBatchAsync(client, server, firstProbeNumber: 1);
+        await RunProbesAsync(client);
 
-        await server.WaitForClosedAsync(TimeSpan.FromSeconds(15));
+        // Same properties as the deterministic scenario, but the open ends through the socket timeout.
+        // The wait distinguishes the ways a connection can end: an orderly close by the peer, an abort
+        // (a reset), or nothing yet. A difference between the accepted count and the sum of the two
+        // terminal counts is an open connection at the moment of the snapshot, and the wait throws
+        // instead of returning that partial view.
+        var batch = await server.WaitForQuiescenceAsync(TimeSpan.FromSeconds(15));
         Assert.True(
-            server.ClosedByClient >= server.Accepted,
-            $"client closed {server.ClosedByClient} of {server.Accepted} connections");
+            batch.Accepted > 0,
+            "the probe never opened a connection to the configured destination");
+        Assert.Equal(batch.Accepted, batch.OrderlyCloses + batch.Aborts);
 
         Assert.Equal(0, unobserved.Count);
         await AssertHostStillUsableAsync(client);
@@ -124,13 +154,53 @@ public sealed class ReadinessProbeResourceTests
 
         Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
         AssertWithinCeiling(stopwatch.Elapsed, probe: 1);
+
+        // The budget is what this scenario tests, and the same terminal-state property as the stalled
+        // scenario: every accepted connection either closed orderly or aborted before the snapshot.
+        var batch = await server.WaitForQuiescenceAsync(TimeSpan.FromSeconds(10));
+        Assert.True(
+            batch.Accepted > 0,
+            "the probe never opened a connection to the configured destination");
+        Assert.Equal(batch.Accepted, batch.OrderlyCloses + batch.Aborts);
     }
 
-    private static async Task RunBatchAsync(HttpClient client, StalledPostgresServer server, int firstProbeNumber)
+    [Fact]
+    public async Task Quiescence_wait_does_not_return_while_a_connection_is_still_queued()
     {
-        for (int offset = 0; offset < BatchSize; offset++)
+        using var server = new StalledPostgresServer(answerWithFatalError: false);
+
+        // A first connection, accepted and closed, leaves the counters in a quiescent-looking state.
+        await ConnectAndCloseAsync(server.Port);
+        var accepted = await server.WaitForQuiescenceAsync(TimeSpan.FromSeconds(10));
+        Assert.Equal(1, accepted.Accepted);
+
+        // With acceptance parked, a second connection stays in the listener's queue and the counters
+        // remain 1/1 and stable: exactly the state a counters-only wait would accept.
+        server.PauseAcceptance();
+        await ConnectAndCloseAsync(server.Port);
+
+        await Assert.ThrowsAsync<TimeoutException>(
+            () => server.WaitForQuiescenceAsync(TimeSpan.FromSeconds(1)));
+
+        // Once acceptance resumes, the queued connection is accepted and the wait returns the complete
+        // snapshot instead of the partial one.
+        server.ResumeAcceptance();
+        var complete = await server.WaitForQuiescenceAsync(TimeSpan.FromSeconds(10));
+        Assert.Equal(2, complete.Accepted);
+        Assert.Equal(complete.Accepted, complete.OrderlyCloses + complete.Aborts);
+    }
+
+    private static async Task ConnectAndCloseAsync(int port)
+    {
+        using var client = new TcpClient();
+        await client.ConnectAsync(IPAddress.Loopback, port);
+        await client.GetStream().WriteAsync(new byte[] { (byte)'x' });
+    }
+
+    private static async Task RunProbesAsync(HttpClient client)
+    {
+        for (int probe = 1; probe <= ProbeCount; probe++)
         {
-            int probe = firstProbeNumber + offset;
             var stopwatch = System.Diagnostics.Stopwatch.StartNew();
             HttpResponseMessage response = await client.GetAsync("/health");
             stopwatch.Stop();
@@ -138,10 +208,6 @@ public sealed class ReadinessProbeResourceTests
             Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
             AssertWithinCeiling(stopwatch.Elapsed, probe);
         }
-
-        // Barrier for the harness: the listener's accept loop may not have registered the last
-        // connection at the instant the last response returns. It waits; it does not assert.
-        await server.WaitForProgressAsync(TimeSpan.FromSeconds(5));
     }
 
     private static string ConnectionStringFor(int port)
@@ -234,7 +300,8 @@ public sealed class ReadinessProbeResourceTests
 
     /// <summary>
     /// A listener that behaves like a PostgreSQL server without TLS that cannot serve the probe, and
-    /// that counts the connections it accepted and the ones the client closed.
+    /// that records how every accepted connection ended: an orderly close by the peer, an abort
+    /// (reset or read failure), or nothing yet.
     /// </summary>
     private sealed class StalledPostgresServer : IDisposable
     {
@@ -242,10 +309,15 @@ public sealed class ReadinessProbeResourceTests
         private readonly CancellationTokenSource stopping = new();
         private readonly List<Task> readers = [];
         private readonly Lock gate = new();
+        private readonly ManualResetEventSlim accepting = new(initialState: true);
         private readonly Task acceptLoop;
         private readonly bool answerWithFatalError;
+        private volatile TaskCompletionSource? parked;
         private int accepted;
-        private int closedByClient;
+        private int orderlyCloses;
+        private int aborts;
+        private bool acceptInFlight;
+        private Exception? unexpectedFailure;
 
         internal StalledPostgresServer(bool answerWithFatalError)
         {
@@ -258,43 +330,137 @@ public sealed class ReadinessProbeResourceTests
 
         internal int Port { get; }
 
+        /// <summary>Connections the listener has accepted, whatever happened to them afterwards.</summary>
         internal int Accepted
         {
             get { lock (this.gate) { return this.accepted; } }
         }
 
-        internal int ClosedByClient
+        /// <summary>
+        /// Accepted connections that ended with an orderly close by the peer (the reader observed EOF).
+        /// A connection reset is <b>not</b> counted here; it is counted as an abort.
+        /// </summary>
+        internal int OrderlyCloses
         {
-            get { lock (this.gate) { return this.closedByClient; } }
+            get { lock (this.gate) { return this.orderlyCloses; } }
         }
 
-        internal async Task WaitForClosedAsync(TimeSpan timeout)
+        /// <summary>
+        /// Accepted connections whose reader failed with an I/O error while the server was running. They
+        /// are closed, but not through an orderly close, so they are counted separately.
+        /// </summary>
+        /// <remarks>
+        /// These counters describe what the reader observed, not the peer's intent: a reset can reach the
+        /// application as either a read error or an end of stream depending on platform and timing
+        /// (measured: a Python client closing with <c>SO_LINGER 0</c> produced a reset error on Windows
+        /// and Linux, while the .NET reader in this test observed the same scenario as an orderly EOF).
+        /// That is why no assertion here distinguishes reset from orderly close; both are terminal states.
+        /// A reader failure that is not an I/O error is a defect in this server, not a disconnection, and
+        /// is never counted here.
+        /// </remarks>
+        internal int Aborts
         {
-            await this.WaitAsync(() => this.ClosedByClient >= this.Accepted, timeout);
+            get { lock (this.gate) { return this.aborts; } }
         }
 
-        /// <summary>Waits, without asserting, until the accept loop has caught up with the last request.</summary>
-        internal async Task WaitForProgressAsync(TimeSpan timeout)
+        /// <summary>
+        /// Counters and the accept-in-flight flag, read under one lock. The flag is true while the accept
+        /// loop is inside an accept call, which closes the window in which a connection has left the
+        /// listener's queue but has not been counted yet.
+        /// </summary>
+        internal (int Accepted, int OrderlyCloses, int Aborts, bool AcceptInFlight) Snapshot()
         {
-            int observed = -1;
+            lock (this.gate)
+            {
+                return (this.accepted, this.orderlyCloses, this.aborts, this.acceptInFlight);
+            }
+        }
+
+        /// <summary>
+        /// Waits until the listener has caught up and returns the snapshot it validated: at least one
+        /// connection accepted, every accepted connection in a terminal state (orderly close or abort),
+        /// nothing waiting to be accepted, no accept in flight, and the counters unchanged across the
+        /// observation. Throws instead of returning a partial view when the condition never holds.
+        /// </summary>
+        /// <remarks>
+        /// Three things can hide a connection from the counters, and the wait checks all of them.
+        /// (1) A connection can sit in the listener's accept queue while the counters look stable and
+        /// terminal; <see cref="TcpListener.Pending"/> reports that, so a queued connection prevents the
+        /// return. (2) A connection can have left the queue but not yet been counted, because the accept
+        /// call returned and the loop has not incremented the counter; the accept-in-flight flag is part
+        /// of both snapshots, so that window prevents the return too. (3) A connection can be accepted and
+        /// still open; requiring every accepted connection to be in a terminal state covers it.
+        /// </remarks>
+        /// <remarks>
+        /// This is not a claim about the order in which connections are dequeued — neither the runtime nor
+        /// POSIX guarantees that, and no assertion depends on it. What it does not cover: a connection that
+        /// reaches the listener after the observation; the tests stop issuing requests before waiting, so
+        /// they cannot create one. An undrained queue or an open connection is a failure, not a pass: the
+        /// wait is bounded and throws with the counters it saw.
+        /// </remarks>
+        internal async Task<(int Accepted, int OrderlyCloses, int Aborts, bool AcceptInFlight)> WaitForQuiescenceAsync(
+            TimeSpan timeout)
+        {
             DateTimeOffset deadline = DateTimeOffset.UtcNow + timeout;
 
             while (DateTimeOffset.UtcNow < deadline)
             {
-                int current = this.Accepted;
-                if (current == observed)
+                Exception? unexpectedFailure;
+                lock (this.gate)
                 {
-                    return;
+                    unexpectedFailure = this.unexpectedFailure;
                 }
 
-                observed = current;
-                await Task.Delay(100);
+                if (unexpectedFailure is not null)
+                {
+                    // A failure that is not a peer disconnection is a defect in this server; surface it
+                    // instead of waiting for a quiescence that may never arrive.
+                    throw unexpectedFailure;
+                }
+
+                (int Accepted, int OrderlyCloses, int Aborts, bool AcceptInFlight) before = this.Snapshot();
+                bool nothingPending = !this.HasPendingAcceptance();
+                (int Accepted, int OrderlyCloses, int Aborts, bool AcceptInFlight) after = this.Snapshot();
+
+                if (nothingPending
+                    && before == after
+                    && !after.AcceptInFlight
+                    && after.Accepted > 0
+                    && after.OrderlyCloses + after.Aborts == after.Accepted)
+                {
+                    return after;
+                }
+
+                await Task.Delay(25);
+            }
+
+            (int Accepted, int OrderlyCloses, int Aborts, bool AcceptInFlight) last = this.Snapshot();
+            throw new TimeoutException(
+                $"The test server did not reach quiescence within {timeout.TotalSeconds:F1} s: " +
+                $"{last.Accepted} accepted, {last.OrderlyCloses} orderly close(s), {last.Aborts} abort(s), " +
+                $"pending accept: {this.HasPendingAcceptance()}, accept in flight: {last.AcceptInFlight}.");
+        }
+
+        /// <summary>
+        /// True when a connection is waiting in the listener's accept queue. False after the listener
+        /// stops, which only happens at teardown.
+        /// </summary>
+        private bool HasPendingAcceptance()
+        {
+            try
+            {
+                return this.listener.Pending();
+            }
+            catch (InvalidOperationException)
+            {
+                return false;
             }
         }
 
         public void Dispose()
         {
             this.stopping.Cancel();
+            this.accepting.Set();
             this.listener.Stop();
 
             TryWait(this.acceptLoop);
@@ -310,6 +476,7 @@ public sealed class ReadinessProbeResourceTests
                 TryWait(reader);
             }
 
+            this.accepting.Dispose();
             this.stopping.Dispose();
         }
 
@@ -347,46 +514,85 @@ public sealed class ReadinessProbeResourceTests
             return payload;
         }
 
-        private async Task WaitAsync(Func<bool> condition, TimeSpan timeout)
-        {
-            DateTimeOffset deadline = DateTimeOffset.UtcNow + timeout;
-            while (DateTimeOffset.UtcNow < deadline)
-            {
-                if (condition())
-                {
-                    return;
-                }
-
-                await Task.Delay(50);
-            }
-        }
-
+        /// <summary>
+        /// Accepts while the acceptance gate is open and parks at the gate while it is closed. Polling
+        /// instead of blocking inside accept is what lets a test stop acceptance deterministically with
+        /// a connection already queued, which is the state the pending-accept check must detect.
+        /// </summary>
         private async Task AcceptLoopAsync()
         {
             while (!this.stopping.IsCancellationRequested)
             {
+                if (!this.accepting.IsSet)
+                {
+                    this.parked?.TrySetResult();
+
+                    try
+                    {
+                        this.accepting.Wait(this.stopping.Token);
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        return;
+                    }
+
+                    continue;
+                }
+
+                if (!this.HasPendingAcceptance())
+                {
+                    try
+                    {
+                        await Task.Delay(2, this.stopping.Token);
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        return;
+                    }
+
+                    continue;
+                }
+
                 TcpClient client;
+
+                lock (this.gate)
+                {
+                    this.acceptInFlight = true;
+                }
 
                 try
                 {
-                    client = await this.listener.AcceptTcpClientAsync(this.stopping.Token);
+                    client = this.listener.AcceptTcpClient();
                 }
-                catch (OperationCanceledException)
+                catch (Exception) when (this.stopping.IsCancellationRequested)
                 {
+                    // Expected stop: teardown cancels first and only then stops the listener, so an accept
+                    // failing after cancellation is the normal shutdown path and is not a failure.
+                    lock (this.gate)
+                    {
+                        this.acceptInFlight = false;
+                    }
+
                     return;
                 }
-                catch (SocketException)
+                catch (Exception exception)
                 {
-                    return;
-                }
-                catch (ObjectDisposedException)
-                {
+                    // Not a stop: the accept loop failed. Clear the flag on this path too, record the
+                    // failure so the wait reports it, and end the loop instead of quietly observing a
+                    // server that stopped accepting.
+                    lock (this.gate)
+                    {
+                        this.acceptInFlight = false;
+                    }
+
+                    this.RecordUnexpectedFailure("The accept loop", exception);
                     return;
                 }
 
                 lock (this.gate)
                 {
                     this.accepted++;
+                    this.acceptInFlight = false;
                 }
 
                 Task reader = this.ReadAsync(client);
@@ -396,6 +602,22 @@ public sealed class ReadinessProbeResourceTests
                 }
             }
         }
+
+        /// <summary>Parks the accept loop before its next accept and waits until it has parked.</summary>
+        internal void PauseAcceptance()
+        {
+            var signal = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            this.parked = signal;
+            this.accepting.Reset();
+
+            if (!signal.Task.Wait(TimeSpan.FromSeconds(5)))
+            {
+                throw new TimeoutException("The accept loop did not park within 5 s.");
+            }
+        }
+
+        /// <summary>Lets a parked accept loop resume.</summary>
+        internal void ResumeAcceptance() => this.accepting.Set();
 
         private async Task ReadAsync(TcpClient client)
         {
@@ -415,7 +637,7 @@ public sealed class ReadinessProbeResourceTests
                         int read = await stream.ReadAsync(prologue.AsMemory(buffered), this.stopping.Token);
                         if (read == 0)
                         {
-                            this.RecordClientClosed();
+                            this.RecordOrderlyClose();
                             return;
                         }
 
@@ -440,7 +662,7 @@ public sealed class ReadinessProbeResourceTests
                         // to that, not to what the probe did.
                         if (!await this.ConsumeStartupAsync(stream, isSslRequest ? [] : prologue))
                         {
-                            this.RecordClientClosed();
+                            this.RecordOrderlyClose();
                             return;
                         }
 
@@ -457,15 +679,27 @@ public sealed class ReadinessProbeResourceTests
                         int read = await stream.ReadAsync(drain, this.stopping.Token);
                         if (read == 0)
                         {
-                            this.RecordClientClosed();
+                            this.RecordOrderlyClose();
                             return;
                         }
                     }
                 }
             }
+            catch (IOException) when (!this.stopping.IsCancellationRequested)
+            {
+                // The peer reset the connection: the read failed while the server was running. The
+                // connection ended, but not with an orderly close.
+                this.RecordAbort();
+            }
+            catch (Exception exception) when (!this.stopping.IsCancellationRequested)
+            {
+                // Not a peer event: a reader failing this way is a defect in the test server, so it is
+                // recorded and surfaced by the wait instead of being counted as a disconnection.
+                this.RecordUnexpectedFailure("A connection reader", exception);
+            }
             catch (Exception)
             {
-                // Connection reset or server teardown; the client-closed counter stays authoritative.
+                // Server teardown: not a peer event, so no counter is incremented.
             }
         }
 
@@ -519,11 +753,38 @@ public sealed class ReadinessProbeResourceTests
             return true;
         }
 
-        private void RecordClientClosed()
+        /// <summary>Records an orderly close by the peer: the reader observed EOF.</summary>
+        private void RecordOrderlyClose()
         {
             lock (this.gate)
             {
-                this.closedByClient++;
+                this.orderlyCloses++;
+            }
+        }
+
+        /// <summary>
+        /// Records an abort: the reader failed with an I/O error while the server was running, which is
+        /// how a peer reset reaches the application. The connection ended, but not with an orderly close.
+        /// </summary>
+        private void RecordAbort()
+        {
+            lock (this.gate)
+            {
+                this.aborts++;
+            }
+        }
+
+        /// <summary>
+        /// Records the failure of a server component that is not a peer event. That is a defect in this
+        /// test server, not a disconnection, so it is kept and surfaced by the wait exactly as observed.
+        /// </summary>
+        private void RecordUnexpectedFailure(string component, Exception exception)
+        {
+            lock (this.gate)
+            {
+                this.unexpectedFailure ??= new InvalidOperationException(
+                    $"{component} failed with {exception.GetType().Name}.",
+                    exception);
             }
         }
     }
