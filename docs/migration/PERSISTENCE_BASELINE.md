@@ -78,9 +78,9 @@ Enforcing *deployment* prerequisites (staging/production must have a database, k
 
 ### 3.2 Aspire
 
-**Current behaviour — delivered by `T0-05b`, awaiting external acceptance.** PostgreSQL is part of
+**Current behaviour — delivered and locally evidenced by `T0-05b`, 2026-12-06.** PostgreSQL is part of
 the default local composition: `Aspire:UsePostgres` is `true` in the code default and explicitly in
-`src/Bplaboral.AppHost/appsettings.json` and `appsettings.Development.json`. The AppHost adds the
+`src/Bplaboral.AppHost/appsettings.json` and `appsettings.Development.json`. A local AppHost run started `postgres:18.6`; `/health` returned `200` `{"status":"ready"}` and `/alive` returned `200` `{"status":"alive"}`. The AppHost adds the
 PostgreSQL resource and injects its connection string under the documented key:
 
 ```csharp

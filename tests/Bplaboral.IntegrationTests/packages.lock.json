@@ -234,6 +234,15 @@
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )"
         }
       },
+      "bplaboral.testharness": {
+        "type": "Project",
+        "dependencies": {
+          "Microsoft.NET.Test.Sdk": "[17.14.1, )",
+          "coverlet.collector": "[6.0.4, )",
+          "xunit": "[2.9.3, )",
+          "xunit.runner.visualstudio": "[3.1.4, )"
+        }
+      },
       "Microsoft.EntityFrameworkCore": {
         "type": "CentralTransitive",
         "requested": "[10.0.15, )",

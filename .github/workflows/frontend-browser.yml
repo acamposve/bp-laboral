@@ -1,4 +1,4 @@
-name: Frontend build and browser checks
+name: Web and accessibility checks
 
 on:
   push:
@@ -13,6 +13,7 @@ permissions:
 
 jobs:
   browser:
+    # Keep this exact name: it is the branch-protection required context.
     name: Frontend build & browser checks
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -26,13 +27,13 @@ jobs:
         with:
           dotnet-version: "11.0.x"
 
-      - name: Restore
-        run: dotnet restore BPlaboral.slnx
+      - name: Restore (locked)
+        run: dotnet restore BPlaboral.slnx --locked-mode
         env:
           CI: true
 
-      - name: Build web application
-        run: dotnet build src/Bplaboral.Web/Bplaboral.Web.csproj --no-restore --configuration Release -warnaserror
+      - name: Build solution
+        run: dotnet build BPlaboral.slnx --no-restore --configuration Release -warnaserror
 
       - name: Run web application
         run: |
@@ -51,5 +52,28 @@ jobs:
           cat web.log
           exit 1
 
+      - name: Install Playwright Chromium
+        run: npx --yes playwright@1.65.2 install --with-deps chromium
+
+      - name: Run accessibility tests
+        env:
+          BPLABORAL_A11Y_BASE_URL: http://127.0.0.1:5080
+        run: >-
+          dotnet test tests/Bplaboral.AccessibilityTests/Bplaboral.AccessibilityTests.csproj
+          --no-build --no-restore --configuration Release
+          --filter "Category=Accessibility"
+          --logger trx --results-directory TestResults
+
       - name: Run web tests
-        run: dotnet test tests/Bplaboral.WebTests/Bplaboral.WebTests.csproj --no-restore --configuration Release
+        run: >-
+          dotnet test tests/Bplaboral.WebTests/Bplaboral.WebTests.csproj
+          --no-build --no-restore --configuration Release
+          --logger trx --results-directory TestResults
+
+      - name: Upload web/accessibility results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-accessibility-${{ github.run_id }}-${{ github.run_attempt }}
+          path: TestResults
+          retention-days: 14

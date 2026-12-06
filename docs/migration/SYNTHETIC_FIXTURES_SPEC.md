@@ -1,13 +1,13 @@
-# Synthetic-Only Test Fixture Specification (T0-08 Preparation)
+# Synthetic-Only Test Fixture Specification (T0-08)
 
 | Field | Value |
 |---|---|
-| Status | **Preparation — specification only; fixture generator not implemented** |
-| Date | 2026-12-05 |
+| Status | **Implemented — test-only deterministic generator and PostgreSQL fixture-load test** |
+| Date | 2026-12-06 |
 | Scope | Unit, PostgreSQL integration, web, ETL, golden-master, and accessibility test data |
 | Related | `constitution.md:113`, `:135`; `MIGRATION_PLAN.md` §3.6/§5.1; `TASK_BACKLOG.md` T0-08 |
-| Gate status | T0-08 remains **Blocked (prerequisite T0-07)**; real-data derivation is permanently excluded by amendment **A-002** (synthetic-only, no anonymization path); G-NET resolved (ADR 0002, SDK `11.0.100` / `net10.0`) |
-| Changes authorised | None to source, schema, `.NET` projects, production data, or legacy evidence |
+| Gate status | T0-07 prerequisite satisfied; real-data derivation is permanently excluded by amendment **A-002** (synthetic-only, no anonymization path); G-NET resolved (ADR 0002, SDK `11.0.100` / `net10.0`) |
+| Changes authorised | Test-only generator, fixtures, and test project references; no production schema, production data, or legacy evidence |
 
 > **Synthetic only.** Every fixture must be invented for testing. No fixture may be copied, sampled, transformed from, or reversibly or irreversibly anonymized from the 2024 dump, production exports, uploaded files, or any real person's data. Only synthetic data is permitted for this fixture set; no anonymization path is authorized by this specification.
 
@@ -103,10 +103,13 @@ Every scenario is represented by one JSON manifest with this shape (values are i
   "users": [],
   "departments": [],
   "jobs": [],
+  "scales": [],
   "valuations": [],
+  "salary_bands": [],
   "payroll": [],
   "benefits": [],
   "evaluations": [],
+  "results": [],
   "expected": {},
   "owner_approved": false,
   "notes": []
@@ -117,11 +120,14 @@ Every scenario is represented by one JSON manifest with this shape (values are i
 |---|---|---|
 | `schema_version` | string | fixed `1.0` for this spec |
 | `scenario_id` | string | must match §4 |
-| `synthetic` | boolean | must be `true`; generator rejects `false` |
-| `contains_pii` | boolean | must be `false`; generator rejects `true` |
-| `contains_secrets` | boolean | must be `false`; generator rejects `true` |
+| `synthetic` | boolean | emitted as `true`; generated fixtures are not imported from external sources |
+| `contains_pii` | boolean | emitted as `false`; generated fixtures contain only invented test values |
+| `contains_secrets` | boolean | emitted as `false`; generated fixtures contain no credentials or keys |
 | `seed` | integer | fixed per scenario |
 | `clock` | ISO-8601 UTC string | fixed per scenario |
+| `scales` | array | synthetic scale inputs only; no approved grade formula is implied |
+| `salary_bands` | array | synthetic amounts and boundaries only; no approved compensation formula is implied |
+| `results` | array | optional synthetic group inputs; expected quartiles remain null until approved |
 | `owner_approved` | boolean | `false` for every new golden-master case; cannot be set by the generator |
 | `notes` | array of strings | no personal data or secrets |
 
@@ -309,7 +315,9 @@ Rules:
 - Fixture manifests must include `"synthetic": true`, `"contains_pii": false`, `"contains_secrets": false`.
 - A CI PII/secret scan (T0-09) must reject real-looking names/documents/emails, production hashes/keys, connection strings, and copied uploaded files.
 - A fixture reviewer checks the conventions in §2 before merge.
-- Generated fixture files live under `tests/fixtures/synthetic/` (proposed; no files created by this spec).
+- `tests/Bplaboral.TestHarness/Synthetic/SyntheticDatasetGenerator` is the generator source. `GenerateAll()` returns deterministic relative file paths and contents; `WriteToDirectory()` writes them under the caller-provided root. The intended root is `tests/fixtures/synthetic/`.
+- The generated set contains the 12 scenario manifests in §4, an ETL input/manifest/unapproved report under `etl/FIX-ETL-DIRTY/`, and an unapproved golden-master case under `golden/FIX-GOLDEN/`. Output is UTF-8 without a BOM and uses LF line endings.
+- PostgreSQL integration loads generated JSON into a dedicated schema in a uniquely named disposable test database. It creates no application/business tables and never connects to a shared or production database.
 - Production dumps, uploads, and exports are never fixture inputs. No anonymization path is authorized by this specification; fixtures are synthetic only.
 - No fixture may be used to infer or declare a business formula, table disposition, or tenant policy.
 

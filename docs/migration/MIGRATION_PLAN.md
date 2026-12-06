@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Status | **Planning draft — .NET 10 scaffold complete; Slice 0 not accepted; business slices gated** |
-| Version | 0.11 |
+| Status | **Planning draft — scaffold, harness, and CI gates complete; Slice 0 not accepted; business slices gated** |
+| Version | 0.14 |
 | Date | 2026-12-06 |
 | Governing documents | [`constitution.md`](../../constitution.md) (binding, amendment A-001); [`docs/adr/0001-pin-dotnet-lts.md`](../adr/0001-pin-dotnet-lts.md) (Accepted; SDK pin superseded); [`docs/adr/0002-sdk-11-0-100-pin.md`](../adr/0002-sdk-11-0-100-pin.md) (Accepted) |
 | Target | **`net10.0`** built with **.NET SDK `11.0.100`** and runtime `10.0.15`, ASP.NET Core MVC + Razor, Aspire-orchestrated modular monolith, PostgreSQL + EF Core |
@@ -36,11 +36,11 @@
 | Legacy application | 131 PHP files, 57,649 lines; 69 JavaScript files, 15,487 lines | repository scan (commands in Verification & Blockers) |
 | Legacy data | One phpMyAdmin/MariaDB dump, 74 tables, ~19,078 parsed rows, 3,790,236 bytes | `Legacy/BPlaboral_database_dump.sql` header and static parse |
 | Referential integrity | **0 declared foreign keys, 0 triggers, 0 views, 0 stored procedures** | dump scan |
-| Target solution | **.NET 10 target framework scaffold exists** (`net10.0` built with SDK `11.0.100`): `BPlaboral.slnx`, Domain/Application/Infrastructure/Web/AppHost/ServiceDefaults, three test projects, CPM, lock files, health/observability baseline, and an **EF Core/PostgreSQL persistence baseline** (T0-06a: empty baseline migration, no business tables); no business schema or logic | `global.json`, `BPlaboral.slnx`, build/test results, `docs/migration/PERSISTENCE_BASELINE.md` |
+| Target solution | **.NET 10 target framework scaffold exists** (`net10.0` built with SDK `11.0.100`): `BPlaboral.slnx`, Domain/Application/Infrastructure/Web/AppHost/ServiceDefaults, five test projects, CPM, lock files, health/observability baseline, and an **EF Core/PostgreSQL persistence baseline** (T0-06a: empty baseline migration, no business tables); no business schema or logic | `global.json`, `BPlaboral.slnx`, build/test results, `docs/migration/PERSISTENCE_BASELINE.md` |
 | ADRs | **ADR 0001 Accepted** for the .NET LTS baseline; **ADR 0002 Accepted** re-pins SDK `11.0.100`; no other ADRs present | `docs/adr/0001-pin-dotnet-lts.md`, `docs/adr/0002-sdk-11-0-100-pin.md` |
 | Migration reports | **None present** | same |
 | Table map | **Per-table document absent.** Constitution cites 36 keep / 11 owner-confirmation / 27 dead-or-archive; 74 tables remain `UNRESOLVED` | `constitution.md:88-93`; `table_reconciliation.template.*`; §2.3 |
-| Tests / CI | **Scaffold tests exist** (16 tests pass: architecture, health, correlation, redaction, route inventory); CI pipeline and golden-master artifacts still absent | `dotnet test` result; §3.7 |
+| Tests / CI | **Seven harness axes exist** (73 C#/browser cases across five test projects, plus six Python scanner tests: unit, PostgreSQL integration, web, golden-master, ETL, security/tenancy, accessibility, and synthetic-fixture guard); CI includes secret/PII scans, dependency audit, migration drift, and 14-day artifact retention (T0-09, verified 2026-12-06) | `dotnet test` results; `.github/workflows/*`; §3.7 |
 
 ### 1.2 What this plan delivers
 
@@ -74,7 +74,7 @@ Open gates halt gate-dependent **behavior**, not all work. G-NET is resolved, so
 3. **G-NET is resolved** by ADR 0001 and re-pinned by ADR 0002 (`net10.0` built with SDK `11.0.100`, runtime `10.0.15`). `global.json` and the scaffold solution exist and build/test cleanly.
 4. Approve the **golden-master capture protocol** (§5.1) before any formula work.
 5. Sign the **permission inventory** of all 30 `p_*` columns (T1-08, D-07) and the **tenant `83`/`0` policy** (T1-01/T1-11, D-06). Both gates are **Open with no signed decision** — there is no recorded baseline (constitution amendment A-002).
-6. Start only Slice 0 tasks that do not depend on open decisions: evidence pack, test harness design, CI skeleton, security baseline design.
+6. Continue only Slice 0 tasks that do not depend on open decisions: T0-12 route implementation and the T0-11b/T0-13b follow-ups. T0-03 still needs owner evidence.
 7. Use the preparation artifacts `docs/migration/ROUTE_INVENTORY.md` (T0-12) and `docs/migration/SYNTHETIC_FIXTURES_SPEC.md` (T0-08) as inputs. Both are provisional; neither changes a gate status.
 8. Use `docs/migration/SECURITY_BASELINE_SPEC.md` (T0-10) and `docs/migration/ENVIRONMENT_MATRIX.md` (T0-11) as preparation inputs. Both are provisional; neither changes a gate status.
 9. Use `docs/migration/OBSERVABILITY_SPEC.md` (T0-13) and `docs/migration/BACKUP_ROLLBACK_SPEC.md` (T0-14) as preparation inputs. Both are provisional; neither changes a gate status.
@@ -326,7 +326,7 @@ tests/
   Bplaboral.WebTests/
 ```
 
-**Current scaffold (T0-02 + T0-05/T0-13; updated by T0-06a, T0-07a and T0-05b):** `BPlaboral.slnx` contains Domain, Application, Infrastructure, Web, AppHost, ServiceDefaults, UnitTests, IntegrationTests, and WebTests. Domain has no framework references; Application depends on Domain; Infrastructure depends on Application/Domain and references EF Core/Npgsql; Web depends inward. `AppHost` wires Web **with PostgreSQL by default** (`Aspire:UsePostgres` is `true` in the code default and in the AppHost settings; `Aspire__UsePostgres=false` runs Web alone) — changed by `T0-05b`, awaiting external acceptance; `ServiceDefaults` provides health endpoints (readiness reports PostgreSQL and the data-protection key ring), correlation IDs, PII-safe JSON logging, and conditional OTLP export. AppHost/Web startup was verified locally, and the PostgreSQL container path was exercised non-interactively in a local run reported by the author (the AppHost started `postgres:18.6` and the web resource answered `/health` with `200`); no command output for that run is recorded in this repository, so it is reported verification, not reproduced evidence, and acceptance is still pending. Central package management and lock files are in place; build/test/format pass with zero warnings.
+**Current scaffold (T0-02 + T0-05/T0-13; updated by T0-06a, T0-07 and T0-05b):** `BPlaboral.slnx` contains Domain, Application, Infrastructure, Web, AppHost, ServiceDefaults, UnitTests, IntegrationTests, WebTests, TestHarness, and AccessibilityTests. T0-07 adds the golden-master comparator, deterministic ETL rerun harness, cross-tenant matrix, synthetic-fixture guard, and Playwright/axe scan. Domain has no framework references; Application depends on Domain; Infrastructure depends on Application/Domain and references EF Core/Npgsql; Web depends inward. `AppHost` wires Web **with PostgreSQL by default** (`Aspire:UsePostgres` is `true` in the code default and in the AppHost settings; `Aspire__UsePostgres=false` runs Web alone) — changed and locally evidenced by `T0-05b`; `ServiceDefaults` provides health endpoints (readiness reports PostgreSQL and the data-protection key ring), correlation IDs, PII-safe JSON logging, and conditional OTLP export. AppHost/Web startup and the PostgreSQL container path were verified locally (the AppHost started `postgres:18.6`; `/health` returned `200 {"status":"ready"}` and `/alive` returned `200 {"status":"alive"}`); command/output evidence is recorded in `TASK_BACKLOG.md` under `T0-05b`. Central package management and lock files are in place; build/test/format pass with zero warnings.
 
 ### 3.2 Engineering rules
 
@@ -783,9 +783,9 @@ This applies to every gate in §6.1 and §6.2 (`D-01`–`D-08`, `G-EVID`, `G-FRE
 | 4 (conditional, weeks 14–22) | Slice 3 payroll/bands/results; Slice 4 benefits model in parallel after S1 | D-01, D-04, D-05 (S3), D-06 | Payroll schema/import staging, band/benefit models, capture harness, synthetic cases; no formula/rounding claims | S3/S4 accepted (T3-16/T4-09); D-01/D-04/D-05/D-06 resolved |
 | 5 (conditional, weeks 20–26) | Slice 5 performance; hardening; cutover readiness | D-01, D-04, D-06, D-08 | Performance models/UI shells, competency catalog interfaces, hardening; no scoring/categories or production cutover | S5 accepted (T5-12); D-01/D-04/D-06 resolved; D-08 before any production cutover |
 
-If a gate remains open past a wave's planning window, the wave does not silently proceed: it records the blocking gate, completes only §6.4 work, and re-plans after the owner decision. The .NET 10 scaffold (T0-01/T0-02) is complete; remaining Wave 1 foundation work is the optional PostgreSQL container path, EF baseline, CI, and the full test harness.
+If a gate remains open past a wave's planning window, the wave does not silently proceed: it records the blocking gate, completes only §6.4 work, and re-plans after the owner decision. The .NET 10 scaffold (T0-01/T0-02), EF baseline (T0-06a), PostgreSQL readiness (T0-05b), CI PostgreSQL (T0-07a), seven-axis harness (T0-07), and synthetic fixture generator (T0-08) are complete; remaining Wave 1 work is T0-11b/T0-13b follow-ups and T0-03 owner evidence.
 
-> **Status of that sentence (2026-12-06, after T0-06a/T0-07a/T0-05b).** The EF baseline was delivered by `T0-06a`, CI execution of PostgreSQL by `T0-07a`, and the PostgreSQL container path by `T0-05b` (local run reported by the author; awaiting external acceptance). The foundation work named in that sentence is **not** exhausted by the test harness: `T0-07` remains open for its outstanding harness axes (`T0-07a` is Done; golden-master, ETL rerun, security/tenancy matrix, accessibility and fixture-guard axes are not), `T0-08` (synthetic fixtures) is still Blocked on `T0-07`, `T0-09` (CI quality, security and privacy gates) is still Blocked with `T0-07` as its prerequisite, and `T0-11b` (fail-closed configuration validation) is Ready only for its local/CI subset. The wave plan itself is unchanged and no gate is closed by this note.
+> **Status of that sentence (2026-12-06, after T0-08).** The EF baseline was delivered by `T0-06a`, CI execution of PostgreSQL by `T0-07a`, and the PostgreSQL container path by `T0-05b` (locally evidenced 2026-12-06; command output recorded in `TASK_BACKLOG.md`). `T0-07` is Done across all seven axes and `T0-08` has now delivered the synthetic-only generator and disposable PostgreSQL fixture-load test. `T0-09` remains Ready for CI quality/security gates. `T0-11b` (fail-closed configuration validation) is Ready only for its local/CI subset. The wave plan itself is unchanged and no gate is closed by this note.
 
 ---
 
@@ -816,6 +816,9 @@ If a gate remains open past a wave's planning window, the wave does not silently
 | 2026-12-05 | 0.8 | AppHost/ServiceDefaults, `/alive`/`/health`, PII-safe logging/correlation, and route-inventory tests added; T0-13 complete; T0-05 runtime pending; no schema/business logic | Migration lead |
 | 2026-12-06 | 0.9 | Owner re-pinned the toolchain to SDK `11.0.100` (ADR 0002, constitution A-001); target framework unchanged at `net10.0`. Dump filename updated to `Legacy/BPlaboral_database_dump.sql` (same SHA-256). Evidence base re-verified against the present `Legacy/` tree; Verification & Blockers split into current and historical blocks. No gate was closed and no schema/business logic was added | Migration lead |
 | 2026-12-06 | 0.10 | Owner decisions recorded as constitution **A-002**: legacy tree never versioned (and purged at decommission), synthetic-only fixtures (no anonymization path), D-06/D-07 confirmed Open with no signed baseline. Plan updated accordingly and T0-06 split into T0-06a/T0-06b in the backlog. No gate closed, no behavior change | Migration lead |
+| 2026-12-06 | 0.14 | T0-09 verified in hosted CI: secret/PII, dependency, migration-drift, protected checks, and 14-day artifacts; no data/business decision changed | Migration lead |
+| 2026-12-06 | 0.13 | T0-09 gates implemented: secret/PII scanners with tests, dependency audit, migration drift, protected job names, and 14-day artifact retention | Migration lead |
+| 2026-12-06 | 0.12 | T0-07 complete: golden-master, ETL, security/tenancy, synthetic-fixture guard, and Playwright/axe harnesses with CI wiring; T0-05b acceptance evidence recorded | Migration lead |
 | 2026-12-06 | 0.11 | **T0-06a delivered**: EF Core 10.0.15 + Npgsql 10.0.4 baseline, typed options on `ConnectionStrings:Default`, conditional registration, empty baseline migration (only `__EFMigrationsHistory`), pinned `dotnet-ef` 10.0.15, and PostgreSQL-backed tests. Slice 0 exit criterion 3 is now met for the empty baseline; T0-06b remains D-01-gated. No business schema, no gate closed | Migration lead |
 
 ---
@@ -1000,7 +1003,7 @@ Every mapping is provisional; final routes require the URL compatibility test (T
 
 > **Dated records, not current state.** The blocks below are the verification snapshots of the dates
 > they name and are kept as written. One conclusion among them has since been superseded: `T0-05b`
-> exercised the `Aspire:UsePostgres=true` PostgreSQL container path non-interactively in a local run reported by the author — the AppHost
+> exercised the `Aspire:UsePostgres=true` PostgreSQL container path locally on 2026-12-06 — the AppHost
 > started `postgres:18.6` and the web resource answered `/health` with `200 {"status":"ready"}` — and
 > PostgreSQL is now part of the default local composition. No command output for that run is recorded in this repository, so it is reported verification rather than reproduced evidence. No gate is closed by this note.
 
@@ -1009,7 +1012,7 @@ Every mapping is provisional; final routes require the URL compatibility test (T
 - `dotnet --version` — PASS (`11.0.100`).
 - `dotnet --list-sdks` — PASS (`11.0.100` only; the discarded `10.0.115` is not installed).
 - `dotnet --list-runtimes` — PASS (includes `Microsoft.AspNetCore.App 10.0.15` and `Microsoft.NETCore.App 10.0.15`).
-- `dotnet restore BPlaboral.slnx --locked-mode` — PASS (9 projects restored from committed lock files; no lock-file change).
+- `dotnet restore BPlaboral.slnx --locked-mode` — PASS (11 projects restored from committed lock files; no lock-file change).
 - `dotnet build BPlaboral.slnx -warnaserror` — PASS (0 warnings, 0 errors; nine `net10.0` assemblies).
 - `dotnet test BPlaboral.slnx` — PASS (16 passed: UnitTests 5, IntegrationTests 1, WebTests 10; 0 failed).
 - `dotnet format BPlaboral.slnx --verify-no-changes --no-restore` — PASS (exit 0).
@@ -1042,30 +1045,34 @@ Preserved as recorded. Where a line below states the SDK version, **ADR 0002 sup
   - `sha256sum 'Legacy/u790948797_sidecoms (2).sql'` — PASS (matches `aaf49d3610966f10fc2e65b3656331a4a021cdb8240352b0af00f9eaeaac301a`; the file is now `Legacy/BPlaboral_database_dump.sql` with the same SHA-256).
   - `dotnet restore BPlaboral.slnx` — PASS (all projects restored; lock files generated).
   - `dotnet restore BPlaboral.slnx --locked-mode` — PASS (all projects restore from committed lock files).
-  - `dotnet build BPlaboral.slnx -warnaserror` — PASS (0 warnings, 0 errors; 9 projects).
-  - `dotnet build BPlaboral.slnx -warnaserror --no-restore` — PASS (0 warnings, 0 errors; 9 projects).
+  - `dotnet build BPlaboral.slnx -warnaserror` — PASS (0 warnings, 0 errors; 11 projects).
+  - `dotnet build BPlaboral.slnx -warnaserror --no-restore` — PASS (0 warnings, 0 errors; 11 projects).
   - `dotnet build BPlaboral.slnx -c Release -warnaserror --no-restore` — PASS (0 warnings, 0 errors).
-  - `dotnet test BPlaboral.slnx` — PASS (16 tests passed, 0 failed).
-  - `dotnet test BPlaboral.slnx -warnaserror --no-restore` — PASS (16 tests passed, 0 failed).
-  - `dotnet sln BPlaboral.slnx list` — PASS (9 projects: Domain, Application, Infrastructure, Web, AppHost, ServiceDefaults, 3 test projects).
+  - `dotnet test BPlaboral.slnx --filter "Category!=Accessibility"` with a local ephemeral PostgreSQL 18.6 — PASS (72 passed, 0 failed, 0 skipped: TestHarness 21, Unit 5, Integration 23, Web 23).
+  - `dotnet test tests/Bplaboral.TestHarness` — PASS (21 golden-master/ETL/security/synthetic-guard/generator cases).
+  - `dotnet test BPlaboral.slnx --no-build --configuration Release --filter "Category!=Accessibility"` with PostgreSQL — PASS (72 passed; 0 skipped).
+  - `BPLABORAL_A11Y_BASE_URL=http://127.0.0.1:5080 dotnet test tests/Bplaboral.AccessibilityTests --configuration Release` — PASS (1 axe scan; initial target-size violation fixed in `site.css`).
+  - `dotnet sln BPlaboral.slnx list` — PASS (11 projects: 6 source + 5 test projects).
   - `dotnet format BPlaboral.slnx --verify-no-changes --no-restore` — PASS.
-  - `find . -name packages.lock.json -not -path '*/bin/*' -not -path '*/obj/*' | wc -l` — PASS (9 lock files, one per project).
+  - `find . -name packages.lock.json -not -path '*/bin/*' -not -path '*/obj/*' | wc -l` — PASS (11 lock files, one per project).
+  - TRX no-skip guard (`python3 scripts/verify_trx_results.py TestResults`) after a PostgreSQL-backed backend run — PASS (5 TRX files, 72 results, 0 skipped).
+  - Hosted CI for PR #16 — PASS: backend run [47702533286](https://github.com/acamposve/bp-laboral/actions/runs/47702533286) (72/72, 0 skipped, T0-09 gates) and web/accessibility run [47702533227](https://github.com/acamposve/bp-laboral/actions/runs/47702533227) (axe 1/1; web 22 passed, 1 readiness skip without PostgreSQL). Artifacts expire 2026-12-20.
   - Python Markdown table, local-link, and task/status validators — PASS (0 table/link errors; 84 tasks; status counts match the board).
   - Secret/PII scan over solution/config/docs — PASS (no real secrets, connection strings, keys, emails, or production rows).
-  - `git status --short` — PASS (solution/project/config/docs are new/untracked; no legacy source or dump change).
-  - `dotnet run --project src/Bplaboral.AppHost --launch-profile http` — PASS for local Web startup: dashboard started and the Web resource reached `Running` before the timeout; optional `Aspire:UsePostgres=true` container path was not exercised.
+  - `git status --short` — reviewed; only the intended harness, workflow, CSS, and documentation changes are present; no `Legacy/` file is staged.
+  - `dotnet run --project src/Bplaboral.AppHost/Bplaboral.AppHost.csproj --no-build --launch-profile http` — PASS: AppHost dashboard started, `postgres:18.6` reached `Up`, Web listened on `http://127.0.0.1:5186`, `/health` returned `200 {"status":"ready"}`, and `/alive` returned `200 {"status":"alive"}`.
   - Health/observability tests — PASS (`/alive` liveness independent of a failing readiness check, `/health` 200/503 without detail leakage, correlation ID propagation/validation, PII redaction/control-character safety, route inventory 100-row contract).
   - `dotnet` implementation checks — PASS for scaffold/health/observability baseline; no business schema, migration, or production feature was implemented.
 - Unverified assumptions:
-  - The pinned toolchain is SDK `11.0.100` on target framework `net10.0` and runtime `10.0.15` (ADR 0002). SDK 11 compiles `net10.0` through the installed 10.0.15 targeting packs; this is verified locally (see Re-verification 2026-12-06), not yet in a hosted CI pipeline.
+  - The pinned toolchain is SDK `11.0.100` on target framework `net10.0` and runtime `10.0.15` (ADR 0002). SDK 11 compiles `net10.0` through the installed 10.0.15 targeting packs; verified locally and by the latest hosted `main` quality runs.
   - The repository dump is the owner-directed working snapshot (SHA-256 `aaf49d3610966f10fc2e65b3656331a4a021cdb8240352b0af00f9eaeaac301a`); it is not a fresh production dump and has not been revalidated against production.
   - The 74 legacy tables remain `UNRESOLVED`; the 36/11/27 per-table dispositions are still pending owner sign-off.
   - D-06/D-07 are **open with no signed decision**; the full tenant `83`/`0` policy and the 22+8 permission mapping remain undefined (amendment A-002).
   - D-02–D-05 and D-08 remain open; no formula, rounding, score/grade, hosting, retention, RPO/RTO, or cutover policy was decided.
-  - No business code, EF model/migration, CI pipeline, or production configuration was created; AppHost/ServiceDefaults are scaffolded but their full runtime orchestration is pending.
-  - Builds/tests were run in the current workspace, not a clean clone or hosted CI; the CI pipeline remains T0-09.
-  - The 16 scaffold tests cover architecture, health/correlation, redaction, and route-inventory structure; they do not verify business behavior.
-  - AppHost dashboard/Web startup succeeded with `Aspire:UsePostgres=false`; the optional PostgreSQL container path (`Aspire:UsePostgres=true`) was not exercised. T0-05 is marked done with that caveat.
+  - No business code, business schema/migration, or production configuration was created; the EF baseline is empty, CI has PostgreSQL/axe jobs, and AppHost/ServiceDefaults run locally.
+  - Builds/tests were run in the current workspace and hosted CI; full clean-clone reproducibility, secret/PII scans, dependency audit, migration drift, and merge-blocking retention remain T0-09.
+  - The 66 harness cases cover architecture, health/correlation, redaction, PostgreSQL persistence/readiness, route inventory, golden-master/ETL/security structure, and accessibility; they do not verify business behavior.
+  - AppHost dashboard/Web startup succeeded with `Aspire:UsePostgres=true`; `postgres:18.6`, `/health`, and `/alive` were verified. Long-running soak/restart behaviour was not exercised.
   - D-08 remains open for production telemetry exporter, retention, sampling, hosting, and health-endpoint exposure; `/health` is Development/`Health:ExposeReadiness` only.
 - Open decision gates blocking completion:
   - `G-NET` — **resolved** (ADR 0001 Accepted; SDK pin superseded by ADR 0002 — SDK `11.0.100`, target framework `net10.0`, runtime `10.0.15`).
