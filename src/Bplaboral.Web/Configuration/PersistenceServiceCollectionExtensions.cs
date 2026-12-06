@@ -71,14 +71,23 @@ public static class PersistenceServiceCollectionExtensions
             builder.UseBplaboralNpgsql(options);
         });
 
+        int probeSeconds = Math.Clamp(
+            configuration.GetValue(PostgresReadinessOptions.TimeoutKey, PostgresReadinessOptions.DefaultTimeoutSeconds),
+            PostgresReadinessOptions.MinTimeoutSeconds,
+            PostgresReadinessOptions.MaxTimeoutSeconds);
+
+        services.AddOptions<PostgresReadinessOptions>()
+            .Configure(options => options.TimeoutSeconds = probeSeconds);
+
         // Readiness for the dependency this registration introduced (T0-05b). Registered next to
-        // the context so the check cannot exist without the context, or the reverse.
+        // the context so the check cannot exist without the context, or the reverse. The
+        // registration timeout is only an outer guard: the probe bounds itself at the socket.
         services.AddHealthChecks()
             .AddCheck<PostgresReadinessCheck>(
                 "postgres",
                 failureStatus: null,
                 tags: [HealthCheckDefaults.Readiness],
-                timeout: HealthCheckDefaults.CheckTimeout);
+                timeout: TimeSpan.FromSeconds(probeSeconds + PostgresReadinessOptions.RegistrationGraceSeconds));
 
         return services;
     }

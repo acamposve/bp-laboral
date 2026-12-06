@@ -1,8 +1,9 @@
 using Bplaboral.Infrastructure.Persistence;
-using Bplaboral.ServiceDefaults;
 
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Options;
+
+using Npgsql;
 
 namespace Bplaboral.Web.Configuration;
 
@@ -17,28 +18,42 @@ namespace Bplaboral.Web.Configuration;
 /// startup-validation concern owned by T0-11b, not a readiness concern.
 /// </para>
 /// <para>
-/// The check opens a real connection through EF Core. No fake provider, stubbed command, or mocked
-/// connection is involved, so a refused, unreachable, or unauthorised server fails the check exactly
-/// as it would fail the application. The caught exception is not attached and the description is
-/// constant: host, port, database name, and credential detail never reach the response body or the
-/// log.
+/// <b>Why not the DbContext.</b> An earlier version resolved the scoped
+/// <see cref="BplaboralDbContext"/>, started <c>Database.CanConnectAsync</c> and bounded the wait
+/// with <c>WaitAsync</c>. That bounds the <i>caller</i>, not the operation: Npgsql derives its
+/// connect timeout from the connection string and does not abort an in-flight socket connect when
+/// the token fires, so the scope was disposed while the open was still running, leaving an
+/// abandoned operation to complete against a disposed context and, with pooling enabled, a live
+/// connector that could return to the pool after the context was gone. Measured: a probe against an
+/// unresponsive address ignored a 5 s token and took the provider's 15 s timeout.
+/// </para>
+/// <para>
+/// This version owns the whole operation: one short-lived connection, created with
+/// <c>Pooling=false</c> and a <c>Timeout</c> equal to the probe budget, opened and awaited to
+/// completion before the method returns. There is no task left behind, nothing to observe later,
+/// and no shared pool to inherit a half-open connector. The connection string is never logged or
+/// returned: only a constant description leaves the check, and the exception is not attached.
 /// </para>
 /// </remarks>
 public sealed class PostgresReadinessCheck : IHealthCheck
 {
     private const string UnavailableDescription = "postgres_unavailable";
 
-    private readonly IServiceScopeFactory scopeFactory;
+    private readonly DatabaseOptions database;
+    private readonly PostgresReadinessOptions readiness;
 
-    /// <summary>Creates the check over the host's scope factory.</summary>
-    /// <param name="scopeFactory">
-    /// Used to resolve the scoped <see cref="BplaboralDbContext"/>; health checks are singletons and
-    /// must not capture a scoped service.
-    /// </param>
-    public PostgresReadinessCheck(IServiceScopeFactory scopeFactory)
+    /// <summary>Creates the check over the configured connection string and probe budget.</summary>
+    /// <param name="database">Typed persistence options (T0-06a); supplies the connection string.</param>
+    /// <param name="readiness">Probe budget and connection overrides.</param>
+    public PostgresReadinessCheck(
+        IOptions<DatabaseOptions> database,
+        IOptions<PostgresReadinessOptions> readiness)
     {
-        ArgumentNullException.ThrowIfNull(scopeFactory);
-        this.scopeFactory = scopeFactory;
+        ArgumentNullException.ThrowIfNull(database);
+        ArgumentNullException.ThrowIfNull(readiness);
+
+        this.database = database.Value;
+        this.readiness = readiness.Value;
     }
 
     /// <inheritdoc />
@@ -46,45 +61,38 @@ public sealed class PostgresReadinessCheck : IHealthCheck
         HealthCheckContext context,
         CancellationToken cancellationToken = default)
     {
-        // The provider's own connect timeout (Npgsql default: 15 s) is longer than a readiness
-        // probe may take, and an in-flight socket connect does not reliably observe cancellation.
-        // The budget is therefore enforced here; the registration timeout stays as a second line.
-        using var budget = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        budget.CancelAfter(HealthCheckDefaults.CheckTimeout);
-
         try
         {
-            await using AsyncServiceScope scope = this.scopeFactory.CreateAsyncScope();
-            var dbContext = scope.ServiceProvider.GetRequiredService<BplaboralDbContext>();
+            if (!this.database.IsConfigured)
+            {
+                // Defensive: the registration is conditional, so reaching this means the
+                // composition changed underneath the check.
+                return HealthCheckResult.Unhealthy(UnavailableDescription);
+            }
 
-            Task<bool> connect = dbContext.Database.CanConnectAsync(budget.Token);
-            ObserveOrphanedConnect(connect);
+            var builder = new NpgsqlConnectionStringBuilder(this.database.ConnectionString);
 
-            bool canConnect = await connect.WaitAsync(budget.Token);
+            // The budget is the socket timeout, so the awaited open is always bounded by it. A
+            // shorter configured timeout is kept, but zero — which Npgsql reads as "no timeout" —
+            // must not defeat the bound.
+            int configuredTimeout = builder.Timeout;
+            builder.Timeout = configuredTimeout > 0
+                ? Math.Min(configuredTimeout, this.readiness.TimeoutSeconds)
+                : this.readiness.TimeoutSeconds;
 
-            return canConnect
-                ? HealthCheckResult.Healthy()
-                : HealthCheckResult.Unhealthy(UnavailableDescription);
+            // No pool: the probe must not share, inherit, or return connectors.
+            builder.Pooling = false;
+
+            await using var connection = new NpgsqlConnection(builder.ConnectionString);
+            await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+
+            return HealthCheckResult.Healthy();
         }
         catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {
-            // Unreachable, refused, authentication failure, exhausted budget, or invalid
-            // connection: not ready. The exception is intentionally not attached: see the type
-            // remarks.
+            // Refused, unreachable, timed out, authentication failure, or invalid connection:
+            // not ready. The exception is intentionally not attached: see the type remarks.
             return HealthCheckResult.Unhealthy(UnavailableDescription);
         }
-    }
-
-    /// <summary>
-    /// Attaches an observer to the connect task so that a task abandoned after the budget expires
-    /// cannot surface later as an unobserved task exception.
-    /// </summary>
-    private static void ObserveOrphanedConnect(Task<bool> connect)
-    {
-        _ = connect.ContinueWith(
-            static task => _ = task.Exception,
-            CancellationToken.None,
-            TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
-            TaskScheduler.Default);
     }
 }
