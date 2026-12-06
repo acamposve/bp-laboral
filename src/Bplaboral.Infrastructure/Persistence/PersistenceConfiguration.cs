@@ -18,10 +18,12 @@ public static class PersistenceConfiguration
         typeof(BplaboralDbContext).Assembly.GetName().Name ?? "Bplaboral.Infrastructure";
 
     /// <summary>
-    /// Verifies the string parses as a PostgreSQL connection string. Never returns, logs, or
-    /// stores the value, so a malformed setting cannot leak into a log or an error page.
+    /// Verifies the string is a usable PostgreSQL connection string: it must parse, name a host,
+    /// and name a database. A string such as <c>Username=u</c> parses but silently defaults to
+    /// localhost, which would send traffic to an unintended server, so it is rejected here.
+    /// The value is never returned, logged, or stored.
     /// </summary>
-    public static bool IsParsableConnectionString(string connectionString)
+    public static bool IsUsableConnectionString(string connectionString)
     {
         if (string.IsNullOrWhiteSpace(connectionString))
         {
@@ -30,8 +32,9 @@ public static class PersistenceConfiguration
 
         try
         {
-            _ = new NpgsqlConnectionStringBuilder(connectionString);
-            return true;
+            var builder = new NpgsqlConnectionStringBuilder(connectionString);
+            return !string.IsNullOrWhiteSpace(builder.Host)
+                && !string.IsNullOrWhiteSpace(builder.Database);
         }
         catch (ArgumentException)
         {

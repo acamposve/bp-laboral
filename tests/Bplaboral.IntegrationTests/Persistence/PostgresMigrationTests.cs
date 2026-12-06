@@ -41,7 +41,7 @@ public sealed class PostgresMigrationTests
     }
 
     [SkippableFact]
-    public async Task Baseline_migration_rolls_back_without_leaving_business_objects()
+    public async Task Baseline_migration_rolls_back_and_leaves_only_the_history_table_drained()
     {
         Skip.IfNot(PostgresTestDatabase.IsConfigured, PostgresTestDatabase.SkipReason);
 
@@ -54,7 +54,46 @@ public sealed class PostgresMigrationTests
         await migrator.MigrateAsync("0");
 
         Assert.Empty(await context.Database.GetAppliedMigrationsAsync());
-        Assert.All(await database.GetTableNamesAsync(), name => Assert.Equal("__EFMigrationsHistory", name));
+        // EF keeps its journal table behind, emptied: assert the exact table set instead of a
+        // vacuous "every table is the journal" check, which would also pass with no tables.
+        Assert.Equal(["__EFMigrationsHistory"], await database.GetTableNamesAsync());
+    }
+
+    [SkippableFact]
+    public async Task Baseline_migration_can_be_reapplied_after_a_rollback()
+    {
+        Skip.IfNot(PostgresTestDatabase.IsConfigured, PostgresTestDatabase.SkipReason);
+
+        await using PostgresTestDatabase database = await PostgresTestDatabase.CreateAsync();
+        await using BplaboralDbContext context = database.CreateContext();
+
+        await context.Database.MigrateAsync();
+        await context.Database.GetService<IMigrator>().MigrateAsync("0");
+        await context.Database.MigrateAsync();
+
+        Assert.Single(await context.Database.GetAppliedMigrationsAsync());
+        Assert.Equal(["__EFMigrationsHistory"], await database.GetTableNamesAsync());
+    }
+
+    [SkippableFact]
+    public async Task Idempotent_deployment_script_can_be_applied_twice()
+    {
+        Skip.IfNot(PostgresTestDatabase.IsConfigured, PostgresTestDatabase.SkipReason);
+
+        await using PostgresTestDatabase database = await PostgresTestDatabase.CreateAsync();
+        await using BplaboralDbContext context = database.CreateContext();
+
+        // The plain script fails on a second run (duplicate history row). Deployment must use
+        // the idempotent form; this test pins that behaviour.
+        string script = context.Database
+            .GetService<IMigrator>()
+            .GenerateScript(fromMigration: null, toMigration: null, MigrationsSqlGenerationOptions.Idempotent);
+
+        await context.Database.ExecuteSqlRawAsync(script);
+        await context.Database.ExecuteSqlRawAsync(script);
+
+        Assert.Single(await context.Database.GetAppliedMigrationsAsync());
+        Assert.Equal(["__EFMigrationsHistory"], await database.GetTableNamesAsync());
     }
 
     [SkippableFact]

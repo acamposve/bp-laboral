@@ -199,7 +199,8 @@ T3-16 + T1-16 → T5-01/T5-02 → T5-03/T5-04 → T5-05/T5-06 → T5-07/T5-08 �
   - Docs: `docs/migration/PERSISTENCE_BASELINE.md`.
   - `dotnet ef migrations script` — the baseline emits **only** `__EFMigrationsHistory`; no business table.
   - Integration tests against a real PostgreSQL server: apply, roll back, idempotent rerun, and "no business/legacy table exists". The tests created a disposable PostgreSQL 18 cluster; the four PostgreSQL cases **ran and passed** (not skipped).
-  - Without a test server the same four cases are reported **Skipped**, so an unconfigured environment can never show a false PASS.
+  - Without a test server the six PostgreSQL cases are reported **Skipped**, so an unconfigured environment can never show a false PASS.
+  - **Independent audit (2026-12-06, post-merge):** seven findings inside T0-06a scope were corrected in a follow-up change — test/environment isolation, an unconnectable design-time placeholder, the idempotent deployment script (documented and pinned), stricter connection-string validation, and three test-quality gaps. Integration suite is now 19 cases, 6 of which require PostgreSQL. Details: `docs/migration/PERSISTENCE_BASELINE.md` §9. CI still provisions no PostgreSQL, so those six skip there (`T0-07`).
 - **Acceptance criteria (met):**
   - A migration exists and applies cleanly to an empty PostgreSQL database, and rolls back. ✔
   - No business or legacy table is created; the migration is infrastructure-only. ✔

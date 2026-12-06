@@ -3,6 +3,7 @@ using System.Reflection;
 using Bplaboral.Infrastructure.Persistence;
 
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace Bplaboral.IntegrationTests.Persistence;
 
@@ -61,10 +62,17 @@ public sealed class BplaboralDbContextModelTests
     [Fact]
     public void Migrations_are_owned_by_the_infrastructure_assembly()
     {
-        using BplaboralDbContext context = CreateContext();
+        // The property must name an assembly that actually contains concrete migrations,
+        // otherwise the context would silently look for migrations in the wrong place.
+        Assembly migrationsAssembly = Assembly.Load(PersistenceConfiguration.MigrationsAssembly);
+        Type[] migrations = migrationsAssembly
+            .GetTypes()
+            .Where(type => !type.IsAbstract && typeof(Migration).IsAssignableFrom(type))
+            .ToArray();
 
-        Assert.Equal("Bplaboral.Infrastructure", PersistenceConfiguration.MigrationsAssembly);
-        Assert.Equal("Bplaboral.Infrastructure", context.GetType().Assembly.GetName().Name);
+        Assert.Equal(typeof(BplaboralDbContext).Assembly, migrationsAssembly);
+        Assert.NotEmpty(migrations);
+        Assert.Contains(migrations, migration => migration.Name.Contains("InitialInfrastructureBaseline", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -82,9 +90,14 @@ public sealed class BplaboralDbContextModelTests
     [InlineData("Host=127.0.0.1;Database=x;Username=y;Password=", true)]
     [InlineData("this is not a connection string", false)]
     [InlineData("", false)]
-    public void Connection_string_parsing_is_validated_without_leaking_the_value(string candidate, bool expected)
+    // Parses, but names no host or no database: rejected so traffic cannot default to localhost.
+    [InlineData("Username=u", false)]
+    [InlineData("Host=127.0.0.1;Port=5432;Username=u", false)]
+    public void Connection_string_validation_requires_host_and_database_without_leaking_the_value(
+        string candidate,
+        bool expected)
     {
-        Assert.Equal(expected, PersistenceConfiguration.IsParsableConnectionString(candidate));
+        Assert.Equal(expected, PersistenceConfiguration.IsUsableConnectionString(candidate));
     }
 
     [Fact]

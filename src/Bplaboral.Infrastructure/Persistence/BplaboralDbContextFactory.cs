@@ -9,14 +9,17 @@ namespace Bplaboral.Infrastructure.Persistence;
 /// </summary>
 /// <remarks>
 /// The connection string is taken from the <c>ConnectionStrings__Default</c> environment
-/// variable when present. The fallback below contains no password and is never used to
-/// connect: migration scaffolding and <c>migrations script</c> only need provider metadata.
-/// Never put a real credential here; provide it through the environment instead.
+/// variable when present. When it is absent, a deliberately unconnectable placeholder is used:
+/// metadata-only commands (<c>migrations add</c>, <c>migrations list</c>,
+/// <c>migrations script</c>) never open a connection, so they keep working, while
+/// <c>database update</c> fails immediately instead of silently migrating whatever database
+/// happens to answer on the default PostgreSQL port. Export the variable for any command that
+/// writes to a database. Never put a real credential here.
 /// </remarks>
 public sealed class BplaboralDbContextFactory : IDesignTimeDbContextFactory<BplaboralDbContext>
 {
-    private const string DesignTimeFallbackConnectionString =
-        "Host=127.0.0.1;Port=5432;Database=bplaboral_designtime;Username=bplaboral_designtime";
+    private const string UnconnectableDesignTimePlaceholder =
+        "Host=127.0.0.1;Port=1;Database=bplaboral_designtime_placeholder;Username=bplaboral_designtime;Timeout=1";
 
     public BplaboralDbContext CreateDbContext(string[] args)
     {
@@ -24,7 +27,7 @@ public sealed class BplaboralDbContextFactory : IDesignTimeDbContextFactory<Bpla
         var options = new DatabaseOptions
         {
             ConnectionString = string.IsNullOrWhiteSpace(configured)
-                ? DesignTimeFallbackConnectionString
+                ? UnconnectableDesignTimePlaceholder
                 : configured,
         };
 
