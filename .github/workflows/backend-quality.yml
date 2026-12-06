@@ -1,0 +1,41 @@
+name: Backend quality
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    name: Backend quality & tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "11.0.x"
+
+      - name: Restore
+        run: dotnet restore BPlaboral.slnx
+        env:
+          CI: true
+
+      - name: Verify formatting
+        run: dotnet format BPlaboral.slnx --verify-no-changes --no-restore
+
+      - name: Build
+        run: dotnet build BPlaboral.slnx --no-restore --configuration Release -warnaserror
+
+      - name: Test
+        run: dotnet test BPlaboral.slnx --no-build --configuration Release

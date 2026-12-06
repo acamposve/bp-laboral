@@ -1,0 +1,55 @@
+name: Frontend build and browser checks
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    name: Frontend build & browser checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "11.0.x"
+
+      - name: Restore
+        run: dotnet restore BPlaboral.slnx
+        env:
+          CI: true
+
+      - name: Build web application
+        run: dotnet build src/Bplaboral.Web/Bplaboral.Web.csproj --no-restore --configuration Release -warnaserror
+
+      - name: Run web application
+        run: |
+          dotnet run --project src/Bplaboral.Web/Bplaboral.Web.csproj --no-build --configuration Release --urls http://127.0.0.1:5080 > web.log 2>&1 &
+          echo $! > web.pid
+
+      - name: Check alive endpoint
+        run: |
+          for attempt in {1..30}; do
+            if curl --fail --silent --show-error http://127.0.0.1:5080/alive > /tmp/alive.json; then
+              cat /tmp/alive.json
+              exit 0
+            fi
+            sleep 2
+          done
+          cat web.log
+          exit 1
+
+      - name: Run web tests
+        run: dotnet test tests/Bplaboral.WebTests/Bplaboral.WebTests.csproj --no-restore --configuration Release
