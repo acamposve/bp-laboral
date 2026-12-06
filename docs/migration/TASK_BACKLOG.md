@@ -3,14 +3,14 @@
 | Field | Value |
 |---|---|
 | Status | **Planning draft — authorized Slice 0 foundation underway; Slice 0 acceptance pending** |
-| Version | 0.15 |
+| Version | 0.16 |
 | Date | 2026-12-06 |
 | Companion plan | [`MIGRATION_PLAN.md`](./MIGRATION_PLAN.md) |
 | Audit record | [`AUDIT_2026-12-06.md`](./AUDIT_2026-12-06.md) |
 | Persistence baseline | [`PERSISTENCE_BASELINE.md`](./PERSISTENCE_BASELINE.md) |
 | Governing document | [`constitution.md`](../../constitution.md) (amendments A-001, A-002); ADRs [`0001`](../adr/0001-pin-dotnet-lts.md) and [`0002`](../adr/0002-sdk-11-0-100-pin.md) |
 | Total tasks | **84** top-level (S0: 15, S1: 16, S2: 16, S3: 16, S4: 9, S5: 12), plus 5 child tasks from splits |
-| Changes made | 2026-12-06 (0.15): **T0-09 executed and closed** — secret/PII scanners with unit tests, dependency vulnerability audit, migration-drift check, branch-protection-compatible job names, and 14-day artifact retention; hosted CI verified. 2026-12-06 (0.14): **T0-09 gates implemented** — secret/PII scanners with unit tests, dependency vulnerability audit, migration-drift check, branch-protection-compatible job names, and 14-day artifact retention. 2026-12-06 (0.13): **T0-08 executed and closed** — deterministic synthetic-only scenario generator, PII/secret guard coverage, and PostgreSQL JSONB load into a disposable fixture schema; no business schema or data-policy decision created. 2026-12-06 (0.12): **T0-07 executed and closed** — golden-master comparator, deterministic ETL rerun harness, cross-tenant matrix, synthetic-fixture guard, and Playwright/axe accessibility scan; CI wired; T0-08/T0-09 unblocked. T0-05b acceptance evidence recorded. 2026-12-06 (0.11): **T0-06a executed and closed** — EF Core/Npgsql baseline, typed options, conditional registration, empty baseline migration, pinned `dotnet-ef` 10.0.15, and PostgreSQL-backed tests. No decision gate was closed and no business schema was created. |
+| Changes made | 2026-12-06 (0.16): **T0-11b executed and closed** — fail-closed runtime configuration validation for deployed environments, non-sensitive failure codes, and startup tests; production secret-store selection remains D-08. 2026-12-06 (0.15): **T0-09 executed and closed** — secret/PII scanners with unit tests, dependency vulnerability audit, migration-drift check, branch-protection-compatible job names, and 14-day artifact retention; hosted CI verified. 2026-12-06 (0.14): **T0-09 gates implemented** — secret/PII scanners with unit tests, dependency vulnerability audit, migration-drift check, branch-protection-compatible job names, and 14-day artifact retention. 2026-12-06 (0.13): **T0-08 executed and closed** — deterministic synthetic-only scenario generator, PII/secret guard coverage, and PostgreSQL JSONB load into a disposable fixture schema; no business schema or data-policy decision created. 2026-12-06 (0.12): **T0-07 executed and closed** — golden-master comparator, deterministic ETL rerun harness, cross-tenant matrix, synthetic-fixture guard, and Playwright/axe accessibility scan; CI wired; T0-08/T0-09 unblocked. T0-05b acceptance evidence recorded. 2026-12-06 (0.11): **T0-06a executed and closed** — EF Core/Npgsql baseline, typed options, conditional registration, empty baseline migration, pinned `dotnet-ef` 10.0.15, and PostgreSQL-backed tests. No decision gate was closed and no business schema was created. |
 
 > **No PII or secrets.** Tasks name sensitive tables/columns only to scope controls. No real users, workers, salaries, documents, passwords, keys, or connection strings are included.
 
@@ -305,10 +305,10 @@ T3-16 + T1-16 → T5-01/T5-02 → T5-03/T5-04 → T5-05/T5-06 → T5-07/T5-08 �
 
 - **Layer:** `Bplaboral.AppHost`, `Bplaboral.Web`, `Bplaboral.Infrastructure`; docs
 - **Depends on:** T0-05 · **Parallel:** yes
-- **Status:** Blocked (D-08 production targets)
+- **Status:** Blocked (D-08 production targets); local/CI-safe fail-closed subset delivered by T0-11b
 - **Evidence:** `constitution.md:90` (credentials only in approved secret storage), `:108-109` (bridge key/rotation). Matrix: `docs/migration/ENVIRONMENT_MATRIX.md` (environment boundaries, secret categories, fail-closed startup, rotation/sunset).
 - **Gates:** G-NET resolved; D-08 for production.
-- **Tests:** D — options validation; PG — connection from secret source; W — startup fails on missing secret; GM — n/a; ETL — n/a; SEC — secret scan; A11Y — n/a.
+- **Tests:** D — options validation; PG — connection from secret source; W — startup fails on missing/unsafe deployed configuration; GM — n/a; ETL — n/a; SEC — non-sensitive failure codes plus secret scan; A11Y — n/a.
 - **Acceptance criteria:**
   - Environment matrix (local/CI/staging/production) with required settings and owners.
   - No connection string/key in repository, prompts, logs, or docs.
@@ -318,7 +318,7 @@ T3-16 + T1-16 → T5-01/T5-02 → T5-03/T5-04 → T5-05/T5-06 → T5-07/T5-08 �
 
 ### T0-11b — Fail-closed configuration validation
 
-- **Status:** Ready for the local/CI subset (created 2026-12-06 from the deviation recorded in `ENVIRONMENT_MATRIX.md` §9.1); the production subset remains Blocked (D-08)
+- **Status:** **Done (2026-12-06)** — local/CI-safe startup; deployed-environment guards and tests implemented; production secret-store selection remains D-08
 - **Scope:** close the fail-open behaviour observed in the scaffold, where the application starts with no connection string, key ring, storage root, audit sink, or telemetry endpoint.
 - **Acceptance criteria:**
   - Required configuration is bound to options and validated at startup (`ValidateOnStart` or equivalent); a missing or unsafe value fails the host with a non-sensitive message.
@@ -326,6 +326,7 @@ T3-16 + T1-16 → T5-01/T5-02 → T5-03/T5-04 → T5-05/T5-06 → T5-07/T5-08 �
   - Tests assert startup failure for each missing critical setting and successful startup for a complete local configuration.
   - No secret value, connection string, or key appears in logs or failure messages.
   - **Not in scope:** choosing the staging/production secret store (D-08).
+- **Verification (2026-12-06, CI procedure):** backend with ephemeral PostgreSQL 18.6 and `BPLABORAL_REQUIRE_POSTGRES=1` — PASS 81/81, 0 skipped; TRX guard PASS; web — 31 passed, 1 PostgreSQL-dependent readiness skip; axe — PASS 1/1; Debug/Release builds and format — PASS. `StartupConfigurationValidationTests` covers missing database/key-ring/storage/audit/telemetry, insecure cookies, HTTPS off, enabled feature flag, and successful local startup.
 
 ## T0-12 — Legacy route inventory and redirect/compatibility contract
 
