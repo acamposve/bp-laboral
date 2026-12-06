@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Status | **Planning draft — scaffold, harness, and CI gates complete; Slice 0 not accepted; business slices gated** |
-| Version | 0.15 |
+| Version | 0.16 |
 | Date | 2026-12-06 |
 | Governing documents | [`constitution.md`](../../constitution.md) (binding, amendment A-001); [`docs/adr/0001-pin-dotnet-lts.md`](../adr/0001-pin-dotnet-lts.md) (Accepted; SDK pin superseded); [`docs/adr/0002-sdk-11-0-100-pin.md`](../adr/0002-sdk-11-0-100-pin.md) (Accepted) |
 | Target | **`net10.0`** built with **.NET SDK `11.0.100`** and runtime `10.0.15`, ASP.NET Core MVC + Razor, Aspire-orchestrated modular monolith, PostgreSQL + EF Core |
@@ -816,6 +816,7 @@ If a gate remains open past a wave's planning window, the wave does not silently
 | 2026-12-05 | 0.8 | AppHost/ServiceDefaults, `/alive`/`/health`, PII-safe logging/correlation, and route-inventory tests added; T0-13 complete; T0-05 runtime pending; no schema/business logic | Migration lead |
 | 2026-12-06 | 0.9 | Owner re-pinned the toolchain to SDK `11.0.100` (ADR 0002, constitution A-001); target framework unchanged at `net10.0`. Dump filename updated to `Legacy/BPlaboral_database_dump.sql` (same SHA-256). Evidence base re-verified against the present `Legacy/` tree; Verification & Blockers split into current and historical blocks. No gate was closed and no schema/business logic was added | Migration lead |
 | 2026-12-06 | 0.10 | Owner decisions recorded as constitution **A-002**: legacy tree never versioned (and purged at decommission), synthetic-only fixtures (no anonymization path), D-06/D-07 confirmed Open with no signed baseline. Plan updated accordingly and T0-06 split into T0-06a/T0-06b in the backlog. No gate closed, no behavior change | Migration lead |
+| 2026-12-06 | 0.16 | T0-11b verified in hosted CI (81 backend cases, axe 1/1); local/CI remains runnable; production secret-store choice remains D-08 | Migration lead |
 | 2026-12-06 | 0.15 | T0-11b fail-closed deployed-configuration validation and startup tests delivered; local/CI remains runnable; production secret-store choice remains D-08 | Migration lead |
 | 2026-12-06 | 0.14 | T0-09 verified in hosted CI: secret/PII, dependency, migration-drift, protected checks, and 14-day artifacts; no data/business decision changed | Migration lead |
 | 2026-12-06 | 0.13 | T0-09 gates implemented: secret/PII scanners with tests, dependency audit, migration drift, protected job names, and 14-day artifact retention | Migration lead |
@@ -1057,7 +1058,7 @@ Preserved as recorded. Where a line below states the SDK version, **ADR 0002 sup
   - `dotnet format BPlaboral.slnx --verify-no-changes --no-restore` — PASS.
   - `find . -name packages.lock.json -not -path '*/bin/*' -not -path '*/obj/*' | wc -l` — PASS (11 lock files, one per project).
   - TRX no-skip guard (`python3 scripts/verify_trx_results.py TestResults`) after a PostgreSQL-backed backend run — PASS (5 TRX files, 72 results, 0 skipped).
-  - Hosted CI for PR #16 — PASS: backend run [47702533286](https://github.com/acamposve/bp-laboral/actions/runs/47702533286) (72/72, 0 skipped, T0-09 gates) and web/accessibility run [47702533227](https://github.com/acamposve/bp-laboral/actions/runs/47702533227) (axe 1/1; web 22 passed, 1 readiness skip without PostgreSQL). T0-11b adds nine startup-validation cases; latest local backend is 81/81. Artifacts expire 2026-12-20.
+  - Hosted CI for PR #16 — PASS: backend run [47702533286](https://github.com/acamposve/bp-laboral/actions/runs/47702533286) (72/72, 0 skipped, T0-09 gates) and web/accessibility run [47702533227](https://github.com/acamposve/bp-laboral/actions/runs/47702533227) (axe 1/1; web 22 passed, 1 readiness skip without PostgreSQL). T0-11b adds nine startup-validation cases; hosted runs [47704224045](https://github.com/acamposve/bp-laboral/actions/runs/47704224045) (81/81, 0 skipped) and [47704224033](https://github.com/acamposve/bp-laboral/actions/runs/47704224033) (axe 1/1; web 31/32) pass. Artifacts expire 2026-12-20.
   - Python Markdown table, local-link, and task/status validators — PASS (0 table/link errors; 84 tasks; status counts match the board).
   - Secret/PII scan over solution/config/docs — PASS (no real secrets, connection strings, keys, emails, or production rows).
   - `git status --short` — reviewed; only the intended harness, workflow, CSS, and documentation changes are present; no `Legacy/` file is staged.
