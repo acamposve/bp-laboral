@@ -6,7 +6,7 @@
 | Date | 2026-12-05 |
 | Scope | Unit, PostgreSQL integration, web, ETL, golden-master, and accessibility test data |
 | Related | `constitution.md:113`, `:135`; `MIGRATION_PLAN.md` §3.6/§5.1; `TASK_BACKLOG.md` T0-08 |
-| Gate status | T0-08 remains **Blocked (G-NET)**; D-01 blocks any real-data derivation |
+| Gate status | T0-08 remains **Blocked (prerequisite T0-07)**; real-data derivation is permanently excluded by amendment **A-002** (synthetic-only, no anonymization path); G-NET resolved (ADR 0002, SDK `11.0.100` / `net10.0`) |
 | Changes authorised | None to source, schema, `.NET` projects, production data, or legacy evidence |
 
 > **Synthetic only.** Every fixture must be invented for testing. No fixture may be copied, sampled, transformed from, or reversibly or irreversibly anonymized from the 2024 dump, production exports, uploaded files, or any real person's data. Only synthetic data is permitted for this fixture set; no anonymization path is authorized by this specification.
@@ -275,7 +275,7 @@ Rules:
 - Expected values are hypotheses until the owner signs the relevant decision (D-02/D-03/D-04/D-05).
 - Comparison is exact decimal comparison at the approved precision; no pixel comparison.
 - Every exception has an owner and rationale.
-- Cases use synthetic or irreversibly anonymized inputs only; no real rows.
+- Cases use synthetic inputs only; no real rows and no anonymization path (A-002).
 - The generator never sets `owner_approved: true`.
 
 ## 6. Test-layer matrix
@@ -323,3 +323,18 @@ Rules:
 | D-02/D-03 score/grade/provenance | Detailed/direct/stale-grade expected behavior | Open |
 | D-04/D-05 formulas and monthly/annual semantics | Golden-master expected values and payroll boundary expectations | Open |
 | D-08 retention/hosting | Where synthetic artifacts may be stored and for how long | Open |
+
+## 10. Governance conflict resolved (2026-12-06)
+
+**Resolution: this specification prevails. Fixtures are synthetic-only and no anonymization path exists.**
+
+The owner decided (constitution amendment **A-002**) that the "synthetic **or irreversibly anonymized**" wording in `constitution.md` §5/§7 is withdrawn. Consequences applied on 2026-12-06:
+
+| Item | Before | After |
+|---|---|---|
+| `constitution.md:113`, `:135`, §9 rule 9 | "synthetic or irreversibly anonymized" | **synthetic-only** |
+| `TASK_BACKLOG.md` T0-08 title | "Synthetic fixture generator **and anonymization toolkit**" | "Synthetic fixture generator and **deterministic dataset** toolkit" |
+| `TASK_BACKLOG.md` T0-04 criterion | sanitization/irreversible-anonymization procedure | no derivation from real data; synthetic-only |
+| This document | synthetic-only (already) | unchanged — now the governing rule rather than a stricter local choice |
+
+No fixture may be derived from the 2024 dump, uploads, exports, or any real record. Any future proposal to relax this requires a new constitution amendment plus a new specification revision.

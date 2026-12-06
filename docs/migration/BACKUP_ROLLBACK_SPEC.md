@@ -6,7 +6,7 @@
 | Date | 2026-12-05 |
 | Scope | Application rollback, database/data rollback, file rollback, post-switch writes, no-dual-write enforcement, verification, and local/staging drills |
 | Related | `constitution.md:97`, `:100`, `:142-147`; `MIGRATION_PLAN.md` §3.8.1, §5.2, §6.4; `TASK_BACKLOG.md` T0-14 |
-| Gate status | T0-14 remains **Blocked (G-NET; D-08 for production objectives)**; D-01 remains open for schema/ETL |
+| Gate status | T0-14 remains **Blocked (D-08 for production objectives)**; G-NET resolved (ADR 0002, SDK `11.0.100` / `net10.0`); D-01 remains open for schema/ETL |
 | Changes authorised | None to source, schema, `.NET` projects, production data, backups, or legacy evidence |
 
 > **No destructive production action.** This specification authorises local/CI drills against synthetic data only. No production backup, restore, migration, cutover, or rollback is authorised. Staging drills require explicit approval and isolated resources.
@@ -54,7 +54,7 @@
 
 | Input | Requirement | Gate/status |
 |---|---|---|
-| Application artifact | Immutable version/image/digest of the currently deployed and previous version | G-NET for target implementation |
+| Application artifact | Immutable version/image/digest of the currently deployed and previous version | G-NET resolved (ADR 0002); produced by the target .NET application |
 | Configuration snapshot | Non-secret configuration versions; secret references (never values) | T0-11; D-08 |
 | Database backup | Pre-cutover full backup plus WAL/PITR capability for the target restore window | D-01/D-08 |
 | Schema version | Exact migration/version identifier; target and previous compatibility matrix | D-01 |
@@ -242,7 +242,7 @@ No measured time is a commitment until D-08 is signed and a staging drill record
 
 ## 13. Implementation boundary
 
-This specification creates no `.NET` solution, project, backup job, restore script, schema, or production action. T0-14 remains **Blocked (G-NET; D-08 for production objectives)**.
+This specification creates no `.NET` solution, project, backup job, restore script, schema, or production action. T0-14 remains **Blocked (D-08 for production objectives)**; G-NET is resolved by ADR 0002 and no longer blocks it.
 
 ## 14. Evidence
 

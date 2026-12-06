@@ -3,12 +3,13 @@
 | Field | Value |
 |---|---|
 | Status | **Planning draft — not approved for implementation** |
-| Version | 0.8 |
-| Date | 2026-12-05 |
+| Version | 0.10 |
+| Date | 2026-12-06 |
 | Companion plan | [`MIGRATION_PLAN.md`](./MIGRATION_PLAN.md) |
-| Governing document | [`constitution.md`](../../constitution.md) |
-| Total tasks | **84** (S0: 15, S1: 16, S2: 16, S3: 16, S4: 9, S5: 12) |
-| Changes made | Planning document only. No source, schema, fixture, or existing documentation modified. |
+| Audit record | [`AUDIT_2026-12-06.md`](./AUDIT_2026-12-06.md) |
+| Governing document | [`constitution.md`](../../constitution.md) (amendments A-001, A-002); ADRs [`0001`](../adr/0001-pin-dotnet-lts.md) and [`0002`](../adr/0002-sdk-11-0-100-pin.md) |
+| Total tasks | **84** top-level (S0: 15, S1: 16, S2: 16, S3: 16, S4: 9, S5: 12), plus 5 child tasks from splits |
+| Changes made | 2026-12-06: SDK references re-pinned to `11.0.100` (ADR 0002); dump filename updated to `Legacy/BPlaboral_database_dump.sql`; stale `G-NET` blocker references removed from T1-05; T0-03/T0-04 evidence re-verified. Owner decisions A-002 applied: legacy tree never versioned, synthetic-only fixtures (T0-08 retitled), D-06/D-07 confirmed Open. **T0-06 split** into T0-06a (Ready) and T0-06b (Blocked); **new children** T0-05b, T0-11b and T0-13b created from the audited gaps. **No top-level task was promoted to Done**: no acceptance criterion was met by this revision and no gate was closed. |
 
 > **No PII or secrets.** Tasks name sensitive tables/columns only to scope controls. No real users, workers, salaries, documents, passwords, keys, or connection strings are included.
 
@@ -62,9 +63,10 @@
 ### Dependency graph
 
 ```text
-T0-01 → T0-02 → T0-05/T0-06 → T0-07 → T0-09/T0-10 → T0-15
+T0-01 → T0-02 → T0-05/T0-06a → T0-07 → T0-09/T0-10 → T0-15
+T0-06b (D-01-gated) → T1-15 and any business-schema work
 T0-03/T0-04 (evidence) ──────────────────────────────┘
-T0-12/T0-13/T0-14 can run in parallel after T0-02.
+T0-12/T0-13/T0-14 can run in parallel after T0-02; T0-05b/T0-11b/T0-13b are follow-ups of their parents.
 
 T0-05/T0-06/T0-07/T0-10 → T1-01 → T1-02 → T1-03/T1-04/T1-09/T1-10/T1-11
 T1-07/T1-08 after T1-01; T1-12/T1-13 after T1-11; T1-14 after T1-03..T1-13
@@ -91,15 +93,15 @@ T3-16 + T1-16 → T5-01/T5-02 → T5-03/T5-04 → T5-05/T5-06 → T5-07/T5-08 �
 
 - **Layer:** repository root, `BPlaboral.slnx`, CI
 - **Depends on:** none · **Parallel:** yes
-- **Status:** **Done (2026-12-05)** — ADR 0001 Accepted; `.NET 10 LTS` SDK `10.0.115`
-- **Evidence:** `constitution.md:6`, `:20`, `:25-39`; `docs/adr/0001-pin-dotnet-lts.md` (Accepted); `global.json` (SDK `10.0.115`, `latestPatch`, `allowPrerelease: false`); `dotnet --info` reports SDK `10.0.115` and runtime `10.0.15`.
+- **Status:** **Done (2026-12-05; re-pinned 2026-12-06)** — ADR 0001 Accepted, SDK pin superseded by ADR 0002; `.NET` SDK `11.0.100`, target framework `net10.0`, runtime `10.0.15`
+- **Evidence:** `constitution.md:6`, `:20`, `:25-39` (amendment A-001); `docs/adr/0001-pin-dotnet-lts.md` (Accepted, SDK pin superseded) and `docs/adr/0002-sdk-11-0-100-pin.md` (Accepted); `global.json` (SDK `11.0.100`, `latestPatch`, `allowPrerelease: false`); `dotnet --version` → `11.0.100` and `dotnet --list-runtimes` reports `10.0.15` (2026-12-06).
 - **Gates:** **G-NET — resolved.**
 - **Tests:** D — n/a (no domain code); PG — n/a; W — n/a; GM — n/a; ETL — n/a; SEC — n/a; A11Y — n/a. CI — `dotnet --info`; local restore/build smoke (CI clean-clone check remains T0-09).
 - **Acceptance criteria:**
   - ADR records exact LTS SDK/runtime, roll-forward policy, package-version policy, and upgrade rule requiring a new ADR.
   - `global.json` pins the SDK; a clean restore/build works with that SDK locally (CI clean-clone check remains T0-09).
   - No framework version is guessed from the constitution placeholder.
-  - Verified: ADR Accepted; `dotnet --version` returns `10.0.115`.
+  - Verified: ADR Accepted; `dotnet --version` returns `11.0.100` and the solution builds/tests under it (2026-12-06 re-verification in `MIGRATION_PLAN.md` §Verification & Blockers).
 
 ## T0-02 — Create solution skeleton and build conventions
 
@@ -120,8 +122,9 @@ T3-16 + T1-16 → T5-01/T5-02 → T5-03/T5-04 → T5-05/T5-06 → T5-07/T5-08 �
 
 - **Layer:** documentation/evidence; `tests/Bplaboral.IntegrationTests` evidence checks (no production code)
 - **Depends on:** none · **Parallel:** yes
-- **Status:** Ready (owner input required)
-- **Evidence:** `constitution.md:88-98` (36 keep / 11 owner-confirmation / 27 dead-or-archive; table map); 74 `CREATE TABLE` statements in `Legacy/u790948797_sidecoms (2).sql`; working snapshot SHA-256 `aaf49d3610966f10fc2e65b3656331a4a021cdb8240352b0af00f9eaeaac301a`; Appendix A of the plan; ADR 0001 exists, but no table map/migration report. Helper: `scripts/reconcile_legacy_evidence.py`; generated `docs/migration/table_reconciliation.template.csv` and `.md` (74 tables, all `UNRESOLVED`).
+- **Status:** Ready (owner input required) — evidence pack now present and re-verified 2026-12-06; the table map and 74 signed dispositions are still missing
+- **Evidence:** `constitution.md:88-98` (36 keep / 11 owner-confirmation / 27 dead-or-archive; table map); 74 `CREATE TABLE` statements in `Legacy/BPlaboral_database_dump.sql`; working snapshot SHA-256 `aaf49d3610966f10fc2e65b3656331a4a021cdb8240352b0af00f9eaeaac301a` (re-verified); Appendix A of the plan; ADR 0001/0002 exist, but no table map/migration report. Helper: `scripts/reconcile_legacy_evidence.py`; generated `docs/migration/table_reconciliation.template.csv` and `.md` (74 tables, all `UNRESOLVED`); `python scripts/reconcile_legacy_evidence.py --check` → PASS on 2026-12-06.
+- **Evidence verification (2026-12-06):** the legacy tree is `Legacy/app` (131 PHP files, 57,649 lines; 69 JS files, 15,487 lines) plus `Legacy/BPlaboral_database_dump.sql`. 174 `path:line` citations across `docs/` resolve to existing files with in-range line numbers; the dump's 74 table names match the template exactly; `permisos` has 34 columns with exactly 30 `p_*`; `token` and `log_operaciones` are absent from the dump. The dump file was incorporated as `BPlaboral_database_dump.sql` and the templates' dump reference plus the script default were updated; content is unchanged (identical SHA-256). **This verification does not satisfy any acceptance criterion below** — it only shows the evidence pack is present and internally consistent.
 - **Gates:** **D-01**, **G-EVID**.
 - **Tests:** D — n/a; PG — n/a; W — n/a; GM — n/a; ETL — a written validation script compares table list/counts against the signed map; SEC — n/a; A11Y — n/a.
 - **Acceptance criteria:**
@@ -142,7 +145,7 @@ T3-16 + T1-16 → T5-01/T5-02 → T5-03/T5-04 → T5-05/T5-06 → T5-07/T5-08 �
 - **Tests:** D — n/a; PG — n/a; W — n/a; GM — n/a; ETL — dry-run intake checklist against a synthetic dump; SEC — secret handling/no PII in logs; A11Y — n/a.
 - **Acceptance criteria:**
   - Written intake procedure: authorization, checksum, storage in approved secret/data location, access log, retention.
-  - Sanitization/irreversible-anonymization procedure approved before any fixture derivation.
+  - No derivation from real data: fixtures are synthetic-only and no anonymization path exists (constitution amendment A-002).
   - Fresh dump validates schema inventory against the legacy snapshot; every difference is logged.
   - No credential, connection string, or production row is committed or pasted into a prompt/log.
 
@@ -150,7 +153,7 @@ T3-16 + T1-16 → T5-01/T5-02 → T5-03/T5-04 → T5-05/T5-06 → T5-07/T5-08 �
 
 - **Layer:** `Bplaboral.AppHost`, `Bplaboral.ServiceDefaults`, `Bplaboral.Web`, `Bplaboral.Infrastructure`
 - **Depends on:** T0-02 · **Parallel:** yes
-- **Status:** **Done (2026-12-05)** — AppHost/ServiceDefaults wiring; Web resource reached Running; optional PostgreSQL container path not exercised
+- **Status:** **Done (2026-12-05)** — AppHost/ServiceDefaults wiring; Web resource reached Running; optional PostgreSQL container path not exercised. **Audit note (2026-12-06):** acceptance criterion 2 (“health/readiness endpoints distinguish database readiness”) is **not** met — `/health` runs a single `self` check and is mapped only in Development or with `Health:ExposeReadiness=true`. The task remains Done for its delivered scope, but the criterion is carried forward as follow-up work, not as a closed item.
 - **Evidence:** `constitution.md:22` (Aspire for local composition/health/telemetry), `:25-39`; `src/Bplaboral.AppHost`, `src/Bplaboral.ServiceDefaults`, `BPlaboral.slnx`; optional Postgres wiring defaults to disabled; `/alive` and `/health` tests in `tests/Bplaboral.WebTests/HealthEndpointTests.cs`.
 - **Gates:** G-NET resolved; D-08 for production topology only.
 - **Tests:** D — n/a; PG — resource starts and accepts a connection; W — `/health`/`/alive`; GM — n/a; ETL — n/a; SEC — no secrets in AppHost config; A11Y — n/a.
@@ -160,27 +163,59 @@ T3-16 + T1-16 → T5-01/T5-02 → T5-03/T5-04 → T5-05/T5-06 → T5-07/T5-08 �
   - Local secrets come from user-secrets/environment, never `appsettings` committed values.
   - Aspire is not used as a justification for microservices.
 
+### T0-05b — PostgreSQL composition and dependency-aware readiness
+
+- **Status:** Ready (created 2026-12-06 from the unmet T0-05 criterion; no owner input required)
+- **Scope:** make the local PostgreSQL resource part of the default composition and make readiness reflect real dependencies instead of a single `self` check.
+- **Acceptance criteria:**
+  - `dotnet run --project src/Bplaboral.AppHost --launch-profile http` starts Web **and** PostgreSQL, and the Web resource reaches `Running` while waiting for the database.
+  - `/health` reports PostgreSQL and the data-protection key ring as checks; it returns 503 when either is unavailable, in every environment where it is mapped.
+  - `/alive` remains dependency-free and returns 200 while `/health` is 503.
+  - Bodies contain status only: no connection string, credential, host, or schema detail.
+  - Tests cover the ready, degraded, and unavailable paths without mocks standing in for the database.
+
 ## T0-06 — EF Core baseline, naming, and first migration
 
 - **Layer:** `Bplaboral.Infrastructure`, `Bplaboral.Application`, `Bplaboral.Domain`
 - **Depends on:** T0-05 · **Parallel:** yes
-- **Status:** Blocked (D-01 schema content)
+- **Status:** **Split 2026-12-06 by owner authorisation** into `T0-06a` (Ready — D-01-independent) and `T0-06b` (Blocked — D-01). The parent keeps both acceptance sets; the two children are executed independently. Rationale: `MIGRATION_PLAN.md` §6.4 allows an EF baseline **without business tables** while D-01 is open, and blocking the whole task withheld authorised work.
 - **Evidence:** `constitution.md:24` (EF Core migrations are schema source of truth), `:94-98` (identity, precision, encoding), dump `empresas`/`permisos` DDL.
-- **Gates:** G-NET resolved; D-01 for business tables.
+- **Gates:** G-NET resolved; D-01 required for `T0-06b` only.
 - **Tests:** D — value-object persistence conventions; PG — migration up/down on empty PostgreSQL; W — n/a; GM — n/a; ETL — n/a; SEC — n/a; A11Y — n/a.
-- **Acceptance criteria:**
+- **Acceptance criteria (parent):**
   - `DbContext` with explicit configurations; no generic repository.
   - Baseline migration applies cleanly to an empty PostgreSQL database and rolls back.
   - Naming, `numeric` precision, `timestamptz`, collation, and identity strategy conventions are documented and tested.
   - No legacy table is recreated before its signed disposition.
 
+### T0-06a — EF Core baseline and conventions (D-01-independent)
+
+- **Status:** Ready (pending prerequisites: T0-05 evidence complete; no owner input needed)
+- **Scope:** EF Core wiring in `Bplaboral.Infrastructure` (`DbContext`, `UseNpgsql` from configuration), naming/precision/`timestamptz`/collation/identity conventions documented, and a migration that applies to an **empty** database without creating any legacy table.
+- **Explicitly out of scope:** every legacy/business table, tenant entities, permissions, and anything requiring a disposition.
+- **Acceptance criteria:**
+  - A migration exists and applies cleanly to an empty PostgreSQL database, and rolls back.
+  - No business or legacy table is created; the migration is infrastructure-only.
+  - Connection configuration comes from `ConnectionStrings:Default` and is never hardcoded.
+  - Conventions are documented in the repository and exercised by at least one test.
+- **Blocks:** `T0-07`.
+
+### T0-06b — First business-schema migration (D-01)
+
+- **Status:** Blocked (D-01 schema content)
+- **Scope:** the first migration that creates legacy-derived tables, only after each table has a signed disposition.
+- **Acceptance criteria:**
+  - Every created table has a signed disposition in `table_reconciliation.template.*` before the migration is written.
+  - Precision, `timestamptz`, collation, identity strategy, and zero-date substitutions are applied per the documented conventions.
+  - Migration up/down is verified against a real PostgreSQL instance.
+
 ## T0-07 — Test harness for all seven test types
 
 - **Layer:** `tests/Bplaboral.UnitTests`, `IntegrationTests`, `WebTests`; CI
-- **Depends on:** T0-06 · **Parallel:** no
-- **Status:** Blocked (prerequisite T0-06; D-01 schema content)
+- **Depends on:** T0-06a (the D-01-dependent `T0-06b` is not a prerequisite) · **Parallel:** no
+- **Status:** Blocked (prerequisite T0-06a)
 - **Evidence:** `constitution.md:126-137` (test categories), `:131` (structured golden masters, not pixels).
-- **Gates:** G-NET resolved; prerequisite T0-06 (blocked by D-01).
+- **Gates:** G-NET resolved; prerequisite T0-06a; no decision gate of its own.
 - **Tests:** D — sample test; PG — Testcontainers PostgreSQL; W — `WebApplicationFactory` smoke; GM — JSON comparator skeleton; ETL — rerun harness; SEC — cross-tenant matrix skeleton; A11Y — axe/Playwright skeleton.
 - **Acceptance criteria:**
   - All seven test projects/harnesses exist and run in CI; no SQLite substitute for PostgreSQL.
@@ -188,19 +223,19 @@ T3-16 + T1-16 → T5-01/T5-02 → T5-03/T5-04 → T5-05/T5-06 → T5-07/T5-08 �
   - Accessibility harness runs at least one page scan and fails on serious violations.
   - Test data is synthetic; a guard test fails if a real-looking PII fixture is committed.
 
-## T0-08 — Synthetic fixture generator and anonymization toolkit
+## T0-08 — Synthetic fixture generator and deterministic dataset toolkit
 
 - **Layer:** `tests/*`, `Bplaboral.Infrastructure` (test-only fixture builder)
 - **Depends on:** T0-07 · **Parallel:** yes
-- **Status:** Blocked (prerequisite T0-07; synthetic-only; D-01 blocks only real-data derivation)
-- **Evidence:** `constitution.md:113`, `:135` (synthetic/irreversibly anonymized only); snapshot PII columns (`matriz_nomina.nombre/documento`, `usuarios.email/password`). Specification: `docs/migration/SYNTHETIC_FIXTURES_SPEC.md` (deterministic scenarios, `83`/`0`, `ca=1`/`ca=2`, edge cases, prohibitions).
+- **Status:** Blocked (prerequisite T0-07; synthetic-only; real-data derivation permanently excluded by A-002)
+- **Evidence:** `constitution.md:113`, `:135` and amendment **A-002** (synthetic-only; no anonymization path); snapshot PII columns (`matriz_nomina.nombre/documento`, `usuarios.email/password`) named only to scope prohibitions. Specification: `docs/migration/SYNTHETIC_FIXTURES_SPEC.md` (deterministic scenarios, `83`/`0`, `ca=1`/`ca=2`, edge cases, prohibitions).
 - **Gates:** G-NET resolved; D-01 only for any real-data derivation.
 - **Tests:** D — generator invariants; PG — load into test schema; W — n/a; GM — fixture determinism; ETL — repeatable output; SEC — PII scan; A11Y — n/a.
 - **Acceptance criteria:**
   - Deterministic seed produces companies, users, departments, jobs, scales, payroll-like rows, benefits, and evaluations without real data.
   - Generator covers exceptional tenants (`83`, `0`) and category split (`1`/`2`).
   - No production row, name, document, salary, email, password, or key is present.
-  - Anonymization procedure, if used, is irreversible and owner-approved.
+  - No anonymization path exists (A-002): no fixture is derived from the dump, uploads, or any real record.
   - The specification in `docs/migration/SYNTHETIC_FIXTURES_SPEC.md` is followed: synthetic markers, fixed seed/clock, all 30 permission columns represented without deciding the 22/8 mapping, and no real PII/secrets.
 
 ## T0-09 — CI quality, security, and privacy gates
@@ -247,6 +282,17 @@ T3-16 + T1-16 → T5-01/T5-02 → T5-03/T5-04 → T5-05/T5-06 → T5-07/T5-08 �
   - Legacy bridge key rotation and sunset metrics are designed (implementation in T1-05).
   - The environment/secret matrix in `docs/migration/ENVIRONMENT_MATRIX.md` is followed; no real values, keys, or connection strings are committed.
 
+### T0-11b — Fail-closed configuration validation
+
+- **Status:** Ready for the local/CI subset (created 2026-12-06 from the deviation recorded in `ENVIRONMENT_MATRIX.md` §9.1); the production subset remains Blocked (D-08)
+- **Scope:** close the fail-open behaviour observed in the scaffold, where the application starts with no connection string, key ring, storage root, audit sink, or telemetry endpoint.
+- **Acceptance criteria:**
+  - Required configuration is bound to options and validated at startup (`ValidateOnStart` or equivalent); a missing or unsafe value fails the host with a non-sensitive message.
+  - Production-only guards reject absent HTTPS, insecure cookie settings, missing key-ring persistence, and default feature flags (`true`).
+  - Tests assert startup failure for each missing critical setting and successful startup for a complete local configuration.
+  - No secret value, connection string, or key appears in logs or failure messages.
+  - **Not in scope:** choosing the staging/production secret store (D-08).
+
 ## T0-12 — Legacy route inventory and redirect/compatibility contract
 
 - **Layer:** `Bplaboral.Web`; `tests/Bplaboral.WebTests`
@@ -275,6 +321,18 @@ T3-16 + T1-16 → T5-01/T5-02 → T5-03/T5-04 → T5-05/T5-06 → T5-07/T5-08 �
   - Health endpoints do not reveal schema/secrets.
   - A test submits PII-like input and asserts it is absent from captured logs.
   - The rules in `docs/migration/OBSERVABILITY_SPEC.md` are followed; D-08 telemetry/retention choices remain open.
+
+### T0-13b — Observability gaps from the 2026-12-06 audit
+
+- **Status:** Ready (created 2026-12-06 from `OBSERVABILITY_SPEC.md` §12.1)
+- **Scope:** close the measured gap between the T0-13 specification and the delivered baseline. T0-13 stays Done for what it delivered; this task carries the remainder.
+- **Acceptance criteria:**
+  - Log schema extended to the required fields: `service`, `service_version`, `environment`, `trace_id`, `span_id`, `operation`, `outcome`, `duration_ms`, `count`, `error_code`, `dependency`; `event_id` emitted as a stable code, not a numeric id.
+  - Redaction driven by an **allow-list** of emitted fields; unknown fields are dropped rather than pattern-matched.
+  - Exception `Message` is never written when it may carry SQL or values; only the exception type and a sanitized code are logged.
+  - `traceparent`/`tracestate` accepted and propagated; correlation id remains validated and echoed.
+  - Verification: synthetic PII/secret injection across logs, traces, and metrics; EF Core sensitive-data logging disabled and SQL parameters absent; metric labels free of user/tenant identifiers; log-injection (control-character) test.
+  - `/health` remains free of schema and secret detail.
 
 ## T0-14 — Backup, restore, and rollback drill harness
 
@@ -369,9 +427,9 @@ T3-16 + T1-16 → T5-01/T5-02 → T5-03/T5-04 → T5-05/T5-06 → T5-07/T5-08 �
 
 - **Layer:** `Bplaboral.Infrastructure` (isolated compatibility component), `Bplaboral.Application`, `Bplaboral.Web`
 - **Depends on:** T1-02, T0-10 · **Parallel:** no
-- **Status:** Blocked (G-NET; D-07 for policy; T0-11 for key storage)
+- **Status:** Blocked (D-07 for policy; T0-11 for key storage) — G-NET resolved
 - **Evidence:** `login/class.crud.php:4-6` (hardcoded reversible constants; values not reproduced), `:43-139` (login), `:52-58` (no status check); `registration/class.crud.php:25-41`; snapshot password lengths 32/60/62 (legacy format indicators).
-- **Gates:** **D-07** (policy); G-NET; T0-11 (key custody/rotation) prerequisite.
+- **Gates:** **D-07** (policy); T0-11 (key custody/rotation) prerequisite; G-NET resolved (ADR 0002).
 - **Tests:** D — bridge decision logic with fake clock/hasher; PG — user migration state; W — login/rehash/lockout; GM — n/a; ETL — account measurement; SEC — no reversible storage, no secret leakage; A11Y — login form.
 - **Acceptance criteria:**
   - New credentials use supported password hashing only.
@@ -1316,12 +1374,12 @@ T3-16 + T1-16 → T5-01/T5-02 → T5-03/T5-04 → T5-05/T5-06 → T5-07/T5-08 �
 
 | Slice | Tasks | Ready (pending prerequisites/owner input) | Blocked (gate) | Done |
 |---|---:|---:|---:|---:|
-| S0 | 15 | 2 | 9 | 4 |
+| S0 | 15 | 3 | 8 | 4 |
 | S1 | 16 | 0 | 16 | 0 |
 | S2 | 16 | 1 | 15 | 0 |
 | S3 | 16 | 0 | 16 | 0 |
 | S4 | 9 | 0 | 9 | 0 |
 | S5 | 12 | 0 | 12 | 0 |
-| **Total** | **84** | **3** | **77** | **4** |
+| **Total** | **84** | **4** | **76** | **4** |
 
-> Counts are derived from each task's `Status` field. **Done:** T0-01 (`.NET 10 LTS` pin/ADR), T0-02 (solution scaffold/build/test), T0-05 (AppHost/ServiceDefaults + Web startup), and T0-13 (observability/health baseline). **Ready:** T0-03, T0-12 (route tests added, redirect implementation pending), and T2-08 (14/12 arithmetic/owner confirmation). **Blocked:** tasks whose named gates/prerequisites remain open, including D-01/D-07/D-08 and all later-slice work. T0-15 (Slice 0 acceptance) remains blocked by D-01 evidence.
+> Counts are derived from each task's `Status` field and cover the 84 top-level tasks only; child tasks created by splits (`T0-05b`, `T0-06a`, `T0-06b`, `T0-11b`, `T0-13b`) are tracked inside their parent and do not change the totals. **Done:** T0-01 (toolchain pin/ADR — SDK `11.0.100` per ADR 0002), T0-02 (solution scaffold/build/test), T0-05 (AppHost/ServiceDefaults + Web startup; readiness gap carried to T0-05b), and T0-13 (observability/health baseline; schema gap carried to T0-13b). **Ready:** T0-03 (evidence pack present and re-verified 2026-12-06; table map and signed dispositions still pending), T0-06 (split — T0-06a executable, T0-06b blocked), T0-12 (route tests added, redirect implementation pending), and T2-08 (14/12 arithmetic/owner confirmation). **Blocked:** tasks whose named gates/prerequisites remain open, including D-01/D-07/D-08 and all later-slice work. T0-15 (Slice 0 acceptance) remains blocked by D-01 evidence.
