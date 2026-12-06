@@ -52,8 +52,8 @@ public static class PersistenceServiceCollectionExtensions
                 $"{MaxRetryCountKey} must be zero or greater.")
             .Validate(
                 options => !options.IsConfigured
-                    || PersistenceConfiguration.IsParsableConnectionString(options.ConnectionString!),
-                $"ConnectionStrings:{DatabaseOptions.ConnectionStringName} is not a valid PostgreSQL connection string.")
+                    || PersistenceConfiguration.IsUsableConnectionString(options.ConnectionString!),
+                $"ConnectionStrings:{DatabaseOptions.ConnectionStringName} must be a PostgreSQL connection string that names a host and a database.")
             .ValidateOnStart();
 
         bool isConfigured = !string.IsNullOrWhiteSpace(
