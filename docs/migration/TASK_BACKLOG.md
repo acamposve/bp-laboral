@@ -368,7 +368,7 @@ T3-16 + T1-16 → T5-01/T5-02 → T5-03/T5-04 → T5-05/T5-06 → T5-07/T5-08 �
   - `traceparent`/`tracestate` accepted and propagated; correlation id remains validated and echoed.
   - Verification: synthetic PII/secret injection across logs, traces, and metrics; EF Core sensitive-data logging disabled and SQL parameters absent; metric labels free of user/tenant identifiers; log-injection (control-character) test.
   - `/health` remains free of schema and secret detail.
-- **Verification (2026-12-06, CI procedure):** backend with ephemeral PostgreSQL 18.6 and `BPLABORAL_REQUIRE_POSTGRES=1` — PASS 87/87, 0 skipped; TRX guard PASS; web — 33 passed, 1 PostgreSQL-dependent readiness skip; axe — PASS 1/1; Debug/Release builds and format — PASS. Unit tests cover allow-list schema, safe scope fields, trace/span IDs, exception-message omission, log injection, and metric-label denial; integration covers EF sensitive-data logging off.
+- **Verification (2026-12-06, CI procedure):** backend with ephemeral PostgreSQL 18.6 and `BPLABORAL_REQUIRE_POSTGRES=1` — PASS 87/87, 0 skipped; TRX guard PASS; web — 33 passed, 1 PostgreSQL-dependent readiness skip; axe — PASS 1/1; Debug/Release builds and format — PASS. Hosted backend run [47707694117](https://github.com/acamposve/bp-laboral/actions/runs/47707694117) (87/87, 0 skipped) and web/accessibility run [47707694101](https://github.com/acamposve/bp-laboral/actions/runs/47707694101) (axe 1/1; web 33/34 with 1 readiness skip); artifacts expire 2026-12-20. Unit tests cover allow-list schema, safe scope fields, trace/span IDs, exception-message omission, log injection, and metric-label denial; integration covers EF sensitive-data logging off.
 
 ## T0-14 — Backup, restore, and rollback drill harness
 
