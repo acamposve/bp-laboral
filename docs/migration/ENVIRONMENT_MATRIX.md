@@ -177,27 +177,60 @@ Until these close, this matrix authorises **local and CI preparation only**. It 
 
 This specification creates no `.NET` solution, project, configuration file, secret, database, storage bucket, pipeline, or infrastructure. T0-11 remains **Blocked (D-08 for production targets)**; G-NET is resolved by ADR 0002 and no longer blocks it.
 
-### 9.1 Observed implementation state (audited 2026-12-06, updated after T0-06a and T0-05b)
+### 9.1 Implementation state (audited 2026-12-06; current after T0-06a and T0-05b)
 
-The scaffold still does **not** fully behave as §2.1 and §3 require. Recorded as evidence, not as approval to change behaviour:
+**This section separates what the repository does now from what the audit observed.** Rows that
+`T0-05b` changed are marked as delivered, and the superseded observation is quoted under *Historical
+observations* so the original evidence is preserved rather than deleted.
 
-| Requirement here | Observed in the repository | Consequence |
+**Current state.** `T0-05b` is implemented in the repository and **awaiting external acceptance**;
+this document records behaviour, not approval, and does not change any task status.
+
+| Area | Current state | Remaining gap, and its owner |
 |---|---|---|
-| §2.1 — local composition includes a PostgreSQL resource | **Implemented by `T0-05b`:** `src/Bplaboral.AppHost/AppHost.cs` registers PostgreSQL by default — `Aspire:UsePostgres` defaults to `true` and is stated explicitly in `appsettings.json` and `appsettings.Development.json`. It injects the documented key `ConnectionStrings__Default` instead of a resource-derived one (T0-06a). `Aspire__UsePostgres=false` runs the web application alone | The default local composition includes the database. The default path needs a container runtime. The Aspire-managed container path was still not exercised interactively (recorded as a residual risk of T0-05b); the readiness behaviour it feeds was verified against an ephemeral `postgres:18.6` container |
-| §4.6 — database readiness: connectivity **and migration state** are checked | **Partially implemented by `T0-05b`:** `/health` reports PostgreSQL connectivity (only when `ConnectionStrings:Default` is configured) and data-protection key-ring usability; an unavailable dependency yields `503` and `/alive` stays `200`. **Migration state and schema drift are not checked** | Connectivity is covered; drift detection remains unimplemented and is tied to the deployment gates (D-08, T0-14), not to T0-05b |
-| §3/§4 — fail-closed startup on missing or unsafe configuration | **Partially implemented by T0-06a:** `ConnectionStrings:Default` is bound to typed options and validated — a malformed value fails startup, a blank value disables persistence. No other category is validated: the host still starts without a key ring, storage root, audit sink, or telemetry endpoint | Remaining behaviour is **fail-open** outside the connection key. Full validation is `T0-11b`. Readiness reports a broken key ring at runtime, but the host still starts |
-| §3 — every listed configuration category is present and validated | Only `ConnectionStrings:Default` plus `Database:MaxRetryCount` / `Database:EnableDetailedErrors` exist. The rest (`DataProtection:*`, `Authentication:Cookie:*`, `LegacyBridge:*`, `Storage:*`, `Telemetry:*`, `Audit:*`, `Backup:*`, `ReverseProxy:*`, `Features:*`) is unimplemented | T0-11 remains Blocked on D-08 for everything except the database connection |
+| §2.1 — local composition includes a PostgreSQL resource | **Delivered by `T0-05b`.** `src/Bplaboral.AppHost/AppHost.cs` registers PostgreSQL when `Aspire:UsePostgres` is true, and that key is `true` both in code and in `appsettings.json` / `appsettings.Development.json`; the Aspire connection string is injected under the documented `ConnectionStrings__Default` key instead of a resource-derived one (T0-06a). `Aspire__UsePostgres=false` runs the web application alone. Verified: the AppHost started `postgres:18.6` and the web resource answered `/health` with `200 {"status":"ready"}` | The container path was verified **non-interactively**; the dashboard session and an AppHost restart were not exercised. Recorded as a residual risk of T0-05b, not as a gap in the composition |
+| §4.6 — database readiness: connectivity **and migration state** | **Connectivity delivered by `T0-05b`:** `/health` reports the PostgreSQL dependency (registered only when `ConnectionStrings:Default` is configured) and data-protection key-ring usability; `/alive` stays dependency-free; codes and keys are in §9.2. **Migration state and schema drift are NOT checked** | Schema drift is a deployment concern owned by D-08 and T0-14, outside T0-05b |
+| §3/§4 — fail-closed startup on missing or unsafe configuration | **Unchanged by `T0-05b`. Partially implemented by T0-06a:** `ConnectionStrings:Default` is bound to typed options and validated — a malformed value fails startup, a blank value disables persistence. No other category is validated: the host still starts without a key ring, storage root, audit sink, or telemetry endpoint | Remaining behaviour is **fail-open** outside the connection key. Full validation is `T0-11b`. Readiness reports a broken key ring at runtime, but the host still starts |
+| §3 — every listed configuration category is present and validated | **Unchanged by `T0-05b`.** Only `ConnectionStrings:Default`, `Database:MaxRetryCount`, `Database:EnableDetailedErrors` and `Health:PostgresProbeTimeoutSeconds` exist. The rest (`DataProtection:*`, `Authentication:Cookie:*`, `LegacyBridge:*`, `Storage:*`, `Telemetry:*`, `Audit:*`, `Backup:*`, `ReverseProxy:*`, `Features:*`) is unimplemented | `T0-11` remains Blocked on D-08 for everything except the database connection |
 
-These deviations are **not** authorised changes to this matrix. Fail-closed validation of the remaining categories belongs to `T0-11b`; the PostgreSQL-by-default composition and the readiness contract are `T0-05b`'s scope (see §9.2).
+**Historical observations (2026-12-06 audit), kept as evidence.** Each entry states whether it is
+superseded; nothing is deleted.
+
+- §2.1 — **superseded by `T0-05b`.** The audit recorded that "`AppHost.cs` registers PostgreSQL only
+  when `Aspire:UsePostgres=true` (still `false` by default)" and that "the default local environment
+  has **no database**; the container path has not been exercised (T0-06a tests used a disposable
+  local PostgreSQL server). `T0-05b` closes this." Current fact: the default is on and the container
+  path was exercised non-interactively — first row above.
+- §3/§4 and §3 — **still current.** Both observations were accurate at audit time and remain so; see
+  the last two rows above.
+
+These deviations are **not** authorised changes to this matrix. Fail-closed validation of the
+remaining categories belongs to `T0-11b`; the PostgreSQL-by-default composition and the readiness
+contract are **delivered by `T0-05b`** (§9.2). Neither statement changes the scope of `T0-11b`,
+`T0-14` or D-08.
 
 ### 9.2 Liveness and readiness contract (T0-05b)
 
-Two endpoints answer two different questions. Neither returns configuration, host, schema, key, or credential detail: the body carries a status token only.
+Two endpoints answer two different questions. Neither returns configuration, host, schema, key, or
+credential detail: the body carries a status token only.
 
 | Endpoint | Question | Checks | Status codes |
 |---|---|---|---|
 | `/alive` | Is the process up? | none — dependency-free by construction | `200` always, while the process answers |
 | `/health` | Can this process serve traffic? | every registered check: `self`, `data-protection`, and `postgres` when the database is configured | `200` only when **all** checks are healthy; `503` for degraded or unhealthy |
+
+**PostgreSQL probe (audit finding A-1).** The probe owns its entire operation: it opens one
+short-lived `NpgsqlConnection` built from `ConnectionStrings:Default` with `Pooling=false` and
+`Timeout = min(configured, budget)`, awaits the open to completion, and disposes it. It does **not**
+resolve the scoped `DbContext`. An earlier version bounded a `DbContext` connect with `WaitAsync`,
+which limits the caller and not the operation: Npgsql derives its timeout from the connection string
+and does not abort an in-flight connect when the token fires, so the scope was disposed while the
+open was still running — leaving an abandoned operation to complete against a disposed context and,
+with pooling enabled, a live connector that could return to the pool afterwards. Measured before the
+change: a 5 s token against an unresponsive address still took the provider's 15 s. After the change
+the same address fails at the 5 s budget, exactly one connection is opened per probe, and every one
+is closed by the client (stress-tested with six consecutive probes against a server that accepts and
+never answers).
 
 Configuration used by these endpoints:
 
@@ -205,10 +238,14 @@ Configuration used by these endpoints:
 |---|---|---|
 | `Aspire:UsePostgres` (`Aspire__UsePostgres`) | local | `true` by default: the AppHost includes PostgreSQL. `false` runs the web application alone |
 | `ConnectionStrings:Default` (`ConnectionStrings__Default`) | local, CI | PostgreSQL connection string. Absent or blank ⇒ no database dependency, so readiness reports only the key ring. **Requiring** it in an environment is `T0-11b`'s job, not readiness |
+| `Health:PostgresProbeTimeoutSeconds` | local, CI | Probe budget in seconds; default `5`, accepted range `1`–`60`. It becomes the connection's socket timeout, so the answer is bounded by it. The health-check registration timeout is this value plus 2 s and exists only as an outer guard. It is not raised to hide a slow dependency |
 | `Health:ExposeReadiness` | non-Development | `/health` is mapped in `Development` or when this is `true`. `/alive` is always mapped |
 | `BPLABORAL_TEST_POSTGRES` / `BPLABORAL_REQUIRE_POSTGRES` | CI, local tests | Real server for the readiness and persistence tests; the require flag turns a missing server into a failed run instead of a skip |
 
-A dependency check that fails reports a constant token (`postgres_unavailable`, `data_protection_unavailable`) in the health report and **not** in the HTTP body; the exception is deliberately not attached, so connection strings, hosts, ports, and key paths do not reach the response or the log.
+A dependency check that fails reports a constant token (`postgres_unavailable`,
+`data_protection_unavailable`) in the health report and **not** in the HTTP body; the exception is
+deliberately not attached, so connection strings, hosts, ports, and key paths do not reach the
+response or the log.
 
 ## 10. Evidence
 
