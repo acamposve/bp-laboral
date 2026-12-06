@@ -15,7 +15,7 @@ Usage:
     python3 scripts/reconcile_legacy_evidence.py
     python3 scripts/reconcile_legacy_evidence.py --check
     python3 scripts/reconcile_legacy_evidence.py \
-        --dump 'Legacy/u790948797_sidecoms (2).sql' \
+        --dump 'Legacy/BPlaboral_database_dump.sql' \
         --out-dir docs/migration
 
 ``--check`` regenerates in memory and exits 1 if either checked-in template
@@ -40,7 +40,7 @@ from pathlib import Path
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
 SCRIPT_VERSION = "1.0.0"
-DEFAULT_DUMP = Path("Legacy/u790948797_sidecoms (2).sql")
+DEFAULT_DUMP = Path("Legacy/BPlaboral_database_dump.sql")
 DEFAULT_OUT_DIR = Path("docs/migration")
 DEFAULT_PHP_ROOT = Path("Legacy/app")
 
