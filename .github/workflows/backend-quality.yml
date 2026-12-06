@@ -92,6 +92,11 @@ jobs:
           mkdir -p artifacts/security
           python3 scripts/scan_pii.py > artifacts/security/pii.log 2>&1
 
+      - name: Validate signed table dispositions
+        run: |
+          mkdir -p artifacts/security
+          python3 scripts/check_table_dispositions.py > artifacts/security/table-dispositions.log 2>&1
+
       - name: Dependency vulnerability audit
         run: |
           mkdir -p artifacts/security

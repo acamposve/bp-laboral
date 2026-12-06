@@ -37,17 +37,18 @@ Hosted evidence: backend run `47702533286` (72/72, 0 skipped; scanners, vulnerab
 2. Scanner unit tests: `python3 scripts/test_scanners.py`.
 3. Secret scan: `python3 scripts/scan_secrets.py`.
 4. PII scan: `python3 scripts/scan_pii.py`.
-5. Dependency vulnerability audit:
+5. Signed table dispositions: `python3 scripts/check_table_dispositions.py`.
+6. Dependency vulnerability audit:
    `dotnet list BPlaboral.slnx package --vulnerable --include-transitive --format json`,
    followed by `python3 scripts/check_vulnerabilities.py`.
-6. Migration drift: `dotnet tool restore`, then
+7. Migration drift: `dotnet tool restore`, then
    `dotnet ef migrations has-pending-model-changes --project src/Bplaboral.Infrastructure --startup-project src/Bplaboral.Infrastructure`.
-7. `dotnet format --verify-no-changes`.
-8. Debug and Release builds with `-warnaserror`.
-9. Release tests with an ephemeral `postgres:18.6` service and
+8. `dotnet format --verify-no-changes`.
+9. Debug and Release builds with `-warnaserror`.
+10. Release tests with an ephemeral `postgres:18.6` service and
    `BPLABORAL_REQUIRE_POSTGRES=1`.
-10. `python3 scripts/verify_trx_results.py TestResults`; any skipped test fails the job.
-11. Artifact upload runs with `if: always()` so failures retain the evidence.
+11. `python3 scripts/verify_trx_results.py TestResults`; any skipped test fails the job.
+12. Artifact upload runs with `if: always()` so failures retain the evidence.
 
 ## 3. Frontend job sequence
 
