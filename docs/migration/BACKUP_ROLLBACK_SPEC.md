@@ -2,12 +2,12 @@
 
 | Field | Value |
 |---|---|
-| Status | **Preparation — drill specification only; no backup, restore, or rollback executed** |
+| Status | **Local drill implemented and executed (2026-12-06); production RPO/RTO/retention remains D-08** |
 | Date | 2026-12-05 |
 | Scope | Application rollback, database/data rollback, file rollback, post-switch writes, no-dual-write enforcement, verification, and local/staging drills |
 | Related | `constitution.md:97`, `:100`, `:142-147`; `MIGRATION_PLAN.md` §3.8.1, §5.2, §6.4; `TASK_BACKLOG.md` T0-14 |
 | Gate status | T0-14 remains **Blocked (D-08 for production objectives)**; G-NET resolved (ADR 0002, SDK `11.0.100` / `net10.0`); D-01 remains open for schema/ETL |
-| Changes authorised | None to source, schema, `.NET` projects, production data, backups, or legacy evidence |
+| Changes authorised | Local/CI synthetic drill script and test-only harness; no production data, backups, secrets, schema, or legacy evidence |
 
 > **No destructive production action.** This specification authorises local/CI drills against synthetic data only. No production backup, restore, migration, cutover, or rollback is authorised. Staging drills require explicit approval and isolated resources.
 
@@ -240,9 +240,18 @@ No measured time is a commitment until D-08 is signed and a staging drill record
 - Secret/PII scan of drill logs/reports; no values.
 - Timed local/staging drill results recorded against D-08 placeholders.
 
+## 12.1 Local drill result (2026-12-06)
+
+- Image: `postgres:18.6`; two ephemeral containers; no host port, volume, production data, or credentials.
+- Synthetic `drill.records`: 5 rows before backup; row count and non-PII MD5 checksum matched after restore.
+- Backup: **0.366 s**; restore: **0.320 s**.
+- One post-switch synthetic row was inserted after backup; restore returned to 5 rows, so the delta was detected and **not replayed**. Disposition requires owner decision; no silent loss.
+- Test-only writer-lease, file-manifest (missing/changed/orphan), and post-switch-delta harnesses pass (3/3).
+- No RPO/RTO/retention claim is made; D-08 remains open.
+
 ## 13. Implementation boundary
 
-This specification creates no `.NET` solution, project, backup job, restore script, schema, or production action. T0-14 remains **Blocked (D-08 for production objectives)**; G-NET is resolved by ADR 0002 and no longer blocks it.
+T0-14 local execution is delivered by `scripts/backup_restore_drill.py` and `tests/Bplaboral.TestHarness/Operations/RollbackDrillHarness.cs`. It creates no production backup job or schema. Production objectives remain **Blocked (D-08)**; G-NET is resolved by ADR 0002.
 
 ## 14. Evidence
 

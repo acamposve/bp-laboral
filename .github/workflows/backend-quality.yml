@@ -104,6 +104,11 @@ jobs:
           dotnet tool restore
           dotnet ef migrations has-pending-model-changes --project src/Bplaboral.Infrastructure --startup-project src/Bplaboral.Infrastructure > artifacts/migration/drift.log 2>&1
 
+      - name: Backup/restore drill
+        run: |
+          mkdir -p artifacts/operations
+          python3 scripts/backup_restore_drill.py > artifacts/operations/backup-restore.json 2>&1
+
       - name: Verify formatting
         run: dotnet format BPlaboral.slnx --verify-no-changes --no-restore
 
