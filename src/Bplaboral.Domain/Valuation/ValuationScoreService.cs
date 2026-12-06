@@ -7,6 +7,9 @@ public enum ValuationErrorCode
     NullFactor,
     NegativeFactor,
     UnknownFactor,
+    FactorOutOfRange,
+    TotalExceedsMaximum,
+    InvalidNumber,
     Overflow
 }
 
@@ -26,6 +29,38 @@ public sealed record ValuationScoreResult(int? Score, IReadOnlyList<ValuationVal
 /// </summary>
 public static class ValuationScoreService
 {
+    public static ValuationScoreResult CalculateFromStrings(
+        ValuationCategory category,
+        IReadOnlyDictionary<string, string?> factors)
+    {
+        ArgumentNullException.ThrowIfNull(factors);
+        var parsed = new Dictionary<string, int?>(StringComparer.Ordinal);
+        var errors = new List<ValuationValidationError>();
+
+        foreach ((string key, string? value) in factors)
+        {
+            if (value is null)
+            {
+                parsed[key] = null;
+            }
+            else if (int.TryParse(value, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int number))
+            {
+                parsed[key] = number;
+            }
+            else
+            {
+                errors.Add(new ValuationValidationError(ValuationErrorCode.InvalidNumber, key));
+            }
+        }
+
+        if (errors.Count > 0)
+        {
+            return new ValuationScoreResult(null, errors);
+        }
+
+        return Calculate(category, parsed);
+    }
+
     public static ValuationScoreResult Calculate(
         ValuationCategory category,
         IReadOnlyDictionary<string, int?> factors)
@@ -49,6 +84,10 @@ public static class ValuationScoreService
             {
                 errors.Add(new ValuationValidationError(ValuationErrorCode.NegativeFactor, factor));
             }
+            else if (value > 1000)
+            {
+                errors.Add(new ValuationValidationError(ValuationErrorCode.FactorOutOfRange, factor));
+            }
         }
 
         foreach (string factor in factors.Keys.Where(key => !required.Contains(key, StringComparer.Ordinal)))
@@ -70,6 +109,13 @@ public static class ValuationScoreService
                 {
                     score += factors[factor]!.Value;
                 }
+            }
+
+            if (score > 1000)
+            {
+                return new ValuationScoreResult(
+                    null,
+                    [new ValuationValidationError(ValuationErrorCode.TotalExceedsMaximum, "score")]);
             }
 
             return new ValuationScoreResult(score, []);

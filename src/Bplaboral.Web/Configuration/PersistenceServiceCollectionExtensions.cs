@@ -65,6 +65,7 @@ public static class PersistenceServiceCollectionExtensions
             return services;
         }
 
+        services.AddScoped<ValuationScoreSnapshotStore>();
         services.AddDbContext<BplaboralDbContext>((provider, builder) =>
         {
             DatabaseOptions options = provider.GetRequiredService<IOptions<DatabaseOptions>>().Value;

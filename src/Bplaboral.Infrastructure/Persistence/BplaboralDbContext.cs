@@ -7,14 +7,9 @@ namespace Bplaboral.Infrastructure.Persistence;
 /// </summary>
 /// <remarks>
 /// <para>
-/// **Intentionally empty (T0-06a).** This context establishes the EF Core/PostgreSQL
-/// baseline only: provider, migrations assembly, and configuration wiring. It contains no
-/// business entity sets, no relationships, and no legacy-derived mapping.
-/// </para>
-/// <para>
-/// Business entities are introduced exclusively by <c>T0-06b</c>, and only after each legacy
-/// table has a signed disposition (<c>D-01</c>, `constitution.md` §4). Adding a `DbSet` here
-/// before that decision would anticipate a gate that is still open.
+/// The context now owns one approved target entity: the canonical valuation score snapshot
+/// from T2-08-PERSISTENCE-001. It does not map any legacy table; legacy dispositions are
+/// recorded separately in the signed T0-03 worklist.
 /// </para>
 /// <para>
 /// Use this context directly from application use cases. Do not add a generic
@@ -28,5 +23,19 @@ public sealed class BplaboralDbContext : DbContext
     {
     }
 
-    // No DbSet properties by design. See the class remarks.
+    public DbSet<ValuationScoreSnapshot> ValuationScoreSnapshots => this.Set<ValuationScoreSnapshot>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        var snapshot = modelBuilder.Entity<ValuationScoreSnapshot>();
+        snapshot.ToTable("valuation_score_snapshots");
+        snapshot.HasKey(entity => entity.Id);
+        snapshot.Property(entity => entity.Category).HasConversion<int>();
+        snapshot.Property(entity => entity.Provenance).HasMaxLength(32).IsRequired();
+        snapshot.Property(entity => entity.Status).HasMaxLength(32).IsRequired();
+        snapshot.Property(entity => entity.ReasonCode).HasMaxLength(64);
+        snapshot.Property(entity => entity.FactorsJson).HasColumnType("jsonb");
+
+        base.OnModelCreating(modelBuilder);
+    }
 }
