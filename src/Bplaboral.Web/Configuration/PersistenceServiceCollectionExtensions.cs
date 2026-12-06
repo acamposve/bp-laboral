@@ -1,0 +1,75 @@
+using Bplaboral.Infrastructure.Persistence;
+
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+
+namespace Bplaboral.Web.Configuration;
+
+/// <summary>
+/// Composition-root wiring for the PostgreSQL persistence baseline (T0-06a).
+/// </summary>
+/// <remarks>
+/// <para>
+/// Registration is <b>conditional by design</b>: when <c>ConnectionStrings:Default</c> is
+/// absent or blank, the context is not registered and the application starts normally without
+/// touching a database. That keeps local development, web tests, and environments without a
+/// database working, while any code path that needs persistence fails loudly at resolution time
+/// instead of silently using a fake provider.
+/// </para>
+/// <para>
+/// Configuring the key but making it unusable (malformed) fails the host at startup, so a bad
+/// value is never tolerated. Startup validation of the remaining production prerequisites is
+/// owned by <c>T0-11b</c> and is intentionally not implemented here.
+/// </para>
+/// </remarks>
+public static class PersistenceServiceCollectionExtensions
+{
+    private const string MaxRetryCountKey = "Database:MaxRetryCount";
+    private const string EnableDetailedErrorsKey = "Database:EnableDetailedErrors";
+
+    /// <summary>
+    /// Binds <see cref="DatabaseOptions"/>, validates it, and registers <see cref="BplaboralDbContext"/>
+    /// when PostgreSQL is configured.
+    /// </summary>
+    public static IServiceCollection AddBplaboralPersistence(
+        this IServiceCollection services,
+        IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(configuration);
+
+        services.AddOptions<DatabaseOptions>()
+            .Configure(options =>
+            {
+                options.ConnectionString = configuration.GetConnectionString(DatabaseOptions.ConnectionStringName);
+                options.MaxRetryCount = configuration.GetValue(
+                    MaxRetryCountKey,
+                    DatabaseOptions.DefaultMaxRetryCount);
+                options.EnableDetailedErrors = configuration.GetValue(EnableDetailedErrorsKey, false);
+            })
+            .Validate(
+                options => options.MaxRetryCount >= 0,
+                $"{MaxRetryCountKey} must be zero or greater.")
+            .Validate(
+                options => !options.IsConfigured
+                    || PersistenceConfiguration.IsParsableConnectionString(options.ConnectionString!),
+                $"ConnectionStrings:{DatabaseOptions.ConnectionStringName} is not a valid PostgreSQL connection string.")
+            .ValidateOnStart();
+
+        bool isConfigured = !string.IsNullOrWhiteSpace(
+            configuration.GetConnectionString(DatabaseOptions.ConnectionStringName));
+
+        if (!isConfigured)
+        {
+            return services;
+        }
+
+        services.AddDbContext<BplaboralDbContext>((provider, builder) =>
+        {
+            DatabaseOptions options = provider.GetRequiredService<IOptions<DatabaseOptions>>().Value;
+            builder.UseBplaboralNpgsql(options);
+        });
+
+        return services;
+    }
+}

@@ -72,7 +72,7 @@ The following are **categories**, not values. Exact key names may change at impl
 
 | Category | Example configuration keys (no values) | Secret? | Local | CI | Staging | Production | Fail-closed expectation |
 |---|---|---|---|---|---|---|---|
-| PostgreSQL connection | `ConnectionStrings:Default` | **Yes** | Required | Required | Required | Required | Missing/invalid: startup fails; no SQLite/in-memory fallback outside tests |
+| PostgreSQL connection | `ConnectionStrings:Default` | **Yes** | Required | Required | Required | Required | Missing/invalid: startup fails; no SQLite/in-memory fallback outside tests. **Wired in T0-06a:** a blank/absent value leaves persistence unregistered and the app running; a malformed value fails startup. Requiring the key in staging/production is `T0-11b`. |
 | Data-protection key ring | `DataProtection:KeyRingPath`, `DataProtection:ApplicationName` | **Yes/protected** | Required | Required | Required | Required | Missing/unwritable: startup fails; keys never in source/logs |
 | Authentication cookie | `Authentication:Cookie:Name`, `ExpireTimeSpan`, `SecurePolicy`, `SameSite` | No | Required | Required | Required | Required | Invalid/unsafe combination: startup fails; production requires Secure/HTTPS |
 | Legacy password bridge | `LegacyBridge:Enabled`, `LegacyBridge:KeyReference`, `LegacyBridge:KeyVersion`, `LegacyBridge:SunsetDate` | **Key reference is secret** | Disabled by default | Disabled by default | Only if approved | Only if approved | Enabled without valid key reference/sunset: startup fails; disabled means no legacy login |
@@ -177,17 +177,17 @@ Until these close, this matrix authorises **local and CI preparation only**. It 
 
 This specification creates no `.NET` solution, project, configuration file, secret, database, storage bucket, pipeline, or infrastructure. T0-11 remains **Blocked (D-08 for production targets)**; G-NET is resolved by ADR 0002 and no longer blocks it.
 
-### 9.1 Observed implementation state (audited 2026-12-06)
+### 9.1 Observed implementation state (audited 2026-12-06, updated after T0-06a)
 
-The scaffold does **not** yet behave as §2.1 and §3 require. Recorded as evidence, not as approval to change behaviour:
+The scaffold still does **not** fully behave as §2.1 and §3 require. Recorded as evidence, not as approval to change behaviour:
 
 | Requirement here | Observed in the repository | Consequence |
 |---|---|---|
-| §2.1 — local composition includes a PostgreSQL resource | `src/Bplaboral.AppHost/AppHost.cs` registers PostgreSQL only when `Aspire:UsePostgres=true`, and `src/Bplaboral.AppHost/appsettings.json` sets it to `false` | The default local environment has **no database**; the container path has never been exercised |
-| §3/§4 — fail-closed startup on missing or unsafe configuration | No configuration validation exists (`Program.cs` registers MVC and the service defaults only); `src/Bplaboral.Web/appsettings.json` contains `Logging` and `AllowedHosts` only | Behaviour is currently **fail-open**: the application starts without a connection string, key ring, storage root, audit sink, or telemetry endpoint |
-| §3 — every listed configuration category is present and validated | None of the listed keys (`ConnectionStrings:Default`, `DataProtection:*`, `Authentication:Cookie:*`, `LegacyBridge:*`, `Storage:*`, `Telemetry:*`, `Audit:*`, `Backup:*`, `ReverseProxy:*`, `Features:*`) exists in the repository | T0-11 has no implementation to review yet; this matches its Blocked status |
+| §2.1 — local composition includes a PostgreSQL resource | `src/Bplaboral.AppHost/AppHost.cs` registers PostgreSQL only when `Aspire:UsePostgres=true` (still `false` by default). When enabled it injects the documented key `ConnectionStrings__Default` instead of a resource-derived one (T0-06a) | The default local environment has **no database**; the container path has still not been exercised (T0-06a tests used a disposable local PostgreSQL server). `T0-05b` closes this |
+| §3/§4 — fail-closed startup on missing or unsafe configuration | **Partially implemented by T0-06a:** `ConnectionStrings:Default` is bound to typed options and validated — a malformed value fails startup, a blank value disables persistence. No other category is validated: the host still starts without a key ring, storage root, audit sink, or telemetry endpoint | Remaining behaviour is **fail-open** outside the connection key. Full validation is `T0-11b` |
+| §3 — every listed configuration category is present and validated | Only `ConnectionStrings:Default` plus `Database:MaxRetryCount` / `Database:EnableDetailedErrors` exist. The rest (`DataProtection:*`, `Authentication:Cookie:*`, `LegacyBridge:*`, `Storage:*`, `Telemetry:*`, `Audit:*`, `Backup:*`, `ReverseProxy:*`, `Features:*`) is unimplemented | T0-11 remains Blocked on D-08 for everything except the database connection |
 
-These deviations are **not** authorised changes to this matrix. Implementing the fail-closed validation and the PostgreSQL-by-default composition belongs to T0-06/T0-11 follow-up work once D-08 and the schema gates allow it.
+These deviations are **not** authorised changes to this matrix. Fail-closed validation of the remaining categories belongs to `T0-11b`, and PostgreSQL-by-default composition to `T0-05b`; both wait on the gates named in their entries.
 
 ## 10. Evidence
 

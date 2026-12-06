@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Status | **Planning draft — .NET 10 scaffold complete; Slice 0 not accepted; business slices gated** |
-| Version | 0.10 |
+| Version | 0.11 |
 | Date | 2026-12-06 |
 | Governing documents | [`constitution.md`](../../constitution.md) (binding, amendment A-001); [`docs/adr/0001-pin-dotnet-lts.md`](../adr/0001-pin-dotnet-lts.md) (Accepted; SDK pin superseded); [`docs/adr/0002-sdk-11-0-100-pin.md`](../adr/0002-sdk-11-0-100-pin.md) (Accepted) |
 | Target | **`net10.0`** built with **.NET SDK `11.0.100`** and runtime `10.0.15`, ASP.NET Core MVC + Razor, Aspire-orchestrated modular monolith, PostgreSQL + EF Core |
@@ -36,7 +36,7 @@
 | Legacy application | 131 PHP files, 57,649 lines; 69 JavaScript files, 15,487 lines | repository scan (commands in Verification & Blockers) |
 | Legacy data | One phpMyAdmin/MariaDB dump, 74 tables, ~19,078 parsed rows, 3,790,236 bytes | `Legacy/BPlaboral_database_dump.sql` header and static parse |
 | Referential integrity | **0 declared foreign keys, 0 triggers, 0 views, 0 stored procedures** | dump scan |
-| Target solution | **.NET 10 target framework scaffold exists** (`net10.0` built with SDK `11.0.100`): `BPlaboral.slnx`, Domain/Application/Infrastructure/Web/AppHost/ServiceDefaults, three test projects, CPM, lock files, health/observability baseline; no business schema or logic | `global.json`, `BPlaboral.slnx`, build/test results |
+| Target solution | **.NET 10 target framework scaffold exists** (`net10.0` built with SDK `11.0.100`): `BPlaboral.slnx`, Domain/Application/Infrastructure/Web/AppHost/ServiceDefaults, three test projects, CPM, lock files, health/observability baseline, and an **EF Core/PostgreSQL persistence baseline** (T0-06a: empty baseline migration, no business tables); no business schema or logic | `global.json`, `BPlaboral.slnx`, build/test results, `docs/migration/PERSISTENCE_BASELINE.md` |
 | ADRs | **ADR 0001 Accepted** for the .NET LTS baseline; **ADR 0002 Accepted** re-pins SDK `11.0.100`; no other ADRs present | `docs/adr/0001-pin-dotnet-lts.md`, `docs/adr/0002-sdk-11-0-100-pin.md` |
 | Migration reports | **None present** | same |
 | Table map | **Per-table document absent.** Constitution cites 36 keep / 11 owner-confirmation / 27 dead-or-archive; 74 tables remain `UNRESOLVED` | `constitution.md:88-93`; `table_reconciliation.template.*`; §2.3 |
@@ -814,6 +814,7 @@ If a gate remains open past a wave's planning window, the wave does not silently
 | 2026-12-05 | 0.8 | AppHost/ServiceDefaults, `/alive`/`/health`, PII-safe logging/correlation, and route-inventory tests added; T0-13 complete; T0-05 runtime pending; no schema/business logic | Migration lead |
 | 2026-12-06 | 0.9 | Owner re-pinned the toolchain to SDK `11.0.100` (ADR 0002, constitution A-001); target framework unchanged at `net10.0`. Dump filename updated to `Legacy/BPlaboral_database_dump.sql` (same SHA-256). Evidence base re-verified against the present `Legacy/` tree; Verification & Blockers split into current and historical blocks. No gate was closed and no schema/business logic was added | Migration lead |
 | 2026-12-06 | 0.10 | Owner decisions recorded as constitution **A-002**: legacy tree never versioned (and purged at decommission), synthetic-only fixtures (no anonymization path), D-06/D-07 confirmed Open with no signed baseline. Plan updated accordingly and T0-06 split into T0-06a/T0-06b in the backlog. No gate closed, no behavior change | Migration lead |
+| 2026-12-06 | 0.11 | **T0-06a delivered**: EF Core 10.0.15 + Npgsql 10.0.4 baseline, typed options on `ConnectionStrings:Default`, conditional registration, empty baseline migration (only `__EFMigrationsHistory`), pinned `dotnet-ef` 10.0.15, and PostgreSQL-backed tests. Slice 0 exit criterion 3 is now met for the empty baseline; T0-06b remains D-01-gated. No business schema, no gate closed | Migration lead |
 
 ---
 
@@ -1009,6 +1010,18 @@ Every mapping is provisional; final routes require the URL compatibility test (T
 - Legacy evidence cross-check against `Legacy/app` — PASS: 174 `path:line` citations resolve to existing files with in-range line numbers (0 missing, 0 out of range); 61 route-inventory entries that name PHP files resolve under `Legacy/app`; the dump has 74 tables and the template has the same 74 names; `permisos` has 34 columns, exactly 30 of them `p_*`; `token` and `log_operaciones` are absent from the dump, as documented; the §1.1 counts reproduce exactly (131 PHP files / 57,649 newline-counted lines; 69 JS files / 15,487 lines).
 - `git rev-parse --show-toplevel` — PASS (`C:/proyectos/bp-laboral`; one repository, `origin` = `https://github.com/acamposve/bp-laboral.git`).
 - Not re-run on 2026-12-06: `dotnet run --project src/Bplaboral.AppHost` (no Aspire run), any PostgreSQL operation, and any Release-configuration build. The AppHost/PostgreSQL caveat in T0-05 therefore stands unchanged.
+
+### Re-verification 2026-12-06 (T0-06a persistence baseline)
+
+- `dotnet tool restore` — PASS (`dotnet-ef` 10.0.15 from `.config/dotnet-tools.json`; the earlier global 10.0.3 produced a version-mismatch warning).
+- `dotnet ef migrations list --project src/Bplaboral.Infrastructure --startup-project src/Bplaboral.Infrastructure` — PASS (`20261206101905_InitialInfrastructureBaseline`, not yet applied).
+- `dotnet ef migrations script --project … --startup-project … --no-build` — PASS: the script contains **only** `__EFMigrationsHistory`; no business or legacy table.
+- `dotnet build BPlaboral.slnx -warnaserror` — PASS (0 warnings, 0 errors).
+- `dotnet test BPlaboral.slnx` — PASS (35 tests: UnitTests 5, IntegrationTests 15, WebTests 15; 0 failed) with `BPLABORAL_TEST_POSTGRES` pointing at a disposable PostgreSQL 18 server.
+- PostgreSQL cases executed against a real server: apply, roll back, idempotent rerun, and "no business/legacy table exists" — **4 passed, 0 skipped**.
+- Same suite **without** a test server — 4 skipped, 11 passed: unconfigured environments can never show a false PASS.
+- `dotnet format BPlaboral.slnx --verify-no-changes` — PASS.
+- **Not executed:** `dotnet ef database update` against any shared or production database, and the Aspire `Aspire:UsePostgres=true` container path.
 
 ### Historical verification (2026-12-05, before ADR 0002, SDK `10.0.115`)
 

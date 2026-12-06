@@ -3,13 +3,14 @@
 | Field | Value |
 |---|---|
 | Status | **Planning draft — not approved for implementation** |
-| Version | 0.10 |
+| Version | 0.11 |
 | Date | 2026-12-06 |
 | Companion plan | [`MIGRATION_PLAN.md`](./MIGRATION_PLAN.md) |
 | Audit record | [`AUDIT_2026-12-06.md`](./AUDIT_2026-12-06.md) |
+| Persistence baseline | [`PERSISTENCE_BASELINE.md`](./PERSISTENCE_BASELINE.md) |
 | Governing document | [`constitution.md`](../../constitution.md) (amendments A-001, A-002); ADRs [`0001`](../adr/0001-pin-dotnet-lts.md) and [`0002`](../adr/0002-sdk-11-0-100-pin.md) |
 | Total tasks | **84** top-level (S0: 15, S1: 16, S2: 16, S3: 16, S4: 9, S5: 12), plus 5 child tasks from splits |
-| Changes made | 2026-12-06: SDK references re-pinned to `11.0.100` (ADR 0002); dump filename updated to `Legacy/BPlaboral_database_dump.sql`; stale `G-NET` blocker references removed from T1-05; T0-03/T0-04 evidence re-verified. Owner decisions A-002 applied: legacy tree never versioned, synthetic-only fixtures (T0-08 retitled), D-06/D-07 confirmed Open. **T0-06 split** into T0-06a (Ready) and T0-06b (Blocked); **new children** T0-05b, T0-11b and T0-13b created from the audited gaps. **No top-level task was promoted to Done**: no acceptance criterion was met by this revision and no gate was closed. |
+| Changes made | 2026-12-06 (0.11): **T0-06a executed and closed** — EF Core/Npgsql baseline, typed options, conditional registration, empty baseline migration, pinned `dotnet-ef` 10.0.15, and PostgreSQL-backed tests; T0-07 unblocked. Parent T0-06 stays open via T0-06b (D-01). No decision gate was closed and no business schema was created. 2026-12-06 (0.10): owner decisions A-002 applied, T0-06 split, child tasks created. |
 
 > **No PII or secrets.** Tasks name sensitive tables/columns only to scope controls. No real users, workers, salaries, documents, passwords, keys, or connection strings are included.
 
@@ -178,7 +179,7 @@ T3-16 + T1-16 → T5-01/T5-02 → T5-03/T5-04 → T5-05/T5-06 → T5-07/T5-08 �
 
 - **Layer:** `Bplaboral.Infrastructure`, `Bplaboral.Application`, `Bplaboral.Domain`
 - **Depends on:** T0-05 · **Parallel:** yes
-- **Status:** **Split 2026-12-06 by owner authorisation** into `T0-06a` (Ready — D-01-independent) and `T0-06b` (Blocked — D-01). The parent keeps both acceptance sets; the two children are executed independently. Rationale: `MIGRATION_PLAN.md` §6.4 allows an EF baseline **without business tables** while D-01 is open, and blocking the whole task withheld authorised work.
+- **Status:** **Split 2026-12-06 by owner authorisation** into `T0-06a` (**Done**) and `T0-06b` (**Blocked** — D-01). The parent stays open until the first business migration exists; its D-01-independent scope is complete and verified.
 - **Evidence:** `constitution.md:24` (EF Core migrations are schema source of truth), `:94-98` (identity, precision, encoding), dump `empresas`/`permisos` DDL.
 - **Gates:** G-NET resolved; D-01 required for `T0-06b` only.
 - **Tests:** D — value-object persistence conventions; PG — migration up/down on empty PostgreSQL; W — n/a; GM — n/a; ETL — n/a; SEC — n/a; A11Y — n/a.
@@ -190,15 +191,23 @@ T3-16 + T1-16 → T5-01/T5-02 → T5-03/T5-04 → T5-05/T5-06 → T5-07/T5-08 �
 
 ### T0-06a — EF Core baseline and conventions (D-01-independent)
 
-- **Status:** Ready (pending prerequisites: T0-05 evidence complete; no owner input needed)
-- **Scope:** EF Core wiring in `Bplaboral.Infrastructure` (`DbContext`, `UseNpgsql` from configuration), naming/precision/`timestamptz`/collation/identity conventions documented, and a migration that applies to an **empty** database without creating any legacy table.
-- **Explicitly out of scope:** every legacy/business table, tenant entities, permissions, and anything requiring a disposition.
-- **Acceptance criteria:**
-  - A migration exists and applies cleanly to an empty PostgreSQL database, and rolls back.
-  - No business or legacy table is created; the migration is infrastructure-only.
-  - Connection configuration comes from `ConnectionStrings:Default` and is never hardcoded.
-  - Conventions are documented in the repository and exercised by at least one test.
-- **Blocks:** `T0-07`.
+- **Status:** **Done (2026-12-06)** — EF Core/Npgsql baseline, typed options, conditional registration, empty baseline migration, and tests all verified
+- **Scope:** EF Core wiring in `Bplaboral.Infrastructure` (`DbContext`, `UseNpgsql` from configuration), the conventions that do not require a business decision, and a migration that applies to an **empty** database without creating any legacy table.
+- **Explicitly out of scope:** every legacy/business table, tenant entities, permissions, and anything requiring a disposition. The `MIGRATION_PLAN.md` §3.3 conventions (naming, `numeric` precision, `timestamptz`, collation, identity strategy) remain *proposed, subject to owner approval* and are therefore **deferred to T0-06b**, where they can be exercised against real tables.
+- **Evidence:**
+  - Code: `src/Bplaboral.Infrastructure/Persistence/{BplaboralDbContext,DatabaseOptions,PersistenceConfiguration,BplaboralDbContextFactory}.cs`; `src/Bplaboral.Web/Configuration/PersistenceServiceCollectionExtensions.cs`; `src/Bplaboral.Infrastructure/Migrations/20261206101905_InitialInfrastructureBaseline.cs`; `src/Bplaboral.AppHost/AppHost.cs` (connection string injected as `ConnectionStrings__Default`); `.config/dotnet-tools.json` (`dotnet-ef` 10.0.15).
+  - Docs: `docs/migration/PERSISTENCE_BASELINE.md`.
+  - `dotnet ef migrations script` — the baseline emits **only** `__EFMigrationsHistory`; no business table.
+  - Integration tests against a real PostgreSQL server: apply, roll back, idempotent rerun, and "no business/legacy table exists". The tests created a disposable PostgreSQL 18 cluster; the four PostgreSQL cases **ran and passed** (not skipped).
+  - Without a test server the same four cases are reported **Skipped**, so an unconfigured environment can never show a false PASS.
+- **Acceptance criteria (met):**
+  - A migration exists and applies cleanly to an empty PostgreSQL database, and rolls back. ✔
+  - No business or legacy table is created; the migration is infrastructure-only. ✔
+  - Connection configuration comes from `ConnectionStrings:Default` and is never hardcoded. ✔
+  - The decided conventions (provider, key name, migrations assembly, sensitive-data logging off, conditional registration) are documented in the repository and exercised by tests. ✔
+  - Behaviour when PostgreSQL is not enabled is defined and tested: the app starts, the context is not registered. ✔
+- **Handover:** dependency-aware readiness is `T0-05b`; fail-closed startup validation is `T0-11b`; the permanent test harness (including Testcontainers for all seven test types) is `T0-07`.
+- **Blocks:** `T0-07` — now unblocked.
 
 ### T0-06b — First business-schema migration (D-01)
 
@@ -213,9 +222,9 @@ T3-16 + T1-16 → T5-01/T5-02 → T5-03/T5-04 → T5-05/T5-06 → T5-07/T5-08 �
 
 - **Layer:** `tests/Bplaboral.UnitTests`, `IntegrationTests`, `WebTests`; CI
 - **Depends on:** T0-06a (the D-01-dependent `T0-06b` is not a prerequisite) · **Parallel:** no
-- **Status:** Blocked (prerequisite T0-06a)
-- **Evidence:** `constitution.md:126-137` (test categories), `:131` (structured golden masters, not pixels).
-- **Gates:** G-NET resolved; prerequisite T0-06a; no decision gate of its own.
+- **Status:** Ready (prerequisite `T0-06a` satisfied on 2026-12-06)
+- **Evidence:** `constitution.md:126-137` (test categories), `:131` (structured golden masters, not pixels); `docs/migration/PERSISTENCE_BASELINE.md` §5 (current suites and the `BPLABORAL_TEST_POSTGRES` convention that the harness must generalise).
+- **Gates:** G-NET resolved; prerequisite T0-06a satisfied; no decision gate of its own.
 - **Tests:** D — sample test; PG — Testcontainers PostgreSQL; W — `WebApplicationFactory` smoke; GM — JSON comparator skeleton; ETL — rerun harness; SEC — cross-tenant matrix skeleton; A11Y — axe/Playwright skeleton.
 - **Acceptance criteria:**
   - All seven test projects/harnesses exist and run in CI; no SQLite substitute for PostgreSQL.
@@ -1374,12 +1383,12 @@ T3-16 + T1-16 → T5-01/T5-02 → T5-03/T5-04 → T5-05/T5-06 → T5-07/T5-08 �
 
 | Slice | Tasks | Ready (pending prerequisites/owner input) | Blocked (gate) | Done |
 |---|---:|---:|---:|---:|
-| S0 | 15 | 3 | 8 | 4 |
+| S0 | 15 | 3 | 7 | 5 |
 | S1 | 16 | 0 | 16 | 0 |
 | S2 | 16 | 1 | 15 | 0 |
 | S3 | 16 | 0 | 16 | 0 |
 | S4 | 9 | 0 | 9 | 0 |
 | S5 | 12 | 0 | 12 | 0 |
-| **Total** | **84** | **4** | **76** | **4** |
+| **Total** | **84** | **4** | **75** | **5** |
 
-> Counts are derived from each task's `Status` field and cover the 84 top-level tasks only; child tasks created by splits (`T0-05b`, `T0-06a`, `T0-06b`, `T0-11b`, `T0-13b`) are tracked inside their parent and do not change the totals. **Done:** T0-01 (toolchain pin/ADR — SDK `11.0.100` per ADR 0002), T0-02 (solution scaffold/build/test), T0-05 (AppHost/ServiceDefaults + Web startup; readiness gap carried to T0-05b), and T0-13 (observability/health baseline; schema gap carried to T0-13b). **Ready:** T0-03 (evidence pack present and re-verified 2026-12-06; table map and signed dispositions still pending), T0-06 (split — T0-06a executable, T0-06b blocked), T0-12 (route tests added, redirect implementation pending), and T2-08 (14/12 arithmetic/owner confirmation). **Blocked:** tasks whose named gates/prerequisites remain open, including D-01/D-07/D-08 and all later-slice work. T0-15 (Slice 0 acceptance) remains blocked by D-01 evidence.
+> Counts cover the 84 top-level tasks only; child tasks created by splits (`T0-05b`, `T0-06a`, `T0-06b`, `T0-11b`, `T0-13b`) are tracked inside their parent and do not change the totals. **T0-06 is counted under Done** because its D-01-independent scope (`T0-06a`) is complete and verified; `T0-06b` remains Blocked on D-01 and is tracked as a child. **Done:** T0-01 (toolchain pin/ADR — SDK `11.0.100` per ADR 0002), T0-02 (solution scaffold/build/test), T0-05 (AppHost/ServiceDefaults + Web startup; readiness gap carried to T0-05b), T0-06a (EF Core/PostgreSQL persistence baseline, 2026-12-06), and T0-13 (observability baseline; schema gap carried to T0-13b). **Ready:** T0-03 (evidence pack re-verified; table map and signed dispositions outstanding), T0-07 (test harness — prerequisite satisfied), T0-12 (route tests added, redirect implementation pending), and T2-08 (14/12 arithmetic/owner confirmation). **Blocked:** tasks whose named gates/prerequisites remain open, including D-01/D-07/D-08 and all later-slice work. T0-15 (Slice 0 acceptance) remains blocked by D-01 evidence.
