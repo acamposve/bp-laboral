@@ -1054,6 +1054,7 @@ Preserved as recorded. Where a line below states the SDK version, **ADR 0002 sup
   - `dotnet format BPlaboral.slnx --verify-no-changes --no-restore` — PASS.
   - `find . -name packages.lock.json -not -path '*/bin/*' -not -path '*/obj/*' | wc -l` — PASS (11 lock files, one per project).
   - TRX no-skip guard (`python3 scripts/verify_trx_results.py TestResults`) after a PostgreSQL-backed backend run — PASS (5 TRX files, 65 results, 0 skipped).
+  - Hosted CI for PR #16 — PASS: backend run [47699099074](https://github.com/acamposve/bp-laboral/actions/runs/47699099074) (65/65, 0 skipped) and web/accessibility run [47699099083](https://github.com/acamposve/bp-laboral/actions/runs/47699099083) (axe 1/1; web 22 passed, 1 readiness skip without PostgreSQL).
   - Python Markdown table, local-link, and task/status validators — PASS (0 table/link errors; 84 tasks; status counts match the board).
   - Secret/PII scan over solution/config/docs — PASS (no real secrets, connection strings, keys, emails, or production rows).
   - `git status --short` — reviewed; only the intended harness, workflow, CSS, and documentation changes are present; no `Legacy/` file is staged.

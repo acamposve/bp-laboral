@@ -235,6 +235,7 @@ T3-16 + T1-16 → T5-01/T5-02 → T5-03/T5-04 → T5-05/T5-06 → T5-07/T5-08 �
   - Golden-master comparator supports decimals, nulls, rounding metadata, and explicit exceptions.
   - Accessibility harness runs at least one page scan and fails on serious violations.
   - Test data is synthetic; a guard test fails if a real-looking PII fixture is committed.
+- **CI evidence (2026-12-06):** backend run [47699099074](https://github.com/acamposve/bp-laboral/actions/runs/47699099074) passed 65/65 with PostgreSQL and 0 skipped; web run [47699099083](https://github.com/acamposve/bp-laboral/actions/runs/47699099083) passed the axe scan (1/1) and web tests (22 passed, 1 PostgreSQL-dependent readiness test skipped in that job).
 - **Status detail (2026-12-06):** `T0-07a` (PostgreSQL executed in CI) is **Done**. The remaining axes are now implemented: `tests/Bplaboral.TestHarness` (golden-master comparator, ETL rerun, cross-tenant matrix, synthetic-fixture guard) and `tests/Bplaboral.AccessibilityTests` (Playwright + axe). The backend job filters out `Category=Accessibility`; the web job starts the app and runs the scan. No SQLite substitute is used.
 
 ### T0-07a — PostgreSQL executed in CI (D-01-independent)
