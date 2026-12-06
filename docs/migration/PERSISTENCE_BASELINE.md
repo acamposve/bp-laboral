@@ -127,10 +127,12 @@ Verified on 2026-12-06 against PostgreSQL 18:
 
 | Script form | First run | Second run |
 |---|---|---|
-| `migrations script` (plain) | OK — creates the journal and inserts the history row | **FAILS**: `duplicate key value violates unique constraint "PK___EFMigrationsHistory"` |
+| `migrations script` (plain) | OK — creates the journal and inserts the history row | **FAILS** with `duplicate key value violates unique constraint "PK___EFMigrationsHistory"`. The plain form is **not** idempotent. |
 | `migrations script --idempotent` | OK | OK — guarded by `DO $EF$ ... IF NOT EXISTS ... END $EF$` |
 
-**Deployment must therefore use `--idempotent`** (or guarantee a single run). `Idempotent_deployment_script_can_be_applied_twice` pins this behaviour so a regression cannot pass silently.
+**Recommended procedure:** generate the deployment script with `--idempotent` so a retried or repeated execution is safe. `Idempotent_deployment_script_can_be_applied_twice` pins this behaviour so a regression cannot pass silently.
+
+> **This is a property of the generated script, not an approved deployment policy.** Which environment receives which script, who executes it, how it is approved, and whether migrations run during a deploy window are all part of `D-08`, which remains **Open**. No operational approval is implied here.
 
 ---
 
@@ -220,4 +222,51 @@ PR #7 was reviewed independently after it was merged. Findings inside `T0-06a` s
 | A-5 | P3 | `Migrations_are_owned_by_the_infrastructure_assembly` was tautological (it compared an assembly to itself). | It now loads the configured assembly and asserts it contains the concrete baseline migration. |
 | A-6 | P3 | The rollback test used a vacuous `Assert.All(tables, …)` that also passes with zero tables. | Asserts the exact table set (`__EFMigrationsHistory` remains, drained). |
 | A-7 | P3 | No test covered reapply-after-rollback, nor the idempotent deployment script. | `Baseline_migration_can_be_reapplied_after_a_rollback` and the idempotent-script test added. |
-| A-8 | Observation | CI runs the suite without PostgreSQL, so the migration tests skip there. Out of `T0-06a` scope (harness is `T0-07`). | Documented in §5; no code change. |
+| A-8 | Observation | CI runs the suite without PostgreSQL, so the migration tests skip there. Out of `T0-06a` scope (harness is `T0-07`). | Documented in §5; tracked in `TASK_BACKLOG.md` T0-07. No code change. |
+| A-9 | Observation | `/health` answers `ready` with a configured but unreachable database. Out of `T0-06a` scope (readiness is `T0-05b`). | Documented in §8.7; tracked in `TASK_BACKLOG.md` T0-05b. No code change. |
+| A-10 | Observation | CI workflows merged with PR #7 were not part of the declared T0-06a scope, and `frontend-browser.yml` runs a .NET web-startup smoke check rather than frontend or browser checks. | Recorded; tracked in `TASK_BACKLOG.md` T0-09. Workflow files left untouched (changing them would advance T0-09). |
+
+---
+
+## 10. Final validation of the audit corrections (2026-12-06, PR #8)
+
+Validation of the A-1…A-7 corrections before requesting approval. Two further hardening changes were made; nothing else.
+
+### 10.1 A-1 — test isolation
+
+| Question | Finding |
+|---|---|
+| Does xUnit run these tests in parallel? | Yes. There is no `xunit.runner.json`, so the defaults apply: each test class is its own collection and collections run in parallel. |
+| Does any other test use `ConnectionStrings__Default`? | No. `PersistenceRegistrationTests` is the only user; the PostgreSQL suite uses the separate `BPLABORAL_TEST_POSTGRES` variable in a different assembly (different test process). |
+| Can the temporary mutation race? | Yes, in principle. `Environment.SetEnvironmentVariable` is process-global, so while the variable is cleared or restored, a host built by `HealthEndpointTests`/`WebSmokeTests`/`RouteInventoryTests` can observe either state. No current assertion depends on it, but it is unsynchronised shared state. **Real risk judged low but unnecessary.** |
+| Does `finally` guarantee restoration? | Yes for normal and thrown paths. It cannot protect against a process crash, which is acceptable for a test process. |
+| More robust alternative? | Yes: keep the host-level assertion but remove the race. |
+
+**Change applied:** a `EnvironmentMutationCollection` with `DisableParallelization = true` in both test projects, and the two mutating classes (`PersistenceRegistrationTests`, `BplaboralDbContextModelTests`) assigned to it. xUnit runs non-parallel collections in its sequential pass, so no other collection can observe the temporary value. A `WebApplicationFactory.ConfigureAppConfiguration` override was tried first and **rejected**: the composition root reads the process environment, so the override did not change the outcome (verified twice).
+
+**Stability:** `PersistenceRegistrationTests` executed 10× with the variable absent and 10× with it present — 20/20 green, 0 failures. `IntegrationTests` executed 5× against PostgreSQL 18 — 5/5 green (20/20 cases each).
+
+### 10.2 A-2 — design-time safety
+
+Evaluated alternatives to `127.0.0.1:1`:
+
+| Alternative | Verdict |
+|---|---|
+| Require the environment variable for every `dotnet ef` command | Rejected: breaks the verified requirement that metadata commands work offline without configuration. |
+| `Host=design-time.invalid` (RFC 6761) | Rejected as a *replacement*: a resolver with search domains or a wildcard could still return an address, and the default port 5432 could reach a real server. |
+| Loopback + privileged port + short timeout + TLS required | **Adopted.** Cannot leave the machine, nothing legitimately listens on port 1, fails in ≤1 s, carries no credential, and rejects any listener that is not TLS-capable. |
+
+**Change applied:** `SSL Mode=Require` added to the placeholder, and `Design_time_placeholder_cannot_reach_a_database` pins host, port, timeout, absence of a password, and `SslMode.Require` through the public factory API.
+
+Verified command matrix (no configuration): `migrations list --no-connect` ✔, `migrations script` ✔, `migrations script --idempotent` ✔, `database update` fails against `127.0.0.1:1` ✔, and no database was created on the test server by the failed run ✔. With explicit configuration: `database update` applies, `__EFMigrationsHistory` holds one row, rollback to `0` works ✔.
+
+### 10.3 A-3 — idempotency
+
+- Plain script: documented as **not idempotent** (§4.2), with the observed duplicate-key failure.
+- Idempotent script: applied twice successfully (§4.2 row and `Idempotent_deployment_script_can_be_applied_twice`).
+- Recommended procedure identified: generate with `--idempotent`.
+- **No approved deployment policy is claimed:** §4.2 states explicitly that environment, approvals and timing belong to `D-08`, which stays Open.
+
+### 10.4 Traceability
+
+A-8 → `T0-07` (CI PostgreSQL service), A-9 → `T0-05b` (dependency-aware readiness), A-10 → `T0-09` (CI workflows; `frontend-browser.yml` purpose/scope). Recorded in `TASK_BACKLOG.md`; those tasks were **not** advanced.

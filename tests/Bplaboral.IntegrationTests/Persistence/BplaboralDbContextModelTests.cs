@@ -5,6 +5,8 @@ using Bplaboral.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Migrations;
 
+using Npgsql;
+
 namespace Bplaboral.IntegrationTests.Persistence;
 
 /// <summary>
@@ -12,6 +14,11 @@ namespace Bplaboral.IntegrationTests.Persistence;
 /// they prove the persistence model contains no business entities and that the provider is
 /// configured defensively.
 /// </summary>
+/// <remarks>
+/// Assigned to <see cref="EnvironmentMutationCollection"/> because the design-time factory test
+/// clears a process-wide environment variable; see that collection for the isolation rationale.
+/// </remarks>
+[Collection(EnvironmentMutationCollection.Name)]
 public sealed class BplaboralDbContextModelTests
 {
     private const string ParsableConnectionString =
@@ -106,5 +113,33 @@ public sealed class BplaboralDbContextModelTests
         Assert.False(new DatabaseOptions().IsConfigured);
         Assert.False(new DatabaseOptions { ConnectionString = "  " }.IsConfigured);
         Assert.True(new DatabaseOptions { ConnectionString = ParsableConnectionString }.IsConfigured);
+    }
+
+    [Fact]
+    public void Design_time_placeholder_cannot_reach_a_database()
+    {
+        // Pins the safety properties of the design-time fallback: an unconfigured
+        // `dotnet ef database update` must never reach a real server.
+        const string variable = "ConnectionStrings__Default";
+        string? previous = Environment.GetEnvironmentVariable(variable);
+        Environment.SetEnvironmentVariable(variable, null);
+
+        try
+        {
+            var factory = new BplaboralDbContextFactory();
+            using BplaboralDbContext context = factory.CreateDbContext([]);
+
+            var builder = new NpgsqlConnectionStringBuilder(context.Database.GetConnectionString());
+
+            Assert.Equal("127.0.0.1", builder.Host);
+            Assert.Equal(1, builder.Port);
+            Assert.True(builder.Timeout <= 1, $"placeholder timeout must stay <= 1s, was {builder.Timeout}");
+            Assert.True(string.IsNullOrEmpty(builder.Password), "the placeholder must not carry a password");
+            Assert.Equal(SslMode.Require, builder.SslMode);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(variable, previous);
+        }
     }
 }

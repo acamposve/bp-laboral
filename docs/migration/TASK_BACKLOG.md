@@ -174,6 +174,7 @@ T3-16 + T1-16 → T5-01/T5-02 → T5-03/T5-04 → T5-05/T5-06 → T5-07/T5-08 �
   - `/alive` remains dependency-free and returns 200 while `/health` is 503.
   - Bodies contain status only: no connection string, credential, host, or schema detail.
   - Tests cover the ready, degraded, and unavailable paths without mocks standing in for the database.
+- **Traceability (audit finding A-9, 2026-12-06):** verified that `/health` answers `ready` (200) while a configured database is unreachable, because readiness runs a single `self` check. That is the gap this task closes. **Not advanced by T0-06a.**
 
 ## T0-06 — EF Core baseline, naming, and first migration
 
@@ -225,6 +226,7 @@ T3-16 + T1-16 → T5-01/T5-02 → T5-03/T5-04 → T5-05/T5-06 → T5-07/T5-08 �
 - **Depends on:** T0-06a (the D-01-dependent `T0-06b` is not a prerequisite) · **Parallel:** no
 - **Status:** Ready (prerequisite `T0-06a` satisfied on 2026-12-06)
 - **Evidence:** `constitution.md:126-137` (test categories), `:131` (structured golden masters, not pixels); `docs/migration/PERSISTENCE_BASELINE.md` §5 (current suites and the `BPLABORAL_TEST_POSTGRES` convention that the harness must generalise).
+- **Traceability (audit finding A-8, 2026-12-06):** CI runs `dotnet test` without a PostgreSQL service, so the six PostgreSQL migration cases are skipped there and a green pipeline does not prove migration application. Provisioning the database service and generalising the skip convention belongs to this task. **Not advanced by T0-06a.**
 - **Gates:** G-NET resolved; prerequisite T0-06a satisfied; no decision gate of its own.
 - **Tests:** D — sample test; PG — Testcontainers PostgreSQL; W — `WebApplicationFactory` smoke; GM — JSON comparator skeleton; ETL — rerun harness; SEC — cross-tenant matrix skeleton; A11Y — axe/Playwright skeleton.
 - **Acceptance criteria:**
@@ -252,7 +254,8 @@ T3-16 + T1-16 → T5-01/T5-02 → T5-03/T5-04 → T5-05/T5-06 → T5-07/T5-08 �
 
 - **Layer:** `Tests`, `AppHost` (CI job definitions), repository CI configuration
 - **Depends on:** T0-07 · **Parallel:** yes
-- **Status:** Blocked (prerequisite T0-07; G-NET resolved; CI pipeline not yet created)
+- **Status:** Blocked (prerequisite T0-07; G-NET resolved) — two workflows exist (`.github/workflows/backend-quality.yml`, `frontend-browser.yml`) but neither provisions PostgreSQL, runs the remaining gates, or has its purpose documented; see the traceability note below
+- **Traceability (audit finding A-10, 2026-12-06):** the two workflows were merged with PR #7 without being part of the declared T0-06a scope. `backend-quality.yml` restores, formats, builds and tests but provides no PostgreSQL service. `frontend-browser.yml` is misnamed: it starts the ASP.NET Core app and curls `/alive`; it runs no frontend build and no browser or accessibility checks. Documenting or replacing them is this task's work. **Not advanced by T0-06a.**
 - **Evidence:** `constitution.md:137` (state checks/results), `:113` (no PII/secrets in artifacts).
 - **Gates:** G-NET resolved.
 - **Tests:** D — n/a; PG — integration job; W — web tests; GM — golden tests; ETL — ETL tests; SEC — secret scan, dependency audit, PII scan; A11Y — a11y job.

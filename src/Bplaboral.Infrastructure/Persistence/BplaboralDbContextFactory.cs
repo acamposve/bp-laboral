@@ -18,8 +18,11 @@ namespace Bplaboral.Infrastructure.Persistence;
 /// </remarks>
 public sealed class BplaboralDbContextFactory : IDesignTimeDbContextFactory<BplaboralDbContext>
 {
+    // Defence in depth for accidental writes: loopback only (cannot leave the machine), a
+    // privileged port nothing legitimately listens on, a one-second timeout, no credential, and
+    // TLS required so even a rogue listener that is not a real PostgreSQL endpoint is rejected.
     private const string UnconnectableDesignTimePlaceholder =
-        "Host=127.0.0.1;Port=1;Database=bplaboral_designtime_placeholder;Username=bplaboral_designtime;Timeout=1";
+        "Host=127.0.0.1;Port=1;Database=bplaboral_designtime_placeholder;Username=bplaboral_designtime;Timeout=1;SSL Mode=Require";
 
     public BplaboralDbContext CreateDbContext(string[] args)
     {

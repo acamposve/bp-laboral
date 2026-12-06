@@ -16,6 +16,11 @@ namespace Bplaboral.WebTests;
 /// None of these tests opens a connection: they assert registration, provider choice, and the
 /// fail-safe behaviour when PostgreSQL is not enabled.
 /// </summary>
+/// <remarks>
+/// Assigned to <see cref="EnvironmentMutationCollection"/> because one test clears a
+/// process-wide environment variable; see that collection for the isolation rationale.
+/// </remarks>
+[Collection(EnvironmentMutationCollection.Name)]
 public sealed class PersistenceRegistrationTests
 {
     private const string ParsableConnectionString =
