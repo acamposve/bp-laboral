@@ -13,7 +13,8 @@ permissions:
 
 jobs:
   browser:
-    name: Web build, liveness & accessibility
+    # Keep this exact name: it is the branch-protection required context.
+    name: Frontend build & browser checks
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -61,6 +62,18 @@ jobs:
           dotnet test tests/Bplaboral.AccessibilityTests/Bplaboral.AccessibilityTests.csproj
           --no-build --no-restore --configuration Release
           --filter "Category=Accessibility"
+          --logger trx --results-directory TestResults
 
       - name: Run web tests
-        run: dotnet test tests/Bplaboral.WebTests/Bplaboral.WebTests.csproj --no-build --no-restore --configuration Release
+        run: >-
+          dotnet test tests/Bplaboral.WebTests/Bplaboral.WebTests.csproj
+          --no-build --no-restore --configuration Release
+          --logger trx --results-directory TestResults
+
+      - name: Upload web/accessibility results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-accessibility-${{ github.run_id }}-${{ github.run_attempt }}
+          path: TestResults
+          retention-days: 14

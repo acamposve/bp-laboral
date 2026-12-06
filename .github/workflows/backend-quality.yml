@@ -77,6 +77,33 @@ jobs:
         env:
           CI: true
 
+      - name: Verify scanner tests
+        run: |
+          mkdir -p artifacts/security
+          python3 scripts/test_scanners.py > artifacts/security/scanner-tests.log 2>&1
+
+      - name: Secret scan
+        run: |
+          mkdir -p artifacts/security
+          python3 scripts/scan_secrets.py > artifacts/security/secrets.log 2>&1
+
+      - name: PII scan
+        run: |
+          mkdir -p artifacts/security
+          python3 scripts/scan_pii.py > artifacts/security/pii.log 2>&1
+
+      - name: Dependency vulnerability audit
+        run: |
+          mkdir -p artifacts/security
+          dotnet list BPlaboral.slnx package --vulnerable --include-transitive --format json > artifacts/security/vulnerabilities.json
+          python3 scripts/check_vulnerabilities.py artifacts/security/vulnerabilities.json > artifacts/security/vulnerabilities-check.log 2>&1
+
+      - name: Migration drift check
+        run: |
+          mkdir -p artifacts/migration
+          dotnet tool restore
+          dotnet ef migrations has-pending-model-changes --project src/Bplaboral.Infrastructure --startup-project src/Bplaboral.Infrastructure > artifacts/migration/drift.log 2>&1
+
       - name: Verify formatting
         run: dotnet format BPlaboral.slnx --verify-no-changes --no-restore
 
@@ -100,3 +127,13 @@ jobs:
       # result is NotExecuted.
       - name: Assert no test was skipped
         run: python3 scripts/verify_trx_results.py TestResults
+
+      - name: Upload quality and security evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-quality-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            TestResults
+            artifacts
+          retention-days: 14
