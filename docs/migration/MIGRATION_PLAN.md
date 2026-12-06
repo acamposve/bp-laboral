@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Status | **Planning draft — scaffold, harness, CI gates, and route compatibility complete; Slice 0 not accepted; business slices gated** |
-| Version | 0.23 |
+| Version | 0.24 |
 | Date | 2026-12-06 |
 | Governing documents | [`constitution.md`](../../constitution.md) (binding, amendment A-001); [`docs/adr/0001-pin-dotnet-lts.md`](../adr/0001-pin-dotnet-lts.md) (Accepted; SDK pin superseded); [`docs/adr/0002-sdk-11-0-100-pin.md`](../adr/0002-sdk-11-0-100-pin.md) (Accepted) |
 | Target | **`net10.0`** built with **.NET SDK `11.0.100`** and runtime `10.0.15`, ASP.NET Core MVC + Razor, Aspire-orchestrated modular monolith, PostgreSQL + EF Core |
@@ -21,7 +21,7 @@
 1. **`constitution.md` is binding; ADR 0001 (`Accepted`) records the .NET LTS pin and ADR 0002 re-pins the SDK.** There is still no per-table table map or migration report in the workspace (evidence in §2.3). The constitution's aggregate 36/11/27 dispositions cannot be reproduced per table from what is present. This plan does **not** invent those dispositions; reconciling them is gate **T0-03/D-01**. The repository dump is the owner-directed working snapshot (SHA-256 recorded in §2.2).
 2. **The database snapshot is provisional.** `Legacy/BPlaboral_database_dump.sql` is dated **2024-04-26**. Every count in this plan derived from it is a *snapshot observation*, not approved production truth (`constitution.md:74-86`).
 3. **No production access, data load, credential use, or cutover is authorized by this document.** Those actions require the approval gates in `constitution.md:100` and `constitution.md:159`.
-4. **D-02 and D-04 are partially approved for T2-08; their remaining scope, D-03/D-05/D-08, and the D-01 final sign-off remain open; D-06/D-07 are open with no signed decision** (`constitution.md:181-190`; amendment A-002). Slices whose behavior depends on them remain blocked. Do not implement a guessed formula, tenant rule, or permission mapping.
+4. **D-02 and D-04 are partially approved for T2-08; D-01 is approved; D-03/D-05/D-08 and the remaining D-02/D-04 scope remain open; D-06/D-07 are open with no signed decision** (`constitution.md:181-190`; amendment A-002). Slices whose behavior depends on them remain blocked. Do not implement a guessed formula, tenant rule, or permission mapping.
 5. **G-NET is resolved.** `global.json` pins SDK **`11.0.100`** with `rollForward: latestPatch` and `allowPrerelease: false`; the target framework stays `net10.0` on runtime **`10.0.15`**. ADR 0002 (Accepted) records the re-pin and ADR 0001 remains the record of the original decision. `BPlaboral.slnx` and the scaffold projects exist; build/test/format pass with zero warnings under the new SDK (see Verification & Blockers).
 6. **The legacy application remains the fallback** until each slice is accepted. Exactly one authoritative writer per live mutable resource is required (`constitution.md:139-147`).
 
@@ -39,7 +39,7 @@
 | Target solution | **.NET 10 target framework scaffold exists** (`net10.0` built with SDK `11.0.100`): `BPlaboral.slnx`, Domain/Application/Infrastructure/Web/AppHost/ServiceDefaults, five test projects, CPM, lock files, health/observability baseline, and an **EF Core/PostgreSQL persistence baseline** (T0-06a: empty baseline migration, no business tables); no business schema or logic | `global.json`, `BPlaboral.slnx`, build/test results, `docs/migration/PERSISTENCE_BASELINE.md` |
 | ADRs | **ADR 0001 Accepted** for the .NET LTS baseline; **ADR 0002 Accepted** re-pins SDK `11.0.100`; no other ADRs present | `docs/adr/0001-pin-dotnet-lts.md`, `docs/adr/0002-sdk-11-0-100-pin.md` |
 | Migration reports | **None present** | same |
-| Table map | **Signed owner map exists.** 36 keep / 11 owner-confirmation / 27 dead/archive in `table_reconciliation.owner.csv`; the generated template remains 74/74 `UNRESOLVED`; 11 owner-confirmation final decisions remain pending | `docs/decisions/decision-d-01-table-map-002.md`; `table_reconciliation.owner.csv`; §2.3 |
+| Table map | **Final signed map exists.** 41 keep / 0 owner-confirmation / 33 dead/archive in `table_reconciliation.owner.csv`; 33/33 archive records complete; template remains 74/74 `UNRESOLVED` | `docs/decisions/decision-d-01-final-003.md`; `table_reconciliation.owner.csv`; §2.3 |
 | Tests / CI | **Seven harness axes exist** (115 C#/browser cases across five test projects, plus six Python scanner tests: unit, PostgreSQL integration, web, golden-master, ETL, security/tenancy, accessibility, and synthetic-fixture guard); CI includes secret/PII scans, dependency audit, migration drift, and 14-day artifact retention (T0-09, verified 2026-12-06) | `dotnet test` results; `.github/workflows/*`; §3.7 |
 
 ### 1.2 What this plan delivers
@@ -54,7 +54,7 @@
 
 | Blocked work | Gate | Why | Progress allowed while the gate is open |
 |---|---|---|---|
-| Schema generation / production data load | D-01, G-EVID | Working snapshot anchored to the repository dump; per-table dispositions still pending; no fresh production dump | Solution scaffold exists; schema-neutral contracts and synthetic fixtures; no business tables or production load |
+| Schema generation / production data load | D-01, G-EVID | D-01 approved on the working snapshot; G-EVID migration reports remain absent; no fresh production dump is required for design | Solution scaffold exists; schema-neutral contracts and synthetic fixtures; no legacy business table or production load |
 | Slice 1 tenant `83`/`0` behavior | D-06 | Snapshot shows `83` both as shared catalog and as an operational tenant | Tenant abstractions/interfaces; no `83`/`0` policy or shared-catalog mutation |
 | Slice 1 permission mapping and trial flow | D-07 | Authoritative 22+8 mapping and trial/registration policy absent | 30-column inventory and policy interface; no mapping or trial behavior |
 | Slice 2 canonical score/grade and direct-format handling | D-02 | 192/323 admin and 39/84 workshop stored scores disagree with factor sums; only 9/409 cargos are flagged detailed | 14/12 arithmetic, canonical snapshot persistence, and direct/incomplete provenance; no grade derivation |
@@ -440,7 +440,7 @@ Strictly: S0 → S1 → S2 → S3. S4 depends on S1 (organizational levels and c
 
 **Gate status**
 - **G-NET is resolved** (ADR 0001 plus ADR 0002 re-pin; target framework `net10.0` built with SDK `11.0.100`, runtime `10.0.15`); the scaffold builds and tests cleanly.
-- **D-01 / G-EVID** still block signed table dispositions and production schema/ETL; the repository dump is the working snapshot.
+- **D-01** is approved on the signed snapshot; **G-EVID** migration reports remain absent and production schema/ETL still require the normal authorization gates.
 - **D-08** blocks production deployment only, not local development.
 
 **Exit criteria**
@@ -705,7 +705,7 @@ A slice is not accepted until the owner signs: domain rules, authorization polic
 
 | ID | Decision needed | Status | Blocks | Can proceed without it |
 |---|---|---|---|---|
-| **D-01** | Fresh production schema/data and disposition of the 11 owner-confirmation tables; 74-table reconciliation sign-off | **Partially approved — 74-table map signed 36/11/27; 11 owner-confirmation final decisions and T0-04 fresh snapshot remain open** | Production schema generation/ETL; S1–S5 imports; any drop/merge | Evidence inventory, solution scaffold, test harness, synthetic fixtures; repo dump evidence work |
+| **D-01** | Fresh production schema/data and disposition of the 11 owner-confirmation tables; 74-table reconciliation sign-off | **Approved 2026-12-06** — 74-table final map 41/0/33; snapshot accepted for design/migration; T0-04 is only an optional operational refresh | Production schema generation/ETL; S1–S5 imports; any drop/merge | Evidence inventory, solution scaffold, test harness, synthetic fixtures; repo dump evidence work |
 | **D-02** | Canonical score/grade when legacy copies disagree; direct-format and missing-detail valuations | **Partially approved for T2-08** — canonical score persistence, direct reference, and incomplete state; grade and other consumers remain open | S2 score/grade persistence; S3 reports consuming grade | 14/12 factor model, sum computation, provenance design |
 | **D-03** | Grade always re-derived after scale change vs manually assignable | **Open** | S2 scale-change/re-grade; S3 grade-based reports | Scale CRUD, validation, score service |
 | **D-04** | Salary-band, percentile, indicator/regression, benefits, performance, historical-period formulas and rounding | **Partially approved for T2-08** — integer/no-rounding and max-1000 only; other formulas open | S3 bands/indicators/percentiles; S4 calculations; S5 scoring/categories | Schemas, capture harness, non-formula CRUD |
@@ -816,6 +816,7 @@ If a gate remains open past a wave's planning window, the wave does not silently
 | 2026-12-05 | 0.8 | AppHost/ServiceDefaults, `/alive`/`/health`, PII-safe logging/correlation, and route-inventory tests added; T0-13 complete; T0-05 runtime pending; no schema/business logic | Migration lead |
 | 2026-12-06 | 0.9 | Owner re-pinned the toolchain to SDK `11.0.100` (ADR 0002, constitution A-001); target framework unchanged at `net10.0`. Dump filename updated to `Legacy/BPlaboral_database_dump.sql` (same SHA-256). Evidence base re-verified against the present `Legacy/` tree; Verification & Blockers split into current and historical blocks. No gate was closed and no schema/business logic was added | Migration lead |
 | 2026-12-06 | 0.10 | Owner decisions recorded as constitution **A-002**: legacy tree never versioned (and purged at decommission), synthetic-only fixtures (no anonymization path), D-06/D-07 confirmed Open with no signed baseline. Plan updated accordingly and T0-06 split into T0-06a/T0-06b in the backlog. No gate closed, no behavior change | Migration lead |
+| 2026-12-06 | 0.24 | D-01 final approved: 41 keep / 0 owner-confirmation / 33 dead/archive; 33/33 archive records complete; T0-04 is only an optional operational refresh | Migration lead |
 | 2026-12-06 | 0.23 | T2-08 verified with canonical PostgreSQL persistence, 1000 caps, decimal rejection, and direct/incomplete provenance; D-02/D-04 remain partially open outside T2-08 | Migration lead |
 | 2026-12-06 | 0.22 | T0-03 table map approved 36/11/27; 27 dead/archive records complete; D-01 table-map baseline approved, 11 final decisions and T0-04 remain open | Migration lead |
 | 2026-12-06 | 0.21 | T0-03 74-table evidence worklist expanded with context/reference evidence and retention/recoverability fields; all dispositions remain UNRESOLVED | Migration lead |

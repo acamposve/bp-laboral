@@ -9,7 +9,7 @@ from pathlib import Path
 
 TEMPLATE = Path("docs/migration/table_reconciliation.template.csv")
 OWNER = Path("docs/migration/table_reconciliation.owner.csv")
-EXPECTED_COUNTS = {"keep": 36, "owner-confirmation": 11, "dead/archive": 27}
+EXPECTED_COUNTS = {"keep": 41, "dead/archive": 33}
 SNAPSHOT = "aaf49d3610966f10fc2e65b3656331a4a021cdb8240352b0af00f9eaeaac301a"
 
 
@@ -55,7 +55,7 @@ def main() -> int:
 
     print(
         "disposition-check: PASS "
-        f"({len(owner)} tables; keep=36, owner-confirmation=11, dead/archive=27; "
+        f"({len(owner)} tables; keep=41, dead/archive=33; "
         "template unchanged)"
     )
     return 0
