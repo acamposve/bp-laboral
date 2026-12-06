@@ -480,3 +480,17 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# ---------------------------------------------------------------------------
+# Legacy evidence (owner decision, 2026-12-06)
+#
+# `Legacy/` is reference material for the migration only. It is NEVER
+# committed: it contains the PHP/MySQL source, a phpMyAdmin dump of real
+# company data, real uploaded documents, and credential-bearing files.
+#
+# The owner decision is recorded in constitution.md section 11 (amendment
+# A-002): the legacy tree stays outside version control, and every credential
+# or sensitive datum it contains must be purged at the end of the migration.
+# Do not remove these rules and do not force-add files from this directory.
+# ---------------------------------------------------------------------------
+/Legacy/

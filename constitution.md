@@ -1,9 +1,9 @@
 # BPlaboral Migration Constitution
 
 **Purpose:** Binding engineering guidance for migrating BPlaboral from the legacy PHP/MySQL application to .NET and PostgreSQL.
-**Updated:** 2026-12-05
+**Updated:** 2026-12-06
 **Architecture choices confirmed by the product owner:** ASP.NET Core MVC with Razor; Aspire-orchestrated modular monolith.
-**Target framework:** `[PINNED_NET_LTS_VERSION]` — not yet pinned in repository configuration. Pin the exact .NET LTS SDK/runtime before implementation; changing the target framework requires an explicit ADR and constitution amendment.
+**Target framework:** `net10.0` (compiled with .NET SDK `11.0.100`, runtime `10.0.15`) — pinned in `global.json` and recorded in ADR 0001 as amended by ADR 0002. Pin the exact SDK/runtime and update them deliberately; changing the target framework still requires an explicit ADR and constitution amendment.
 
 This constitution guides implementation agents, including DeepSeek harness. It does not claim that migration work is complete or that production behavior has been verified.
 
@@ -17,7 +17,7 @@ The current Laravel project under `platform/` is a Phase 0 scaffold for an earli
 
 ## 2. Technology and architecture
 
-- Target `[PINNED_NET_LTS_VERSION]`, the .NET LTS version to be pinned in `global.json` and project configuration before implementation begins. It is currently unpinned; do not infer or select a concrete version autonomously. Any target-framework bump requires an explicit ADR and constitution amendment. Pin SDK and package versions and update them deliberately.
+- Target framework `net10.0`, built with the pinned .NET SDK `11.0.100` and running on runtime `10.0.15`. The SDK and runtime are pinned in `global.json` and in project configuration; the owner decision is recorded in ADR 0001 (as amended by ADR 0002). Do not infer or select a concrete framework version autonomously. Any target-framework bump requires an explicit ADR and constitution amendment. Pin SDK and package versions and update them deliberately.
 - Use ASP.NET Core MVC and Razor for the web application. Keep browser-side JavaScript focused on interactions that need it; do not introduce a separate SPA without an approved decision.
 - Use .NET Aspire for local application composition, service discovery, health checks, and telemetry defaults. Aspire is orchestration, not a reason to split the product into microservices or a requirement that production use Aspire.
 - Build a modular monolith: one deployable web application with explicit business boundaries. Separate deployable services only after an evidenced operational or scaling need and an approved architecture decision.
@@ -110,7 +110,7 @@ No live production writes, captures, credential rotation, destructive data opera
 - Require anti-forgery protection for browser state-changing requests, server-side validation, context-appropriate output encoding, parameterized database operations, secure session settings, login throttling, and non-sensitive error messages.
 - Store user uploads outside the public web root with randomized names, tenant ownership checks, size/type validation, authorization on download/delete, and safe logging. Do not trust a client filename or extension.
 - Keep personal, salary, credential, session, and tenant data out of committed fixtures and reports unless explicitly sanitized and approved.
-- Use synthetic or irreversibly anonymized fixtures for all unit, integration, and web tests. Never paste real production/dump rows, personal records, or credentials into prompts, logs, or committed artifacts.
+- Use **synthetic-only** fixtures for all unit, integration, and web tests; there is no anonymization path (amendment A-002). Never paste real production/dump rows, personal records, or credentials into prompts, logs, or committed artifacts.
 
 ## 6. UI and accessibility
 
@@ -132,7 +132,7 @@ Every vertical slice must include its schema/data mapping, authorization, UI, fo
 - **ETL tests:** deterministic reruns, row counts/checksums, identity values, zero-date substitutions, encoding, and orphan handling.
 - **Browser and accessibility tests:** responsive key flows, keyboard support, and automated accessibility scans.
 - **Security and privacy tests:** cross-tenant isolation, file access, and absence of secrets/PII in logs and committed artifacts.
-- **Test data:** every unit, integration, and web test uses synthetic or irreversibly anonymized fixtures; real production/dump rows, personal records, and credentials must never be copied into prompts, logs, or committed artifacts.
+- **Test data:** every unit, integration, and web test uses synthetic-only fixtures (amendment A-002); real production/dump rows, personal records, and credentials must never be copied into prompts, logs, or committed artifacts.
 
 A task is not complete because code compiles or a page renders. State exactly which checks ran, their results, and what remains blocked. Never mark a production or data-migration gate complete based only on static analysis or a stale snapshot. Every agent planning or implementation report must end with the `Verification & Blockers` format defined in Section 9.
 
@@ -145,6 +145,7 @@ A task is not complete because code compiles or a page renders. State exactly wh
 - Cut over only after data parity, authorization, tenant isolation, operational monitoring, backup/restore, UAT, and rollback criteria pass.
 - Make rollback an exercised procedure. Application rollback and database/data rollback are separate plans; account for writes and files created after a switch.
 - Do not delete the legacy application, source archives, database snapshots, or evidence until archive integrity, retention ownership, and decommission approval are recorded.
+- **The legacy tree is never versioned** (amendment A-002). `Legacy/` — source, dump, uploads, and any credential-bearing file — is reference material for the migration only, is excluded from version control, and must be purged of every credential and sensitive datum when the migration is decommissioned. Never `git add` it, never force-add it past its ignore rule, and never copy its contents into a commit, log, prompt, or generated artifact.
 
 ## 9. Autonomous harness operating rules
 
@@ -158,7 +159,7 @@ For every task, an implementation agent must:
 6. Explicitly report assumptions, unresolved decisions, data that was not verified, and blocked acceptance criteria.
 7. Stop and ask for approval before production access/actions, irreversible data changes, credential use/rotation, tenant-policy changes, formula changes, or cutover.
 8. Never expose secret values, personal records, or unredacted production captures in a response, log, commit, or generated artifact.
-9. Use only synthetic or irreversibly anonymized fixtures in unit, integration, and web tests. Never paste real production/dump rows, personal records, or credentials into prompts, logs, or committed artifacts.
+9. Use only synthetic fixtures in unit, integration, and web tests; no anonymization path is authorised (amendment A-002). Never paste real production/dump rows, personal records, or credentials into prompts, logs, or committed artifacts.
 10. End every planning or implementation report with exactly this structured section, filled with actual evidence; if no command was run, say so explicitly:
 
    ```text
@@ -190,3 +191,21 @@ Do not make irreversible choices on these unresolved areas without owner approva
 | D-08 | Production hosting, deployment, queue/session/cache services, retention, recovery-point, and recovery-time objectives | Open | — | — |
 
 Existing documentation was written for a Laravel target in places. This constitution supersedes Laravel-specific technology decisions, but does not erase useful legacy findings, domain evidence, security findings, fixtures, or data-migration gates. Update conflicting plans/ADRs as part of the relevant migration work and record new decisions rather than silently treating old Laravel choices as .NET requirements.
+
+## 11. Amendment record
+
+Amendments are appended here; the amended text above is the governing text from the recorded date. Superseded wording is preserved in the decision history of the referenced ADR rather than deleted.
+
+| ID | Date | Authority | Section(s) | Amendment | Source |
+|---|---|---|---|---|---|
+| A-001 | 2026-12-06 | Product owner (session decision) | Header `Target framework`; §2 first bullet | Resolved the `[PINNED_NET_LTS_VERSION]` placeholder introduced before the pin existed. The pinned toolchain is now: **.NET SDK `11.0.100`** in `global.json` (`rollForward: latestPatch`, `allowPrerelease: false`), **target framework `net10.0`**, **runtime `10.0.15`**. The owner superseded the earlier SDK `10.0.115` decision; the target framework was deliberately **not** changed. SDK pin history: ADR 0001 (superseded pin) → ADR 0002 (current pin). | `docs/adr/0002-sdk-11-0-100-pin.md` |
+| A-002 | 2026-12-06 | Product owner (session decision) | §5 (fixtures, credentials); §7 test data; §8 legacy handling; §9 rule 9 | **Three binding rules.** (1) **The legacy tree is never versioned:** `Legacy/` is migration reference material only, excluded from version control, and every credential or sensitive datum it contains must be purged at migration decommission. (2) **Synthetic-only fixtures:** the "irreversibly anonymized" alternative is withdrawn; there is no anonymization path, and any task title implying one is corrected. (3) **D-06/D-07 remain Open:** no "baseline recorded" state is authoritative without a signed owner decision in §10. | `docs/migration/AUDIT_2026-12-06.md` §6 |
+
+**Effect of A-002 on task definitions:** `TASK_BACKLOG.md` T0-08 is retitled to drop the "anonymization toolkit"; `SYNTHETIC_FIXTURES_SPEC.md` §10 is resolved in favour of synthetic-only; `MIGRATION_PLAN.md` no longer describes a D-06/D-07 baseline as recorded.
+
+**Deliberately unchanged by A-001:** target framework `net10.0`, EF Core `10.0.15`, Npgsql provider `10.0.4`, Aspire `17.0.1`, test packages, central package management, lock-file policy, and the upgrade rules that require a new ADR. A move to `net11.0` remains a separate decision requiring its own ADR and a further amendment to this constitution.
+
+**Observed discrepancies recorded, not resolved here** (each needs its own owner decision; none of them is closed by this amendment):
+
+- §1 refers to "the current Laravel project under `platform/`". No `platform/` directory exists in the repository as of 2026-12-06. The retention instruction still stands; the disposition of the reference itself is pending an owner decision.
+- §10 records `D-06`/`D-07` as `Open` with no owner decision. `MIGRATION_PLAN.md` previously described a "baseline semantics recorded" state for both; that claim was removed on 2026-12-06 (amendment A-002) and no signed decision artifact exists for either gate.

@@ -2,11 +2,11 @@
 
 | Field | Value |
 |---|---|
-| Status | **Preparation — observability specification only; no application code** |
+| Status | **Preparation — specification plus a partial implementation delivered 2026-12-05 (§12.1); gaps remain** |
 | Date | 2026-12-05 |
 | Scope | Structured logs, traces, metrics, correlation IDs, health/readiness endpoints, and PII/secret redaction |
 | Related | `constitution.md:22`, `:110`, `:113`; `MIGRATION_PLAN.md` §3.7, §6.4; `TASK_BACKLOG.md` T0-13 |
-| Gate status | T0-13 remains **Blocked (G-NET)**; D-08 remains open for production telemetry/retention/hosting |
+| Gate status | G-NET resolved (ADR 0002, SDK `11.0.100` / `net10.0`); D-08 remains open for production telemetry/retention/hosting. **A partial implementation was delivered on 2026-12-05 — see §12.1 for the measured gap between this specification and the code.** |
 | Changes authorised | None to source, schema, `.NET` projects, production telemetry, or legacy evidence |
 
 > **No PII or secrets.** This specification contains no real names, national IDs/documents, emails, salaries, payroll rows, tokens, keys, connection strings, or production telemetry. Field names below describe classes of data to suppress; they are not values.
@@ -198,7 +198,22 @@ Every event should use this shape (field names are illustrative; no values):
 
 ## 12. Implementation boundary
 
-This specification creates no `.NET` solution, project, logger, exporter, health check, dashboard, or schema. T0-13 remains **Blocked (G-NET)**.
+This specification does not require this document to create a `.NET` solution, project, logger, exporter, health check, dashboard, or schema. The delivered baseline is narrower than §5/§6/§8 require; §12.1 records exactly what exists and what does not.
+
+### 12.1 Implementation drift (audited 2026-12-06)
+
+| Requirement in this specification | State in the repository | Evidence |
+|---|---|---|
+| Structured log schema (~18 fields incl. `service`, `environment`, `trace_id`, `span_id`, `operation`, `outcome`, `duration_ms`, `error_code`, `dependency`) | **Partial** — JSON console logger emits `timestamp`, `level`, `category`, `event_id` (numeric, not a stable code), `message`, `exception_type`, `exception_message`, `correlation_id` | `src/Bplaboral.ServiceDefaults/RedactingConsoleLoggerProvider.cs` |
+| Redaction driven by an allow-list of fields | **Not implemented** — denylist of 5 regex patterns (email, connection-string secrets, bearer token, sensitive field names, control characters) with a timeout | `src/Bplaboral.ServiceDefaults/PiiRedaction.cs`; `tests/Bplaboral.UnitTests/PiiRedactionTests.cs` |
+| Never log exception `Message` when it may contain SQL/values | **Not implemented** — `exception_message` is written | `RedactingConsoleLoggerProvider.cs` |
+| `/alive` independent of dependencies, no-store, no detail | **Implemented and tested** | `Extensions.cs`; `tests/Bplaboral.WebTests/HealthEndpointTests.cs` |
+| `/health` readiness with real dependencies (PostgreSQL, key ring, storage, audit, bridge) | **Not implemented** — single `self` check; endpoint mapped only in Development or with `Health:ExposeReadiness=true`; the 503 test injects a synthetic failing check | `Extensions.cs`; `HealthEndpointTests.cs` |
+| Correlation/trace propagation (`traceparent`) | **Partial** — `X-Correlation-ID` validated/echoed and stored in `AsyncLocal`; no explicit `traceparent` handling; OTel instrumentation is registered | `CorrelationIdMiddleware.cs`; `CorrelationContext.cs`; `Extensions.cs` |
+| Metrics for auth/ETL/backup flows | **Not implemented** — only ASP.NET Core, HTTP client, and runtime instrumentation | `Extensions.cs` |
+| §11 verification list | **Partial** — health/correlation/redaction tests exist; no PII-injection test across traces/metrics, no EF Core logging test, no exception-sanitization test, no metrics cardinality test | `tests/Bplaboral.*` |
+
+**Status implication:** `TASK_BACKLOG.md` records T0-13 as **Done** on the strength of the delivered baseline. That status is **not** withdrawn here, but it must not be read as "this specification is fully implemented". Closing the gaps above is follow-up work and must be scheduled explicitly; it is not authorised by this document.
 
 ## 13. Evidence
 

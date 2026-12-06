@@ -6,7 +6,7 @@
 | Date | 2026-12-05 |
 | Scope | Target ASP.NET Core MVC/Identity security controls mapped to legacy findings SEC-01…SEC-12 |
 | Related | `constitution.md:102-113`; `MIGRATION_PLAN.md` §2.10, §3.5, §6.4; `TASK_BACKLOG.md` T0-10 |
-| Gate status | T0-10 remains **Blocked (G-NET; D-07 for policy names)** |
+| Gate status | T0-10 remains **Blocked (D-07 for policy names)**; G-NET resolved (ADR 0002, SDK `11.0.100` / `net10.0`) |
 | Changes authorised | None to source, schema, `.NET` projects, production data, or legacy evidence |
 
 > **No secrets or PII.** This specification contains no passwords, password hashes, keys, tokens, connection strings, real people, real accounts, or production rows. Secret placeholders such as `[SECRET_REF:...]` are references, never values.
@@ -147,7 +147,7 @@ T0-10 is not complete until the following are executed and recorded:
 
 ## 8. Implementation boundary
 
-This specification creates no `.NET` solution, project, middleware, policy, schema, migration, configuration file, or fixture. It does not change T0-10 status. T0-10 remains **Blocked (G-NET; D-07 for policy names)** until G-NET closes and the relevant gate decisions are recorded.
+This specification creates no `.NET` solution, project, middleware, policy, schema, migration, configuration file, or fixture. It does not change T0-10 status. T0-10 remains **Blocked (D-07 for policy names)** until the relevant gate decisions are recorded; G-NET is resolved by ADR 0002 and no longer blocks it.
 
 ## 9. Evidence
 

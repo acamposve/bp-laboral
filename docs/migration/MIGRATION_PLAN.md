@@ -3,13 +3,14 @@
 | Field | Value |
 |---|---|
 | Status | **Planning draft — .NET 10 scaffold complete; Slice 0 not accepted; business slices gated** |
-| Version | 0.8 |
-| Date | 2026-12-05 |
-| Governing documents | [`constitution.md`](../../constitution.md) (binding); [`docs/adr/0001-pin-dotnet-lts.md`](../adr/0001-pin-dotnet-lts.md) (Accepted) |
-| Target | **.NET 10 LTS** (SDK `10.0.115`, runtime `10.0.15`), ASP.NET Core MVC + Razor, Aspire-orchestrated modular monolith, PostgreSQL + EF Core |
+| Version | 0.10 |
+| Date | 2026-12-06 |
+| Governing documents | [`constitution.md`](../../constitution.md) (binding, amendment A-001); [`docs/adr/0001-pin-dotnet-lts.md`](../adr/0001-pin-dotnet-lts.md) (Accepted; SDK pin superseded); [`docs/adr/0002-sdk-11-0-100-pin.md`](../adr/0002-sdk-11-0-100-pin.md) (Accepted) |
+| Target | **`net10.0`** built with **.NET SDK `11.0.100`** and runtime `10.0.15`, ASP.NET Core MVC + Razor, Aspire-orchestrated modular monolith, PostgreSQL + EF Core |
 | Scope of this document | Migration sequencing, slice boundaries, evidence register, decision gates, acceptance criteria |
 | Companion task list | [`TASK_BACKLOG.md`](./TASK_BACKLOG.md) |
-| Changes made in this step | `.NET 10 LTS` scaffold created (solution/projects/CPM/lock files) and planning documents updated. **No business schema, legacy table disposition, fixture data, or production data was created.** |
+| Audit record | [`AUDIT_2026-12-06.md`](./AUDIT_2026-12-06.md) — toolchain re-pin, legacy evidence verification, repository repair, and the contradiction register |
+| Changes made in this step | Toolchain re-pin replayed across the document (SDK `10.0.115` → `11.0.100`, TFM unchanged at `net10.0`), dump filename updated to the file the owner incorporated, owner decisions A-002 applied (legacy never versioned, synthetic-only fixtures, D-06/D-07 confirmed Open), and the evidence base re-verified against the present `Legacy/` tree on 2026-12-06. **No business schema, legacy table disposition, fixture data, or production data was created.** |
 
 > **No PII or secrets.** This plan contains schema facts, file/line citations, and aggregate counts only. It deliberately contains no worker names, identity documents, salary amounts, credentials, connection strings, or real company/user rows. Column names such as `nombre`, `documento`, and `sueldo_base` identify sensitive columns; they do not reproduce values.
 
@@ -17,11 +18,11 @@
 
 ## 0. Read this first
 
-1. **`constitution.md` is binding; ADR 0001 (`Accepted`) records the .NET 10 LTS pin.** There is still no per-table table map or migration report in the workspace (evidence in §2.3). The constitution's aggregate 36/11/27 dispositions cannot be reproduced per table from what is present. This plan does **not** invent those dispositions; reconciling them is gate **T0-03/D-01**. The repository dump is the owner-directed working snapshot (SHA-256 recorded in §2.2).
-2. **The database snapshot is provisional.** `Legacy/u790948797_sidecoms (2).sql` is dated **2024-04-26**. Every count in this plan derived from it is a *snapshot observation*, not approved production truth (`constitution.md:74-86`).
+1. **`constitution.md` is binding; ADR 0001 (`Accepted`) records the .NET LTS pin and ADR 0002 re-pins the SDK.** There is still no per-table table map or migration report in the workspace (evidence in §2.3). The constitution's aggregate 36/11/27 dispositions cannot be reproduced per table from what is present. This plan does **not** invent those dispositions; reconciling them is gate **T0-03/D-01**. The repository dump is the owner-directed working snapshot (SHA-256 recorded in §2.2).
+2. **The database snapshot is provisional.** `Legacy/BPlaboral_database_dump.sql` is dated **2024-04-26**. Every count in this plan derived from it is a *snapshot observation*, not approved production truth (`constitution.md:74-86`).
 3. **No production access, data load, credential use, or cutover is authorized by this document.** Those actions require the approval gates in `constitution.md:100` and `constitution.md:159`.
-4. **D-02–D-05 and D-08 remain open; D-01 sign-off is pending; D-06/D-07 baseline semantics are recorded but full policy/mapping is pending** (`constitution.md:181-190`). Slices whose behavior depends on them remain blocked. Do not implement a guessed formula, tenant rule, or permission mapping.
-5. **G-NET is resolved.** `global.json` pins SDK **10.0.115** with `rollForward: latestPatch` and `allowPrerelease: false`; the environment provides .NET 10 runtime **10.0.15**. ADR 0001 is Accepted. `BPlaboral.slnx` and the scaffold projects exist; build/test/format pass with zero warnings.
+4. **D-02–D-05 and D-08 remain open; D-01 sign-off is pending; D-06/D-07 are open with no signed decision** (`constitution.md:181-190`; amendment A-002). Slices whose behavior depends on them remain blocked. Do not implement a guessed formula, tenant rule, or permission mapping.
+5. **G-NET is resolved.** `global.json` pins SDK **`11.0.100`** with `rollForward: latestPatch` and `allowPrerelease: false`; the target framework stays `net10.0` on runtime **`10.0.15`**. ADR 0002 (Accepted) records the re-pin and ADR 0001 remains the record of the original decision. `BPlaboral.slnx` and the scaffold projects exist; build/test/format pass with zero warnings under the new SDK (see Verification & Blockers).
 6. **The legacy application remains the fallback** until each slice is accepted. Exactly one authoritative writer per live mutable resource is required (`constitution.md:139-147`).
 
 ---
@@ -33,10 +34,10 @@
 | Area | Observed state | Evidence |
 |---|---|---|
 | Legacy application | 131 PHP files, 57,649 lines; 69 JavaScript files, 15,487 lines | repository scan (commands in Verification & Blockers) |
-| Legacy data | One phpMyAdmin/MariaDB dump, 74 tables, ~19,078 parsed rows, 3.7 MB | `Legacy/u790948797_sidecoms (2).sql` header and static parse |
+| Legacy data | One phpMyAdmin/MariaDB dump, 74 tables, ~19,078 parsed rows, 3,790,236 bytes | `Legacy/BPlaboral_database_dump.sql` header and static parse |
 | Referential integrity | **0 declared foreign keys, 0 triggers, 0 views, 0 stored procedures** | dump scan |
-| Target solution | **.NET 10 LTS scaffold exists**: `BPlaboral.slnx`, Domain/Application/Infrastructure/Web/AppHost/ServiceDefaults, three test projects, CPM, lock files, health/observability baseline; no business schema or logic | `global.json`, `BPlaboral.slnx`, build/test results |
-| ADRs | **ADR 0001 Accepted** for `.NET 10 LTS`; no other ADRs present | `docs/adr/0001-pin-dotnet-lts.md` |
+| Target solution | **.NET 10 target framework scaffold exists** (`net10.0` built with SDK `11.0.100`): `BPlaboral.slnx`, Domain/Application/Infrastructure/Web/AppHost/ServiceDefaults, three test projects, CPM, lock files, health/observability baseline; no business schema or logic | `global.json`, `BPlaboral.slnx`, build/test results |
+| ADRs | **ADR 0001 Accepted** for the .NET LTS baseline; **ADR 0002 Accepted** re-pins SDK `11.0.100`; no other ADRs present | `docs/adr/0001-pin-dotnet-lts.md`, `docs/adr/0002-sdk-11-0-100-pin.md` |
 | Migration reports | **None present** | same |
 | Table map | **Per-table document absent.** Constitution cites 36 keep / 11 owner-confirmation / 27 dead-or-archive; 74 tables remain `UNRESOLVED` | `constitution.md:88-93`; `table_reconciliation.template.*`; §2.3 |
 | Tests / CI | **Scaffold tests exist** (16 tests pass: architecture, health, correlation, redaction, route inventory); CI pipeline and golden-master artifacts still absent | `dotnet test` result; §3.7 |
@@ -70,9 +71,9 @@ Open gates halt gate-dependent **behavior**, not all work. G-NET is resolved, so
 
 1. Owner supplies or authorizes recovery of the **missing table map and migration reports** (T0-03); ADR 0001 is now Accepted. Without the table map, no table is dropped, merged, or omitted. Preparation helper/template: `scripts/reconcile_legacy_evidence.py` and `docs/migration/table_reconciliation.template.md` (74 tables, all `UNRESOLVED`).
 2. The repository dump is the owner-directed **working snapshot** (SHA-256 in §2.2). A fresh production schema/data inventory remains desirable for D-01 final sign-off; keep the 74-table reconciliation template pending. Do not load production data until the sanitization/staging protocol is approved.
-3. **G-NET is resolved** by ADR 0001 (`.NET 10 LTS`; SDK `10.0.115`, runtime `10.0.15`). `global.json` and the scaffold solution exist and build/test cleanly.
+3. **G-NET is resolved** by ADR 0001 and re-pinned by ADR 0002 (`net10.0` built with SDK `11.0.100`, runtime `10.0.15`). `global.json` and the scaffold solution exist and build/test cleanly.
 4. Approve the **golden-master capture protocol** (§5.1) before any formula work.
-5. Sign the **permission inventory** of all 30 `p_*` columns (T1-08, D-07) and the **tenant `83`/`0` policy** (T1-01/T1-11, D-06). Baseline semantics are recorded; full mapping/sign-off is still pending.
+5. Sign the **permission inventory** of all 30 `p_*` columns (T1-08, D-07) and the **tenant `83`/`0` policy** (T1-01/T1-11, D-06). Both gates are **Open with no signed decision** — there is no recorded baseline (constitution amendment A-002).
 6. Start only Slice 0 tasks that do not depend on open decisions: evidence pack, test harness design, CI skeleton, security baseline design.
 7. Use the preparation artifacts `docs/migration/ROUTE_INVENTORY.md` (T0-12) and `docs/migration/SYNTHETIC_FIXTURES_SPEC.md` (T0-08) as inputs. Both are provisional; neither changes a gate status.
 8. Use `docs/migration/SECURITY_BASELINE_SPEC.md` (T0-10) and `docs/migration/ENVIRONMENT_MATRIX.md` (T0-11) as preparation inputs. Both are provisional; neither changes a gate status.
@@ -83,6 +84,8 @@ Open gates halt gate-dependent **behavior**, not all work. G-NET is resolved, so
 ## 2. Evidence base and provenance
 
 ### 2.1 Repository inventory
+
+> **`Legacy/` is outside version control** (owner decision A-002). It exists locally as reference material for the migration and is ignored by Git; it must never be committed and is purged of credentials and sensitive data at decommission. The tree below describes the local evidence layout, not the tracked repository.
 
 ```
 bp-laboral/
@@ -103,7 +106,7 @@ bp-laboral/
 │   │   ├── login/, registration/       # auth and trial signup
 │   │   ├── insert-empresa/, empresa/   # company onboarding/profile
 │   │   └── uploads/                    # legacy files (not inspected for PII)
-│   └── u790948797_sidecoms (2).sql     # phpMyAdmin dump, 2024-04-26
+│   └── BPlaboral_database_dump.sql     # phpMyAdmin dump, 2024-04-26 (owner-incorporated name)
 └── docs/migration/                     # this plan + backlog (new)
 ```
 
@@ -113,7 +116,7 @@ bp-laboral/
 |---|---|---|
 | Tool / versions | phpMyAdmin 5.2.1; MariaDB 10.11.7; PHP 7.2.34 | dump header lines 1–8 |
 | Generation time | **2024-04-26 15:57** | dump header line 7 |
-| Working snapshot SHA-256 | **`aaf49d3610966f10fc2e65b3656331a4a021cdb8240352b0af00f9eaeaac301a`** | `sha256sum 'Legacy/u790948797_sidecoms (2).sql'`; owner-directed working snapshot |
+| Working snapshot SHA-256 | **`aaf49d3610966f10fc2e65b3656331a4a021cdb8240352b0af00f9eaeaac301a`** | `Get-FileHash Legacy/BPlaboral_database_dump.sql -Algorithm SHA256` (verified 2026-12-06); owner-directed working snapshot. The file was incorporated under this name; the SHA-256 is identical to the value recorded before the rename, so the content did not change. |
 | Charset | `utf8mb4` connection; mixed `utf8mb3`/`latin1` columns | dump `SET NAMES`; `CREATE TABLE` clauses |
 | Tables | **74** | `CREATE TABLE` count |
 | Parsed rows | **~19,078** | static tuple parser (not a DB load) |
@@ -262,7 +265,7 @@ Menu routes observed in `layouts/menu.php` (and `layouts/menu2.php`):
 
 ### 2.9 Permission inventory (observed, not disposition)
 
-`permisos` has 34 columns: `id_permiso`, `id_usuario`, **30 `p_*` columns**, `created_at`, `updated_at` (`Legacy/u790948797_sidecoms (2).sql`, `permisos` DDL). The 30 are 29 `char(1)` flags plus `p_departamentos varchar(1000)`.
+`permisos` has 34 columns: `id_permiso`, `id_usuario`, **30 `p_*` columns**, `created_at`, `updated_at` (`Legacy/BPlaboral_database_dump.sql`, `permisos` DDL; re-verified 2026-12-06). The 30 are 29 `char(1)` flags plus `p_departamentos varchar(1000)`.
 
 | Category | Count | Flags |
 |---|---|---|
@@ -373,7 +376,7 @@ tests/
 | Security/tenancy | Cross-tenant matrix, export/upload/background checks | Every slice |
 | Accessibility | axe-core + keyboard/manual checks, WCAG 2.2 AA | Every user-facing slice |
 
-Test data: synthetic or irreversibly anonymized only; no production rows, salaries, names, or credentials (`constitution.md:113`, `:135`). The deterministic synthetic-only fixture rules and schemas are in [`SYNTHETIC_FIXTURES_SPEC.md`](./SYNTHETIC_FIXTURES_SPEC.md) (T0-08 preparation).
+Test data: synthetic-only; no production rows, salaries, names, or credentials (`constitution.md:113`, `:135`, amendment A-002). The deterministic synthetic-only fixture rules and schemas are in [`SYNTHETIC_FIXTURES_SPEC.md`](./SYNTHETIC_FIXTURES_SPEC.md) (T0-08 preparation).
 
 ### 3.7 CI/CD and environments
 
@@ -436,7 +439,7 @@ Strictly: S0 → S1 → S2 → S3. S4 depends on S1 (organizational levels and c
 **Evidence anchors:** `constitution.md:16-44` (architecture), `:72-100` (evidence/ETL), `:124-137` (tests), `:139-147` (coexistence), `global.json`, ADR 0001, `BPlaboral.slnx`, dump header and SHA-256.
 
 **Gate status**
-- **G-NET is resolved** (ADR 0001; .NET 10 LTS SDK `10.0.115`, runtime `10.0.15`); the scaffold builds and tests cleanly.
+- **G-NET is resolved** (ADR 0001 plus ADR 0002 re-pin; target framework `net10.0` built with SDK `11.0.100`, runtime `10.0.15`); the scaffold builds and tests cleanly.
 - **D-01 / G-EVID** still block signed table dispositions and production schema/ETL; the repository dump is the working snapshot.
 - **D-08** blocks production deployment only, not local development.
 
@@ -656,7 +659,7 @@ Strictly: S0 → S1 → S2 → S3. S4 depends on S1 (organizational levels and c
 1. **Scope:** one case per rule branch and boundary: null/zero, min/max, threshold, stale grade, direct format, missing detail, rounding, currency, period boundary.
 2. **Environment:** isolated legacy instance with a sanitized copy; no production writes; access authorized and logged.
 3. **Record:** source/version/hash; input identifiers (hashed); intermediate values; output; rounding; null handling; locale; timezone; user role/permissions; date.
-4. **Storage:** structured JSON/YAML in test fixtures derived from synthetic or irreversibly anonymized data; no names/documents/salaries/credentials. Fixture rules are in [`SYNTHETIC_FIXTURES_SPEC.md`](./SYNTHETIC_FIXTURES_SPEC.md).
+4. **Storage:** structured JSON/YAML in test fixtures generated synthetically; no names/documents/salaries/credentials. No anonymization path is authorised (amendment A-002). Fixture rules are in [`SYNTHETIC_FIXTURES_SPEC.md`](./SYNTHETIC_FIXTURES_SPEC.md).
 5. **Comparison:** exact decimal comparison to the approved precision; exceptions require owner + rationale in a signed exception file.
 6. **Prohibition:** pixel similarity is not calculation parity (`constitution.md:131`).
 
@@ -707,15 +710,15 @@ A slice is not accepted until the owner signs: domain rules, authorization polic
 | **D-03** | Grade always re-derived after scale change vs manually assignable | **Open** | S2 scale-change/re-grade; S3 grade-based reports | Scale CRUD, validation, score service |
 | **D-04** | Salary-band, percentile, indicator/regression, benefits, performance, historical-period formulas and rounding | **Open** | S3 bands/indicators/percentiles; S4 calculations; S5 scoring/categories | Schemas, capture harness, non-formula CRUD |
 | **D-05** | Monthly income vs annual package; salary-frequency conversions | **Open** | S3 salary components/factor/currency | Schema/staging and import plumbing; not component semantics |
-| **D-06** | Shared catalog visibility/mutation for tenant `83`; classification/disposition of tenant `0` | **Open — baseline semantics recorded** (no silent cross-tenant leaks; shared `83` read-only until approved; `0` denied in customer flows) | S1 catalogs/tenancy; S3 tenant-0 payroll; S4 levels; S5 competencies | Customer-only test tenants, explicit exceptions, read-only shared catalog |
-| **D-07** | Exact legacy permission-to-policy mapping and trial/registration behavior | **Open — baseline semantics recorded** (no reversible password storage; all 30 flags preserved; 22+8 split tracked, not inferred) | S1 authorization/registration; exact policy names/defaults | Permission inventory, policy scaffolding, default deny |
+| **D-06** | Shared catalog visibility/mutation for tenant `83`; classification/disposition of tenant `0` | **Open — no signed owner decision** (A-002). Constraints that are *not* decisions: no silent cross-tenant leaks; shared `83` read-only until approved; `0` denied in customer flows | S1 catalogs/tenancy; S3 tenant-0 payroll; S4 levels; S5 competencies | Customer-only test tenants, explicit exceptions, read-only shared catalog |
+| **D-07** | Exact legacy permission-to-policy mapping and trial/registration behavior | **Open — no signed owner decision** (A-002). Constraints that are *not* decisions: no reversible password storage; all 30 flags preserved; 22+8 split tracked, not inferred | S1 authorization/registration; exact policy names/defaults | Permission inventory, policy scaffolding, default deny |
 | **D-08** | Production hosting, deployment, queue/session/cache, retention, RPO/RTO | **Open** | Production deployment/cutover; non-functional acceptance | Local Aspire, CI, staging design |
 
 ### 6.2 Constitution-derived gates
 
 | ID | Requirement | Status | Blocks |
 |---|---|---|---|
-| **G-NET** | Pin exact .NET LTS in `global.json` + ADR (`constitution.md:6`, `:20`) | **Resolved — ADR 0001 Accepted; .NET 10 LTS SDK `10.0.115`, runtime `10.0.15`** | None; scaffold/build/test complete |
+| **G-NET** | Pin exact .NET LTS in `global.json` + ADR (`constitution.md:6`, `:20`) | **Resolved — ADR 0001 Accepted, SDK pin superseded by ADR 0002; SDK `11.0.100`, target framework `net10.0`, runtime `10.0.15`** | None; scaffold/build/test complete |
 | **G-EVID** | Recover/authorize the missing table map, ADRs, migration reports; reconcile 36/11/27 | **Open — ADR 0001 exists; table map and migration reports still missing** | Per-table dispositions; D-01 closure |
 | **G-FRESH** | Fresh checksummed production schema/data inventory | **Resolved/anchored — owner-directed working snapshot is the repository dump, SHA-256 `aaf49d3610966f10fc2e65b3656331a4a021cdb8240352b0af00f9eaeaac301a`** | Working evidence only; fresh production dump still preferred for D-01 sign-off |
 
@@ -793,6 +796,7 @@ If a gate remains open past a wave's planning window, the wave does not silently
 - Dropping/merging any legacy table without signed disposition.
 - Using real production rows, salaries, names, documents, or credentials in tests/docs.
 - Inferring formulas from labels, sample values, or UI text.
+- **Committing the legacy tree.** `Legacy/` is excluded from version control by owner decision (amendment A-002) and is purged of credentials and sensitive data at migration decommission. Any fixture or report derived from it must still follow the synthetic-only rule.
 
 ---
 
@@ -808,6 +812,8 @@ If a gate remains open past a wave's planning window, the wave does not silently
 | 2026-12-05 | 0.6 | T0-13 observability and T0-14 backup/rollback specifications linked; no gate/status change | Migration lead |
 | 2026-12-05 | 0.7 | `.NET 10 LTS` pin accepted; solution scaffold complete; G-NET resolved, G-FRESH anchored; no schema/business logic | Migration lead |
 | 2026-12-05 | 0.8 | AppHost/ServiceDefaults, `/alive`/`/health`, PII-safe logging/correlation, and route-inventory tests added; T0-13 complete; T0-05 runtime pending; no schema/business logic | Migration lead |
+| 2026-12-06 | 0.9 | Owner re-pinned the toolchain to SDK `11.0.100` (ADR 0002, constitution A-001); target framework unchanged at `net10.0`. Dump filename updated to `Legacy/BPlaboral_database_dump.sql` (same SHA-256). Evidence base re-verified against the present `Legacy/` tree; Verification & Blockers split into current and historical blocks. No gate was closed and no schema/business logic was added | Migration lead |
+| 2026-12-06 | 0.10 | Owner decisions recorded as constitution **A-002**: legacy tree never versioned (and purged at decommission), synthetic-only fixtures (no anonymization path), D-06/D-07 confirmed Open with no signed baseline. Plan updated accordingly and T0-06 split into T0-06a/T0-06b in the backlog. No gate closed, no behavior change | Migration lead |
 
 ---
 
@@ -989,11 +995,30 @@ Every mapping is provisional; final routes require the URL compatibility test (T
 
 ## Verification & Blockers
 
+### Re-verification 2026-12-06 (current tree, SDK `11.0.100`)
+
+- `dotnet --version` — PASS (`11.0.100`).
+- `dotnet --list-sdks` — PASS (`11.0.100` only; the discarded `10.0.115` is not installed).
+- `dotnet --list-runtimes` — PASS (includes `Microsoft.AspNetCore.App 10.0.15` and `Microsoft.NETCore.App 10.0.15`).
+- `dotnet restore BPlaboral.slnx --locked-mode` — PASS (9 projects restored from committed lock files; no lock-file change).
+- `dotnet build BPlaboral.slnx -warnaserror` — PASS (0 warnings, 0 errors; nine `net10.0` assemblies).
+- `dotnet test BPlaboral.slnx` — PASS (16 passed: UnitTests 5, IntegrationTests 1, WebTests 10; 0 failed).
+- `dotnet format BPlaboral.slnx --verify-no-changes --no-restore` — PASS (exit 0).
+- `Get-FileHash Legacy/BPlaboral_database_dump.sql -Algorithm SHA256` — PASS (`aaf49d3610966f10fc2e65b3656331a4a021cdb8240352b0af00f9eaeaac301a`, identical to the value recorded before the file was renamed).
+- `python scripts/reconcile_legacy_evidence.py --check` — PASS (`OK: templates match generation (74 tables, 19078 rows, all UNRESOLVED)`).
+- Legacy evidence cross-check against `Legacy/app` — PASS: 174 `path:line` citations resolve to existing files with in-range line numbers (0 missing, 0 out of range); 61 route-inventory entries that name PHP files resolve under `Legacy/app`; the dump has 74 tables and the template has the same 74 names; `permisos` has 34 columns, exactly 30 of them `p_*`; `token` and `log_operaciones` are absent from the dump, as documented; the §1.1 counts reproduce exactly (131 PHP files / 57,649 newline-counted lines; 69 JS files / 15,487 lines).
+- `git rev-parse --show-toplevel` — PASS (`C:/proyectos/bp-laboral`; one repository, `origin` = `https://github.com/acamposve/bp-laboral.git`).
+- Not re-run on 2026-12-06: `dotnet run --project src/Bplaboral.AppHost` (no Aspire run), any PostgreSQL operation, and any Release-configuration build. The AppHost/PostgreSQL caveat in T0-05 therefore stands unchanged.
+
+### Historical verification (2026-12-05, before ADR 0002, SDK `10.0.115`)
+
+Preserved as recorded. Where a line below states the SDK version, **ADR 0002 supersedes it**; the target framework (`net10.0`) and runtime (`10.0.15`) statements remain valid.
+
 - Commands and results:
   - Files inspected: `constitution.md`; `docs/adr/0001-pin-dotnet-lts.md`; `docs/migration/MIGRATION_PLAN.md`; `docs/migration/TASK_BACKLOG.md`; `docs/migration/{SECURITY_BASELINE_SPEC,ENVIRONMENT_MATRIX,OBSERVABILITY_SPEC,BACKUP_ROLLBACK_SPEC,SYNTHETIC_FIXTURES_SPEC,ROUTE_INVENTORY}.md`; `global.json`; `BPlaboral.slnx`; `Directory.Build.props`; `Directory.Packages.props`; project files; `packages.lock.json` files.
-  - `dotnet --info` — PASS (SDK `10.0.115`; ASP.NET Core runtime `10.0.15`; .NET runtime `10.0.15`; `global.json` detected).
-  - `dotnet --version` — PASS (`10.0.115`).
-  - `sha256sum 'Legacy/u790948797_sidecoms (2).sql'` — PASS (matches `aaf49d3610966f10fc2e65b3656331a4a021cdb8240352b0af00f9eaeaac301a`).
+  - `dotnet --info` — PASS (SDK `10.0.115` at the time; ASP.NET Core runtime `10.0.15`; .NET runtime `10.0.15`; `global.json` detected).
+  - `dotnet --version` — PASS (`10.0.115` at the time; superseded — see Re-verification 2026-12-06).
+  - `sha256sum 'Legacy/u790948797_sidecoms (2).sql'` — PASS (matches `aaf49d3610966f10fc2e65b3656331a4a021cdb8240352b0af00f9eaeaac301a`; the file is now `Legacy/BPlaboral_database_dump.sql` with the same SHA-256).
   - `dotnet restore BPlaboral.slnx` — PASS (all projects restored; lock files generated).
   - `dotnet restore BPlaboral.slnx --locked-mode` — PASS (all projects restore from committed lock files).
   - `dotnet build BPlaboral.slnx -warnaserror` — PASS (0 warnings, 0 errors; 9 projects).
@@ -1011,10 +1036,10 @@ Every mapping is provisional; final routes require the URL compatibility test (T
   - Health/observability tests — PASS (`/alive` liveness independent of a failing readiness check, `/health` 200/503 without detail leakage, correlation ID propagation/validation, PII redaction/control-character safety, route inventory 100-row contract).
   - `dotnet` implementation checks — PASS for scaffold/health/observability baseline; no business schema, migration, or production feature was implemented.
 - Unverified assumptions:
-  - The installed SDK `10.0.115` / runtime `10.0.15` is the owner-approved .NET 10 LTS baseline; the owner recorded .NET 10 LTS, and the exact installed patch is pinned.
+  - The pinned toolchain is SDK `11.0.100` on target framework `net10.0` and runtime `10.0.15` (ADR 0002). SDK 11 compiles `net10.0` through the installed 10.0.15 targeting packs; this is verified locally (see Re-verification 2026-12-06), not yet in a hosted CI pipeline.
   - The repository dump is the owner-directed working snapshot (SHA-256 `aaf49d3610966f10fc2e65b3656331a4a021cdb8240352b0af00f9eaeaac301a`); it is not a fresh production dump and has not been revalidated against production.
   - The 74 legacy tables remain `UNRESOLVED`; the 36/11/27 per-table dispositions are still pending owner sign-off.
-  - D-06/D-07 baseline semantics are recorded, but the full tenant `83`/`0` policy and 22+8 permission mapping remain open.
+  - D-06/D-07 are **open with no signed decision**; the full tenant `83`/`0` policy and the 22+8 permission mapping remain undefined (amendment A-002).
   - D-02–D-05 and D-08 remain open; no formula, rounding, score/grade, hosting, retention, RPO/RTO, or cutover policy was decided.
   - No business code, EF model/migration, CI pipeline, or production configuration was created; AppHost/ServiceDefaults are scaffolded but their full runtime orchestration is pending.
   - Builds/tests were run in the current workspace, not a clean clone or hosted CI; the CI pipeline remains T0-09.
@@ -1022,7 +1047,7 @@ Every mapping is provisional; final routes require the URL compatibility test (T
   - AppHost dashboard/Web startup succeeded with `Aspire:UsePostgres=false`; the optional PostgreSQL container path (`Aspire:UsePostgres=true`) was not exercised. T0-05 is marked done with that caveat.
   - D-08 remains open for production telemetry exporter, retention, sampling, hosting, and health-endpoint exposure; `/health` is Development/`Health:ExposeReadiness` only.
 - Open decision gates blocking completion:
-  - `G-NET` — **resolved** (ADR 0001 Accepted; .NET 10 LTS SDK `10.0.115`, runtime `10.0.15`).
+  - `G-NET` — **resolved** (ADR 0001 Accepted; SDK pin superseded by ADR 0002 — SDK `11.0.100`, target framework `net10.0`, runtime `10.0.15`).
   - `G-FRESH` — **anchored** to the repository dump SHA-256; a fresh production dump remains preferred for D-01 final sign-off.
   - `G-EVID` — **open**; the per-table map and migration reports are still missing; ADR 0001 exists.
   - `D-01` — **open for sign-off**; all 74 table dispositions remain `UNRESOLVED`; blocks production schema/ETL and any drop/merge.
@@ -1030,6 +1055,6 @@ Every mapping is provisional; final routes require the URL compatibility test (T
   - `D-03` — **open**; blocks re-derive vs manual grade policy.
   - `D-04` — **open**; blocks bands, percentiles, indicators, benefits, performance, historical-period formulas, and rounding.
   - `D-05` — **open**; blocks monthly-vs-annual and salary-frequency semantics.
-  - `D-06` — **open** (baseline recorded); blocks full tenant `83`/`0` and shared-catalog policy.
-  - `D-07` — **open** (baseline recorded); blocks exact 22+8 permission mapping and trial/registration behavior.
+  - `D-06` — **open, no signed decision**; blocks full tenant `83`/`0` and shared-catalog policy.
+  - `D-07` — **open, no signed decision**; blocks exact 22+8 permission mapping and trial/registration behavior.
   - `D-08` — **open**; blocks production hosting, deployment, retention, RPO/RTO, and cutover.

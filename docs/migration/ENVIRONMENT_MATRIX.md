@@ -6,7 +6,7 @@
 | Date | 2026-12-05 |
 | Scope | Local (Aspire), CI, Staging, Production boundaries; configuration/secret categories; fail-closed startup; legacy bridge rotation/sunset |
 | Related | `constitution.md:90`, `:100`, `:108-110`; `MIGRATION_PLAN.md` §3.5/§3.7; `TASK_BACKLOG.md` T0-11 |
-| Gate status | T0-11 remains **Blocked (G-NET; D-08 for production targets)** |
+| Gate status | T0-11 remains **Blocked (D-08 for production targets)**; G-NET resolved (ADR 0002, SDK `11.0.100` / `net10.0`) |
 | Changes authorised | None to source, schema, `.NET` projects, production data, secret stores, or legacy evidence |
 
 > **No secret values.** This document contains no passwords, keys, tokens, certificates, connection strings, or real endpoints. Secret categories are named; values are referenced only as placeholders such as `[SECRET_REF:...]` or `[ENV_VALUE:...]` and must be supplied by approved secret storage.
@@ -154,7 +154,7 @@ The application must validate configuration before serving traffic. A missing, i
 | Transition | Preconditions | Approver |
 |---|---|---|
 | Local → CI | Synthetic fixtures pass; no secrets committed; build/test green | Engineering |
-| CI → Staging | G-NET closed for code; D-01 data decision for any non-synthetic data; security baseline tests pass; staging secret store provisioned | Owner + engineering |
+| CI → Staging | G-NET resolved (ADR 0002); D-01 data decision for any non-synthetic data; security baseline tests pass; staging secret store provisioned | Owner + engineering |
 | Staging → Production | D-01/D-08 and all cutover gates; data parity; authorization/tenant tests; backup/restore and rollback drills; UAT; security review | Owner + operations/security |
 | Secret rotation | New version stored; old version decrypt-only window; rollback plan | Secret owner + operations |
 | Bridge sunset | Remaining accounts resolved/quarantined; owner date; tests; communication | Owner + security |
@@ -163,7 +163,7 @@ The application must validate configuration before serving traffic. A missing, i
 
 | Gate | Impact on this matrix | Status |
 |---|---|---|
-| **G-NET** | No `.NET` configuration/provider implementation until pinned SDK/ADR | Open |
+| **G-NET** | Pin exact `.NET` SDK/ADR before configuration/provider implementation | **Resolved — ADR 0002 (SDK `11.0.100`, target framework `net10.0`, runtime `10.0.15`)** |
 | **D-01** | Staging data source and any production-derived data remain undefined | Open |
 | **D-06** | Tenant `83`/`0` visibility and storage/file ownership rules | Open |
 | **D-07** | Trial/account policy, permission mapping, bridge sunset account disposition | Open |
@@ -175,7 +175,19 @@ Until these close, this matrix authorises **local and CI preparation only**. It 
 
 ## 9. Implementation boundary
 
-This specification creates no `.NET` solution, project, configuration file, secret, database, storage bucket, pipeline, or infrastructure. T0-11 remains **Blocked (G-NET; D-08 for production targets)**.
+This specification creates no `.NET` solution, project, configuration file, secret, database, storage bucket, pipeline, or infrastructure. T0-11 remains **Blocked (D-08 for production targets)**; G-NET is resolved by ADR 0002 and no longer blocks it.
+
+### 9.1 Observed implementation state (audited 2026-12-06)
+
+The scaffold does **not** yet behave as §2.1 and §3 require. Recorded as evidence, not as approval to change behaviour:
+
+| Requirement here | Observed in the repository | Consequence |
+|---|---|---|
+| §2.1 — local composition includes a PostgreSQL resource | `src/Bplaboral.AppHost/AppHost.cs` registers PostgreSQL only when `Aspire:UsePostgres=true`, and `src/Bplaboral.AppHost/appsettings.json` sets it to `false` | The default local environment has **no database**; the container path has never been exercised |
+| §3/§4 — fail-closed startup on missing or unsafe configuration | No configuration validation exists (`Program.cs` registers MVC and the service defaults only); `src/Bplaboral.Web/appsettings.json` contains `Logging` and `AllowedHosts` only | Behaviour is currently **fail-open**: the application starts without a connection string, key ring, storage root, audit sink, or telemetry endpoint |
+| §3 — every listed configuration category is present and validated | None of the listed keys (`ConnectionStrings:Default`, `DataProtection:*`, `Authentication:Cookie:*`, `LegacyBridge:*`, `Storage:*`, `Telemetry:*`, `Audit:*`, `Backup:*`, `ReverseProxy:*`, `Features:*`) exists in the repository | T0-11 has no implementation to review yet; this matches its Blocked status |
+
+These deviations are **not** authorised changes to this matrix. Implementing the fail-closed validation and the PostgreSQL-by-default composition belongs to T0-06/T0-11 follow-up work once D-08 and the schema gates allow it.
 
 ## 10. Evidence
 
