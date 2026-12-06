@@ -17,6 +17,36 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
+    # Ephemeral PostgreSQL for the persistence integration tests (T0-07a).
+    # - Explicit patch tag: never `latest`. It is the same image the Aspire AppHost
+    #   provisions locally, so CI and local composition agree.
+    # - Credentials are created with the throwaway container and exist only for this
+    #   job. They are not production secrets and are not stored in the repository.
+    # - The service has no volume: destroying the runner destroys the data.
+    services:
+      postgres:
+        image: postgres:18.6
+        env:
+          POSTGRES_USER: bplaboral_ci
+          POSTGRES_PASSWORD: bplaboral_ci_ephemeral
+          POSTGRES_DB: bplaboral_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U bplaboral_ci -d bplaboral_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+          --health-start-period 10s
+
+    env:
+      # The tests create and drop their own uniquely named databases on this instance
+      # (see docs/migration/PERSISTENCE_BASELINE.md). Nothing shared is ever touched.
+      BPLABORAL_TEST_POSTGRES: "Host=127.0.0.1;Port=5432;Username=bplaboral_ci;Password=bplaboral_ci_ephemeral;Database=bplaboral_ci"
+      # Turns a missing or unreachable server into a failed test run instead of a skip,
+      # so this pipeline can never report green while the PostgreSQL tests were skipped.
+      BPLABORAL_REQUIRE_POSTGRES: "1"
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -26,15 +56,30 @@ jobs:
         with:
           dotnet-version: "11.0.x"
 
-      - name: Restore
-        run: dotnet restore BPlaboral.slnx
+      - name: Wait for PostgreSQL to accept connections
+        run: |
+          for attempt in {1..30}; do
+            if (echo > /dev/tcp/127.0.0.1/5432) 2>/dev/null; then
+              echo "PostgreSQL accepted a connection on attempt ${attempt}."
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "PostgreSQL did not accept a connection within 60 seconds." >&2
+          exit 1
+
+      - name: Restore (locked)
+        run: dotnet restore BPlaboral.slnx --locked-mode
         env:
           CI: true
 
       - name: Verify formatting
         run: dotnet format BPlaboral.slnx --verify-no-changes --no-restore
 
-      - name: Build
+      - name: Build Debug
+        run: dotnet build BPlaboral.slnx --no-restore --configuration Debug -warnaserror
+
+      - name: Build Release
         run: dotnet build BPlaboral.slnx --no-restore --configuration Release -warnaserror
 
       - name: Test

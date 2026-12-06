@@ -21,6 +21,13 @@ internal sealed class PostgresTestDatabase : IAsyncDisposable
     /// <summary>Environment variable holding the admin connection string.</summary>
     internal const string EnvironmentVariable = "BPLABORAL_TEST_POSTGRES";
 
+    /// <summary>
+    /// When set to <c>1</c>, a missing test server fails the test instead of skipping it.
+    /// CI sets it so the pipeline can never report green while the PostgreSQL tests were
+    /// skipped (T0-07a).
+    /// </summary>
+    internal const string RequireEnvironmentVariable = "BPLABORAL_REQUIRE_POSTGRES";
+
     private readonly string adminConnectionString;
     private readonly string databaseName;
 
@@ -43,11 +50,40 @@ internal sealed class PostgresTestDatabase : IAsyncDisposable
     internal static bool IsConfigured =>
         !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(EnvironmentVariable));
 
+    /// <summary>True when skipping is forbidden and an unavailable server must fail the run.</summary>
+    internal static bool IsRequired =>
+        string.Equals(Environment.GetEnvironmentVariable(RequireEnvironmentVariable), "1", StringComparison.Ordinal);
+
     /// <summary>Reason reported when the tests are skipped.</summary>
     internal static string SkipReason =>
         $"{EnvironmentVariable} is not set. Export an admin PostgreSQL connection string, " +
         "e.g. Host=127.0.0.1;Port=5432;Username=test;Database=postgres, to run PostgreSQL tests. " +
         "See docs/migration/PERSISTENCE_BASELINE.md.";
+
+    /// <summary>
+    /// Skips the test when no server is configured, unless <see cref="RequireEnvironmentVariable"/>
+    /// forbids skipping — in that case the test fails.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">
+    /// No server is configured and skipping is not allowed in this environment.
+    /// </exception>
+    internal static void EnsureAvailable()
+    {
+        if (IsConfigured)
+        {
+            return;
+        }
+
+        if (IsRequired)
+        {
+            throw new InvalidOperationException(
+                $"{EnvironmentVariable} is not set while {RequireEnvironmentVariable}=1. " +
+                "This environment must provide PostgreSQL; refusing to skip the test. " +
+                "See docs/migration/PERSISTENCE_BASELINE.md.");
+        }
+
+        Skip.If(true, SkipReason);
+    }
 
     internal static async Task<PostgresTestDatabase> CreateAsync(CancellationToken cancellationToken = default)
     {

@@ -23,7 +23,7 @@ public sealed class PostgresMigrationTests
     [SkippableFact]
     public async Task Baseline_migration_applies_to_an_empty_database_and_creates_only_the_history_table()
     {
-        Skip.IfNot(PostgresTestDatabase.IsConfigured, PostgresTestDatabase.SkipReason);
+        PostgresTestDatabase.EnsureAvailable();
 
         await using PostgresTestDatabase database = await PostgresTestDatabase.CreateAsync();
         await using BplaboralDbContext context = database.CreateContext();
@@ -43,7 +43,7 @@ public sealed class PostgresMigrationTests
     [SkippableFact]
     public async Task Baseline_migration_rolls_back_and_leaves_only_the_history_table_drained()
     {
-        Skip.IfNot(PostgresTestDatabase.IsConfigured, PostgresTestDatabase.SkipReason);
+        PostgresTestDatabase.EnsureAvailable();
 
         await using PostgresTestDatabase database = await PostgresTestDatabase.CreateAsync();
         await using BplaboralDbContext context = database.CreateContext();
@@ -62,7 +62,7 @@ public sealed class PostgresMigrationTests
     [SkippableFact]
     public async Task Baseline_migration_can_be_reapplied_after_a_rollback()
     {
-        Skip.IfNot(PostgresTestDatabase.IsConfigured, PostgresTestDatabase.SkipReason);
+        PostgresTestDatabase.EnsureAvailable();
 
         await using PostgresTestDatabase database = await PostgresTestDatabase.CreateAsync();
         await using BplaboralDbContext context = database.CreateContext();
@@ -78,7 +78,7 @@ public sealed class PostgresMigrationTests
     [SkippableFact]
     public async Task Idempotent_deployment_script_can_be_applied_twice()
     {
-        Skip.IfNot(PostgresTestDatabase.IsConfigured, PostgresTestDatabase.SkipReason);
+        PostgresTestDatabase.EnsureAvailable();
 
         await using PostgresTestDatabase database = await PostgresTestDatabase.CreateAsync();
         await using BplaboralDbContext context = database.CreateContext();
@@ -99,7 +99,7 @@ public sealed class PostgresMigrationTests
     [SkippableFact]
     public async Task No_legacy_or_business_table_is_created_by_the_baseline()
     {
-        Skip.IfNot(PostgresTestDatabase.IsConfigured, PostgresTestDatabase.SkipReason);
+        PostgresTestDatabase.EnsureAvailable();
 
         await using PostgresTestDatabase database = await PostgresTestDatabase.CreateAsync();
         await using BplaboralDbContext context = database.CreateContext();
@@ -118,7 +118,7 @@ public sealed class PostgresMigrationTests
     [SkippableFact]
     public async Task Repeated_migration_is_idempotent()
     {
-        Skip.IfNot(PostgresTestDatabase.IsConfigured, PostgresTestDatabase.SkipReason);
+        PostgresTestDatabase.EnsureAvailable();
 
         await using PostgresTestDatabase database = await PostgresTestDatabase.CreateAsync();
         await using BplaboralDbContext context = database.CreateContext();
