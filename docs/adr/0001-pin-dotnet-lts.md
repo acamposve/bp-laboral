@@ -2,12 +2,15 @@
 
 | Field | Value |
 |---|---|
-| Status | **Accepted** |
+| Status | **Accepted — SDK version pin superseded by [ADR 0002](./0002-sdk-11-0-100-pin.md)** |
 | Date | 2026-12-05 |
 | Decision gate | **G-NET — resolved** |
 | Related work | `T0-01`, `T0-02`; `constitution.md:6`, `:20`, `:24`; `MIGRATION_PLAN.md` §3.2/§6.2 |
 | Supersedes | None |
+| Superseded by | [ADR 0002](./0002-sdk-11-0-100-pin.md) — SDK `10.0.115` → `11.0.100`, 2026-12-06 |
 | Implementation authorised | **Yes — Slice 0 scaffolding; business behavior remains governed by the open gates** |
+
+> **Amendment notice (2026-12-06).** The product owner replaced the pinned SDK: **`11.0.100`** supersedes `10.0.115`, recorded in [ADR 0002](./0002-sdk-11-0-100-pin.md) and constitution amendment **A-001**. Everything else in this ADR remains in force: target framework `net10.0`, runtime `10.0.15`, `rollForward: latestPatch`, `allowPrerelease: false`, central package management, committed lock files, the exact package versions, and the upgrade rules in decision 7. The text below is preserved unedited as the record of the original decision.
 
 ## Context
 
