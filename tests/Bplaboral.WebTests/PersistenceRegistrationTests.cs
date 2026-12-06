@@ -24,15 +24,29 @@ public sealed class PersistenceRegistrationTests
     [Fact]
     public async Task Web_starts_and_answers_alive_without_a_connection_string()
     {
-        using var factory = new WebApplicationFactory<Program>()
-            .WithWebHostBuilder(builder => builder.UseEnvironment("Development"));
-        using HttpClient client = factory.CreateClient();
+        // Determinism: an ambient ConnectionStrings__Default on the developer machine or CI
+        // runner must not decide the outcome of this test. The composition root reads the
+        // process environment, so the variable is cleared for the duration and restored after.
+        const string ambientVariable = "ConnectionStrings__Default";
+        string? previous = Environment.GetEnvironmentVariable(ambientVariable);
+        Environment.SetEnvironmentVariable(ambientVariable, null);
 
-        HttpResponseMessage response = await client.GetAsync("/alive");
+        try
+        {
+            using var factory = new WebApplicationFactory<Program>()
+                .WithWebHostBuilder(builder => builder.UseEnvironment("Development"));
+            using HttpClient client = factory.CreateClient();
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Null(factory.Services.GetService<BplaboralDbContext>());
-        Assert.False(factory.Services.GetRequiredService<IOptions<DatabaseOptions>>().Value.IsConfigured);
+            HttpResponseMessage response = await client.GetAsync("/alive");
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Null(factory.Services.GetService<BplaboralDbContext>());
+            Assert.False(factory.Services.GetRequiredService<IOptions<DatabaseOptions>>().Value.IsConfigured);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(ambientVariable, previous);
+        }
     }
 
     [Fact]
