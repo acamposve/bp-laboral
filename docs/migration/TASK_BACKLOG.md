@@ -234,11 +234,11 @@ T3-16 + T1-16 → T5-01/T5-02 → T5-03/T5-04 → T5-05/T5-06 → T5-07/T5-08 �
   - Golden-master comparator supports decimals, nulls, rounding metadata, and explicit exceptions.
   - Accessibility harness runs at least one page scan and fails on serious violations.
   - Test data is synthetic; a guard test fails if a real-looking PII fixture is committed.
-- **Status detail (2026-12-06):** split. `T0-07a` (PostgreSQL executed in CI) is delivered; the remaining harness types — golden-master comparator, ETL rerun harness, security/tenancy matrix, accessibility scan, synthetic-fixture guard — stay **open** under this parent. The parent is not complete until those exist.
+- **Status detail (2026-12-06):** split. `T0-07a` (PostgreSQL executed in CI) is **Done**; the remaining harness types — golden-master comparator, ETL rerun harness, security/tenancy matrix, accessibility scan, synthetic-fixture guard — stay **open** under this parent. The parent is not complete until those exist.
 
 ### T0-07a — PostgreSQL executed in CI (D-01-independent)
 
-- **Status:** Ready (implementation complete; awaiting the first green CI run to record as Done)
+- **Status:** **Done (2026-12-06)** — CI run [47642503531](https://github.com/acamposve/bp-laboral/actions/runs/47642503531) executed PostgreSQL for real: preflight `accepted a connection on attempt 1`, tests `Failed: 0, Passed: 42, Skipped: 0` (Unit 5, Integration 22 — including the six migration cases, Web 15)
 - **Scope:** `.github/workflows/backend-quality.yml` provisions an ephemeral `postgres:18.6` service with a `pg_isready` health check, exports `BPLABORAL_TEST_POSTGRES`, and sets `BPLABORAL_REQUIRE_POSTGRES=1` so a missing or broken server fails the job instead of skipping. The preserved gates stay: locked restore, `dotnet format --verify-no-changes`, Debug and Release builds with `-warnaserror`, and the full `dotnet test`.
 - **Code:** `tests/Bplaboral.IntegrationTests/Persistence/PostgresTestDatabase.cs` (`RequireEnvironmentVariable`, `EnsureAvailable`), `PostgresMigrationTests.cs` (guard instead of bare `Skip.IfNot`), and two guard tests in `BplaboralDbContextModelTests.cs`.
 - **Acceptance criteria (this slice only):**

@@ -185,6 +185,10 @@ A container/CI service works the same way: point the variable at it. The remaini
 
 Local development keeps the previous behaviour: without `BPLABORAL_TEST_POSTGRES` the PostgreSQL tests are reported as **Skipped**, so a workstation with no database is not blocked.
 
+**Verified in CI (2026-12-06).** PR #10, run [47642503531](https://github.com/acamposve/bp-laboral/actions/runs/47642503531): the preflight logged `PostgreSQL accepted a connection on attempt 1`, and the test step reported `Failed: 0, Passed: 5, Skipped: 0` (UnitTests), `Failed: 0, Passed: 22, Skipped: 0` (IntegrationTests — the six PostgreSQL cases executed) and `Failed: 0, Passed: 15, Skipped: 0` (WebTests). Total 42 executed, 0 skipped.
+
+**Failure behaviour (verified locally, not by breaking CI on purpose).** Running the integration suite with `BPLABORAL_REQUIRE_POSTGRES=1` and no reachable server produces six failures with `BPLABORAL_TEST_POSTGRES is not set while BPLABORAL_REQUIRE_POSTGRES=1 ... refusing to skip the test`, instead of six skips. In CI the same path is reached if the service is unavailable; the `pg_isready` health check and the preflight step fail the job even earlier.
+
 **What CI does not do:** no migration is applied to a shared or production database, no deployment is performed, and the golden-master/ETL/security/accessibility harnesses still do not exist (`T0-07` remains open for them).
 
 ---
