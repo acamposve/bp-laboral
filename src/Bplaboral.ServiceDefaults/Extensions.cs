@@ -72,7 +72,15 @@ public static class Extensions
         where TBuilder : IHostApplicationBuilder
     {
         builder.Services.AddHealthChecks()
-            .AddCheck("self", () => HealthCheckResult.Healthy(), ["live"]);
+            .AddCheck("self", () => HealthCheckResult.Healthy(), [HealthCheckDefaults.Liveness])
+            // Readiness dependency that needs no infrastructure reference: the key ring is a
+            // framework concern, so it belongs in the shared defaults (T0-05b). Database
+            // readiness is registered by the composition root that owns the DbContext.
+            .AddCheck<DataProtectionReadinessCheck>(
+                "data-protection",
+                failureStatus: null,
+                tags: [HealthCheckDefaults.Readiness],
+                timeout: HealthCheckDefaults.CheckTimeout);
 
         return builder;
     }
@@ -91,7 +99,16 @@ public static class Extensions
         {
             app.MapHealthChecks(HealthEndpointPath, new HealthCheckOptions
             {
-                ResponseWriter = WriteReadinessAsync
+                // Every registered check runs: a new dependency cannot be left out of readiness
+                // by forgetting a tag. Only "Healthy" means ready; a degraded host must not take
+                // traffic either, so both degraded and unhealthy answers are 503.
+                ResponseWriter = WriteReadinessAsync,
+                ResultStatusCodes = new Dictionary<HealthStatus, int>
+                {
+                    [HealthStatus.Healthy] = StatusCodes.Status200OK,
+                    [HealthStatus.Degraded] = StatusCodes.Status503ServiceUnavailable,
+                    [HealthStatus.Unhealthy] = StatusCodes.Status503ServiceUnavailable
+                }
             });
         }
 
