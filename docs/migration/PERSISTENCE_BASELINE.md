@@ -72,7 +72,7 @@ export ConnectionStrings__Default="Host=127.0.0.1;Port=5432;Database=bplaboral_d
 | State | Behaviour | Rationale |
 |---|---|---|
 | Key absent or blank | The context is **not registered**. The application starts and serves `/alive` normally. Resolving `BplaboralDbContext` fails loudly in DI. | Fail-safe: no fake provider, no accidental connection. Web tests and ASP.NET-only work need no database. |
-| Key present but malformed | The host **fails at startup** with an `OptionsValidationException` that never contains the value. | Fail-closed on a broken setting; the message cannot leak the string. |
+| Key present but malformed | The host **fails at startup** with an `OptionsValidationException` that never contains the value. A string that parses but names no host or no database is also rejected, so traffic cannot silently default to `localhost`. | Fail-closed on a broken setting; the message cannot leak the string. |
 
 Enforcing *deployment* prerequisites (staging/production must have a database, key ring, storage, audit) is owned by `T0-11b` and is intentionally not implemented here.
 
@@ -94,11 +94,18 @@ Migrations live in `Bplaboral.Infrastructure` (`PersistenceConfiguration.Migrati
 
 ```bash
 dotnet tool restore                       # pins dotnet-ef 10.0.15
-dotnet ef migrations list    --project src/Bplaboral.Infrastructure --startup-project src/Bplaboral.Infrastructure
+dotnet ef migrations list --no-connect --project src/Bplaboral.Infrastructure --startup-project src/Bplaboral.Infrastructure
 dotnet ef migrations add <Name> --project src/Bplaboral.Infrastructure --startup-project src/Bplaboral.Infrastructure --output-dir Migrations
-dotnet ef migrations script  --project src/Bplaboral.Infrastructure --startup-project src/Bplaboral.Infrastructure   # offline, no database needed
-dotnet ef database update    --project src/Bplaboral.Infrastructure --startup-project src/Bplaboral.Infrastructure   # requires ConnectionStrings__Default
+dotnet ef migrations script --idempotent --project src/Bplaboral.Infrastructure --startup-project src/Bplaboral.Infrastructure   # offline, no database needed
+dotnet ef database update --project src/Bplaboral.Infrastructure --startup-project src/Bplaboral.Infrastructure                   # requires ConnectionStrings__Default
 ```
+
+**Design-time behaviour without configuration (audit fix, 2026-12-06).** The design-time factory reads `ConnectionStrings__Default`. When it is absent it uses a deliberately **unconnectable** placeholder (`127.0.0.1:1`), so:
+
+- metadata commands keep working offline (`migrations add`, `migrations script`, `migrations list --no-connect`);
+- any command that would write to a database (`database update`, `database drop`) fails immediately with `Failed to connect to 127.0.0.1:1` instead of silently migrating whatever database answers on the default PostgreSQL port.
+
+Export the variable before any command that touches a database.
 
 ### 4.1 The empty baseline migration
 
@@ -114,6 +121,17 @@ CREATE TABLE IF NOT EXISTS "__EFMigrationsHistory" (
 
 This is what the Slice 0 exit criterion calls an "empty baseline schema". Applying and reverting it is verified against a real PostgreSQL server (§5). Automatic migration on startup is **not** enabled, and no production database update is authorised by this document (`D-08`).
 
+### 4.2 Deployment script: use the idempotent form
+
+Verified on 2026-12-06 against PostgreSQL 18:
+
+| Script form | First run | Second run |
+|---|---|---|
+| `migrations script` (plain) | OK — creates the journal and inserts the history row | **FAILS**: `duplicate key value violates unique constraint "PK___EFMigrationsHistory"` |
+| `migrations script --idempotent` | OK | OK — guarded by `DO $EF$ ... IF NOT EXISTS ... END $EF$` |
+
+**Deployment must therefore use `--idempotent`** (or guarantee a single run). `Idempotent_deployment_script_can_be_applied_twice` pins this behaviour so a regression cannot pass silently.
+
 ---
 
 ## 5. Tests
@@ -122,7 +140,9 @@ This is what the Slice 0 exit criterion calls an "empty baseline schema". Applyi
 |---|---|---|
 | Model shape, provider, configuration validation | `tests/Bplaboral.IntegrationTests/Persistence/BplaboralDbContextModelTests.cs` | No |
 | Composition root, fail-safe start, provider registration | `tests/Bplaboral.WebTests/PersistenceRegistrationTests.cs` | No |
-| Apply / roll back / idempotency / no business tables | `tests/Bplaboral.IntegrationTests/Persistence/PostgresMigrationTests.cs` | **Yes** |
+| Apply / roll back / reapply / idempotent script / no business tables | `tests/Bplaboral.IntegrationTests/Persistence/PostgresMigrationTests.cs` | **Yes** |
+
+> **CI gap (recorded, not fixed here).** `.github/workflows/backend-quality.yml` runs `dotnet test` without a PostgreSQL service and without `BPLABORAL_TEST_POSTGRES`, so the six PostgreSQL cases are **skipped** in CI. A green pipeline therefore does not prove migration application. Provisioning the database service belongs to `T0-07` (test harness); until then the PostgreSQL results come only from a run that exports the variable.
 
 ### 5.1 Running the PostgreSQL tests
 
@@ -182,3 +202,22 @@ A container/CI service works the same way: point the variable at it. `T0-07` own
 4. **No production migration policy.** Applying migrations in staging/production needs `D-08` plus an approved operational procedure.
 5. **Conventions from `MIGRATION_PLAN.md` §3.3** (naming, `numeric` precision, `timestamptz`, collation, identity strategy) are still *proposed, subject to owner approval*. They cannot be exercised without business schema, so `T0-06a` only fixes the ones already decided: provider, key name, migrations assembly, sensitive-data logging off.
 6. **`Xunit.SkippableFact` supports xunit 2.x.** When `T0-07` migrates to xunit v3, use the built-in `Assert.Skip` and drop the package.
+7. **`/health` reports `ready` with a configured but unreachable database.** Verified on 2026-12-06 by starting the app with an unreachable connection string: `/alive` and `/health` both returned 200. Dependency-aware readiness is `T0-05b`; until then `/health` must not be used as a database readiness signal.
+8. **`MaxRetryCount` lower bound is enforced only in the web composition root.** A negative value passed directly to `PersistenceConfiguration.UseBplaboralNpgsql` is not rejected by the provider builder; the application path validates it at startup.
+
+---
+
+## 9. Audit follow-ups (2026-12-06)
+
+PR #7 was reviewed independently after it was merged. Findings inside `T0-06a` scope were fixed in a follow-up change; the rest are recorded as risks in §8.
+
+| ID | Severity | Finding | Fix |
+|---|---|---|---|
+| A-1 | P2 | The hosted web test set no environment isolation: with `ConnectionStrings__Default` exported in the shell or CI runner, `Web_starts_and_answers_alive_without_a_connection_string` failed (and a green pipeline could turn red on an unrelated machine setting). | The test now clears the variable for its duration and restores it afterwards; verified green with the variable both absent and present. |
+| A-2 | P2 | The design-time factory fell back to `127.0.0.1:5432/bplaboral_designtime`, so `dotnet ef database update` without configuration could create and migrate an unintended database on a trust-authenticated server. | The placeholder is now unconnectable (`127.0.0.1:1`); metadata commands still work offline and `database update` fails fast. Verified. |
+| A-3 | P2 | The plain migration script is not idempotent (second run fails on the history primary key) and the deployment form was undocumented. | §4.2 documents `--idempotent` as required; `Idempotent_deployment_script_can_be_applied_twice` pins it against a real server. |
+| A-4 | P3 | Connection-string validation accepted strings without `Host`/`Database` (e.g. `Username=u`), which parse and silently default to `localhost`. | `IsUsableConnectionString` now requires host and database; theory cases added. |
+| A-5 | P3 | `Migrations_are_owned_by_the_infrastructure_assembly` was tautological (it compared an assembly to itself). | It now loads the configured assembly and asserts it contains the concrete baseline migration. |
+| A-6 | P3 | The rollback test used a vacuous `Assert.All(tables, …)` that also passes with zero tables. | Asserts the exact table set (`__EFMigrationsHistory` remains, drained). |
+| A-7 | P3 | No test covered reapply-after-rollback, nor the idempotent deployment script. | `Baseline_migration_can_be_reapplied_after_a_rollback` and the idempotent-script test added. |
+| A-8 | Observation | CI runs the suite without PostgreSQL, so the migration tests skip there. Out of `T0-06a` scope (harness is `T0-07`). | Documented in §5; no code change. |
