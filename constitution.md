@@ -181,7 +181,7 @@ Do not make irreversible choices on these unresolved areas without owner approva
 
 | ID | Area / Question | Status | Owner Decision | Date |
 |---|---|---|---|---|
-| D-01 | Fresh production schema/data and final disposition of the 11 owner-confirmation tables | **Partially approved — table map signed 36/11/27; 11 owner-confirmation final decisions and T0-04 fresh snapshot remain open** | Alex Campos Velazquez | 2026-12-06 |
+| D-01 | Fresh production schema/data and final disposition of the 11 owner-confirmation tables | **Approved 2026-12-06** — final map 41 keep / 0 owner-confirmation / 33 dead/archive; snapshot accepted; T0-04 is only an optional operational refresh | Alex Campos Velazquez | 2026-12-06 |
 | D-02 | Canonical score/grade when legacy copies disagree; handling of direct-format and missing-detail valuations | **Partially approved for T2-08** — canonical score persistence, direct reference, incomplete state; grade/other consumers open | Alex Campos Velazquez | 2026-12-06 |
 | D-03 | Whether grade is always re-derived after scale changes or may be manually assigned | Open | — | — |
 | D-04 | Salary-band, percentile, indicator/regression, benefits, performance, and historical-period formulas and rounding | **Partially approved for T2-08** — integer/no-rounding and max-1000 only; other formulas open | Alex Campos Velazquez | 2026-12-06 |
