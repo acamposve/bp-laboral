@@ -3,14 +3,14 @@
 | Field | Value |
 |---|---|
 | Status | **Planning draft — authorized Slice 0 foundation underway; Slice 0 acceptance pending** |
-| Version | 0.12 |
+| Version | 0.13 |
 | Date | 2026-12-06 |
 | Companion plan | [`MIGRATION_PLAN.md`](./MIGRATION_PLAN.md) |
 | Audit record | [`AUDIT_2026-12-06.md`](./AUDIT_2026-12-06.md) |
 | Persistence baseline | [`PERSISTENCE_BASELINE.md`](./PERSISTENCE_BASELINE.md) |
 | Governing document | [`constitution.md`](../../constitution.md) (amendments A-001, A-002); ADRs [`0001`](../adr/0001-pin-dotnet-lts.md) and [`0002`](../adr/0002-sdk-11-0-100-pin.md) |
 | Total tasks | **84** top-level (S0: 15, S1: 16, S2: 16, S3: 16, S4: 9, S5: 12), plus 5 child tasks from splits |
-| Changes made | 2026-12-06 (0.12): **T0-07 executed and closed** — golden-master comparator, deterministic ETL rerun harness, cross-tenant matrix, synthetic-fixture guard, and Playwright/axe accessibility scan; CI wired; T0-08/T0-09 unblocked. T0-05b acceptance evidence recorded. 2026-12-06 (0.11): **T0-06a executed and closed** — EF Core/Npgsql baseline, typed options, conditional registration, empty baseline migration, pinned `dotnet-ef` 10.0.15, and PostgreSQL-backed tests. No decision gate was closed and no business schema was created. |
+| Changes made | 2026-12-06 (0.13): **T0-08 executed and closed** — deterministic synthetic-only scenario generator, PII/secret guard coverage, and PostgreSQL JSONB load into a disposable fixture schema; no business schema or data-policy decision created. 2026-12-06 (0.12): **T0-07 executed and closed** — golden-master comparator, deterministic ETL rerun harness, cross-tenant matrix, synthetic-fixture guard, and Playwright/axe accessibility scan; CI wired; T0-08/T0-09 unblocked. T0-05b acceptance evidence recorded. 2026-12-06 (0.11): **T0-06a executed and closed** — EF Core/Npgsql baseline, typed options, conditional registration, empty baseline migration, pinned `dotnet-ef` 10.0.15, and PostgreSQL-backed tests. No decision gate was closed and no business schema was created. |
 
 > **No PII or secrets.** Tasks name sensitive tables/columns only to scope controls. No real users, workers, salaries, documents, passwords, keys, or connection strings are included.
 
@@ -46,7 +46,7 @@
 
 - `Ready (pending prerequisites/owner input)` — the task's immediate next action is owner input or preparation; this is **not** implementation approval.
 - `Blocked (gate)` — at least one named decision gate must close before the task can start.
-- `In progress` · `Done` · `Deferred` — execution states; **T0-01, T0-02, T0-05, T0-06a, T0-07, and T0-13 are Done**, no top-level task is in progress or deferred.
+- `In progress` · `Done` · `Deferred` — execution states; **T0-01, T0-02, T0-05, T0-06a, T0-07, T0-08, and T0-13 are Done**, no top-level task is in progress or deferred.
 
 ---
 
@@ -64,7 +64,7 @@
 ### Dependency graph
 
 ```text
-T0-01 → T0-02 → T0-05/T0-06a → T0-07 → T0-09/T0-10 → T0-15
+T0-01 → T0-02 → T0-05/T0-06a → T0-07 → T0-08/T0-09/T0-10 → T0-15
 T0-06b (D-01-gated) → T1-15 and any business-schema work
 T0-03/T0-04 (evidence) ──────────────────────────────┘
 T0-12/T0-13/T0-14 can run in parallel after T0-02; T0-05b/T0-11b/T0-13b are follow-ups of their parents.
@@ -235,7 +235,7 @@ T3-16 + T1-16 → T5-01/T5-02 → T5-03/T5-04 → T5-05/T5-06 → T5-07/T5-08 �
   - Golden-master comparator supports decimals, nulls, rounding metadata, and explicit exceptions.
   - Accessibility harness runs at least one page scan and fails on serious violations.
   - Test data is synthetic; a guard test fails if a real-looking PII fixture is committed.
-- **CI evidence (2026-12-06):** backend run [47699099074](https://github.com/acamposve/bp-laboral/actions/runs/47699099074) passed 65/65 with PostgreSQL and 0 skipped; web run [47699099083](https://github.com/acamposve/bp-laboral/actions/runs/47699099083) passed the axe scan (1/1) and web tests (22 passed, 1 PostgreSQL-dependent readiness test skipped in that job).
+- **CI evidence (2026-12-06):** backend run [47699099074](https://github.com/acamposve/bp-laboral/actions/runs/47699099074) passed 65/65 with PostgreSQL and 0 skipped before T0-08; web run [47699099083](https://github.com/acamposve/bp-laboral/actions/runs/47699099083) passed the axe scan (1/1) and web tests (22 passed, 1 PostgreSQL-dependent readiness test skipped in that job).
 - **Status detail (2026-12-06):** `T0-07a` (PostgreSQL executed in CI) is **Done**. The remaining axes are now implemented: `tests/Bplaboral.TestHarness` (golden-master comparator, ETL rerun, cross-tenant matrix, synthetic-fixture guard) and `tests/Bplaboral.AccessibilityTests` (Playwright + axe). The backend job filters out `Category=Accessibility`; the web job starts the app and runs the scan. No SQLite substitute is used.
 
 ### T0-07a — PostgreSQL executed in CI (D-01-independent)
@@ -257,10 +257,11 @@ T3-16 + T1-16 → T5-01/T5-02 → T5-03/T5-04 → T5-05/T5-06 → T5-07/T5-08 �
 
 - **Layer:** `tests/*`, `Bplaboral.Infrastructure` (test-only fixture builder)
 - **Depends on:** T0-07 · **Parallel:** yes
-- **Status:** Ready (prerequisite T0-07 satisfied; synthetic-only; real-data derivation permanently excluded by A-002)
+- **Status:** Done (2026-12-06; synthetic-only; no real-data derivation or business-schema changes)
 - **Evidence:** `constitution.md:113`, `:135` and amendment **A-002** (synthetic-only; no anonymization path); snapshot PII columns (`matriz_nomina.nombre/documento`, `usuarios.email/password`) named only to scope prohibitions. Specification: `docs/migration/SYNTHETIC_FIXTURES_SPEC.md` (deterministic scenarios, `83`/`0`, `ca=1`/`ca=2`, edge cases, prohibitions).
 - **Gates:** G-NET resolved; D-01 only for any real-data derivation.
-- **Tests:** D — generator invariants; PG — load into test schema; W — n/a; GM — fixture determinism; ETL — repeatable output; SEC — PII scan; A11Y — n/a.
+- **Tests:** D — generator invariants and synthetic-only guard; PG — generated JSON loaded as JSONB in a disposable `synthetic_fixture` schema; W — n/a; GM — deterministic unapproved case; ETL — repeatable generated inputs; SEC — PII/secret guard; A11Y — n/a.
+- **Verification (2026-12-06, CI procedure):** `dotnet restore --locked-mode` — PASS; `dotnet format --verify-no-changes` — PASS; Debug/Release `-warnaserror` builds — PASS; backend with ephemeral PostgreSQL 18.6 and `BPLABORAL_REQUIRE_POSTGRES=1` — PASS 72/72, 0 skipped, `verify_trx_results.py` PASS; web tests — 22 passed, 1 PostgreSQL-dependent readiness skip without a server; Playwright + axe — PASS 1/1. No production schema, dump, or legacy file was accessed.
 - **Acceptance criteria:**
   - Deterministic seed produces companies, users, departments, jobs, scales, payroll-like rows, benefits, and evaluations without real data.
   - Generator covers exceptional tenants (`83`, `0`) and category split (`1`/`2`).
@@ -1405,12 +1406,12 @@ T3-16 + T1-16 → T5-01/T5-02 → T5-03/T5-04 → T5-05/T5-06 → T5-07/T5-08 �
 
 | Slice | Tasks | Ready (pending prerequisites/owner input) | Blocked (gate) | Done |
 |---|---:|---:|---:|---:|
-| S0 | 15 | 4 | 5 | 6 |
+| S0 | 15 | 3 | 5 | 7 |
 | S1 | 16 | 0 | 16 | 0 |
 | S2 | 16 | 1 | 15 | 0 |
 | S3 | 16 | 0 | 16 | 0 |
 | S4 | 9 | 0 | 9 | 0 |
 | S5 | 12 | 0 | 12 | 0 |
-| **Total** | **84** | **5** | **73** | **6** |
+| **Total** | **84** | **4** | **73** | **7** |
 
-> Counts cover the 84 top-level tasks only; child tasks created by splits (`T0-05b`, `T0-06a`, `T0-06b`, `T0-11b`, `T0-13b`) are tracked inside their parent and do not change the totals. **T0-06 is counted under Done** because its D-01-independent scope (`T0-06a`) is complete and verified; `T0-06b` remains Blocked on D-01 and is tracked as a child. **Done:** T0-01 (toolchain pin/ADR — SDK `11.0.100` per ADR 0002), T0-02 (solution scaffold/build/test), T0-05 (AppHost/ServiceDefaults + Web startup; readiness follow-up `T0-05b` Done), T0-06a (EF Core/PostgreSQL persistence baseline, 2026-12-06), T0-07 (all seven harness axes, 2026-12-06), and T0-13 (observability baseline; schema gap carried to T0-13b). **Ready:** T0-03 (evidence pack re-verified; table map and signed dispositions outstanding), T0-08 (synthetic fixtures), T0-09 (remaining CI gates), T0-12 (route tests added, redirect implementation pending), and T2-08 (14/12 arithmetic/owner confirmation). **Blocked:** tasks whose named gates/prerequisites remain open, including D-01/D-07/D-08 and all later-slice work. T0-15 (Slice 0 acceptance) remains blocked by D-01 evidence.
+> Counts cover the 84 top-level tasks only; child tasks created by splits (`T0-05b`, `T0-06a`, `T0-06b`, `T0-11b`, `T0-13b`) are tracked inside their parent and do not change the totals. **T0-06 is counted under Done** because its D-01-independent scope (`T0-06a`) is complete and verified; `T0-06b` remains Blocked on D-01 and is tracked as a child. **Done:** T0-01 (toolchain pin/ADR — SDK `11.0.100` per ADR 0002), T0-02 (solution scaffold/build/test), T0-05 (AppHost/ServiceDefaults + Web startup; readiness follow-up `T0-05b` Done), T0-06a (EF Core/PostgreSQL persistence baseline, 2026-12-06), T0-07 (all seven harness axes, 2026-12-06), T0-08 (synthetic fixture generator and PostgreSQL test load, 2026-12-06), and T0-13 (observability baseline; schema gap carried to T0-13b). **Ready:** T0-03 (evidence pack re-verified; table map and signed dispositions outstanding), T0-09 (remaining CI gates), T0-12 (route tests added, redirect implementation pending), and T2-08 (14/12 arithmetic/owner confirmation). **Blocked:** tasks whose named gates/prerequisites remain open, including D-01/D-07/D-08 and all later-slice work. T0-15 (Slice 0 acceptance) remains blocked by D-01 evidence.

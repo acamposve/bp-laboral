@@ -20,7 +20,8 @@ public sealed class SyntheticFixtureGuardTests
     public void Guard_AcceptsReservedDomainAndSyntheticMarkers()
     {
         const string text = """
-            {"email":"worker@example.invalid","documento":"SYNTH-DOC-9001-001","salary":"SYNTHETIC","token":"SYNTHETIC"}
+            {"email":"worker@example.invalid","documento":"SYNTH-DOC-9001-001","salary":"SYNTHETIC","token":"SYNTHETIC","contains_secrets":false}
+            token: false
             """;
 
         Assert.Empty(SyntheticFixtureGuard.ScanText("synthetic.json", text));
@@ -42,5 +43,21 @@ public sealed class SyntheticFixtureGuardTests
         Assert.Contains(violations, violation => violation.Rule == "unsafe-document");
         Assert.Contains(violations, violation => violation.Rule == "real-looking-salary");
         Assert.Contains(violations, violation => violation.Rule == "secret-value");
+    }
+
+    [Fact]
+    public void Guard_RejectsConnectionStringsAndSigningKeysWithoutExposingValues()
+    {
+        const string text = """
+            connection_string: Host=example.invalid
+            signing_key: value-that-must-not-be-reported
+            api_token: value-that-must-not-be-reported
+            client_secret: value-that-must-not-be-reported
+            """;
+
+        IReadOnlyList<SyntheticFixtureViolation> violations = SyntheticFixtureGuard.ScanText("unsafe.json", text);
+
+        Assert.Equal(4, violations.Count);
+        Assert.All(violations, violation => Assert.Equal("[REDACTED]", violation.Excerpt));
     }
 }

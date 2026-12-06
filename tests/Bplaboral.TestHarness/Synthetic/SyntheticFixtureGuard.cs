@@ -16,7 +16,7 @@ public static class SyntheticFixtureGuard
     private static readonly Regex EmailRegex = new(@"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}", RegexOptions.NonBacktracking);
     private static readonly Regex DocumentRegex = new(@"(?i)\b(?:documento|cedula|cédula|dni|national[_-]?id)\b\s*[:=]\s*[""']?(?<value>[0-9]{6,12})", RegexOptions.NonBacktracking);
     private static readonly Regex SalaryRegex = new(@"(?i)\b(?:salary|salario|sueldo)\b\s*[:=]\s*[""']?(?<value>[0-9][0-9.,]*)", RegexOptions.NonBacktracking);
-    private static readonly Regex SecretRegex = new(@"(?i)\b(?:password|pwd|secret|api[_-]?key|token)\b\s*[:=]\s*[""']?(?<value>[^""'\s,;]+)", RegexOptions.NonBacktracking);
+    private static readonly Regex SecretRegex = new(@"(?i)\b(?:password|pwd|secret[_-]?key|(?:client[_-]?)?secret|credential|(?:api|access|refresh|session|auth)[_-]?token|token|bearer|api[_-]?key|connection[_-]?string|signing[_-]?key|encryption[_-]?key|private[_-]?key)\b\s*[:=]\s*[""']?(?<value>[^""'\s,;]+)", RegexOptions.NonBacktracking);
 
     public static IReadOnlyList<SyntheticFixtureViolation> ScanDirectory(string root)
     {
@@ -85,6 +85,7 @@ public static class SyntheticFixtureGuard
             string value = match.Groups["value"].Value;
             if (value.Contains("SYNTH", StringComparison.OrdinalIgnoreCase)
                 || value.Contains("[REDACTED", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(value, "false", StringComparison.OrdinalIgnoreCase)
                 || value.StartsWith('<'))
             {
                 continue;

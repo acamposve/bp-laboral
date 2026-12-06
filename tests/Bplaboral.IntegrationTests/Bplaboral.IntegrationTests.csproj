@@ -25,6 +25,7 @@
     <ProjectReference Include="..\..\src\Bplaboral.Domain\Bplaboral.Domain.csproj" />
     <ProjectReference Include="..\..\src\Bplaboral.Application\Bplaboral.Application.csproj" />
     <ProjectReference Include="..\..\src\Bplaboral.Infrastructure\Bplaboral.Infrastructure.csproj" />
+    <ProjectReference Include="..\Bplaboral.TestHarness\Bplaboral.TestHarness.csproj" />
   </ItemGroup>
 
 </Project>
