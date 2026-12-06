@@ -81,6 +81,20 @@ REFERENCE_MAP: Dict[str, Tuple[str, str]] = {
     "id_sub_menu_level_3": ("menu_sub_level_3", "id_sub_menu_level_3"),
 }
 
+PLAN_NO_ACTIVE_PHP_REFERENCE_TABLES = {
+    "archivos_subidos", "auditoria", "beneficios_calculos", "beneficios_niveles",
+    "cargos_10082023", "departamentos_descripcion", "descripcioncargosadmon",
+    "descripcioncargostaller", "leyes", "matriz_beneficios_empresa",
+    "matriz_beneficios_empresa_calculos", "matriz_beneficios_empresa_detalle",
+    "matriz_inicial_beneficios", "matriz_inicial_beneficios_calculos",
+    "matriz_inicial_beneficios_niveles", "matriz_inicial_glosario",
+    "matriz_inicial_links_interes", "matriz_nomina_respaldo_fran", "matrizcalculo",
+    "matrizcalculodetalle", "matrizdatos", "matrizresultados", "matrizresultadosdetalle",
+    "menu25072023", "menu_sub25072023", "menu_sub_level_2_25072023",
+    "menu_sub_level_3_25072023", "periodo", "relaciones_externas_descripcion",
+    "revision", "roles", "temp_importar_matrizdatos", "usuarios_marketing",
+}
+
 UNRESOLVED = "UNRESOLVED"
 ALLOWED_DISPOSITIONS = (
     UNRESOLVED,
@@ -92,6 +106,7 @@ ALLOWED_DISPOSITIONS = (
 
 CSV_COLUMNS = [
     "table_name",
+    "context_hint",
     "row_count",
     "column_count",
     "primary_key",
@@ -100,12 +115,18 @@ CSV_COLUMNS = [
     "has_categoria",
     "has_ca",
     "php_reference_count",
+    "php_reference_evidence",
+    "no_php_name_occurrence",
+    "plan_33_no_active_php_reference",
+    "menu_evidence",
     "candidate_reference_checks",
     "unmapped_reference_columns",
     "disposition",
     "owner_decision",
     "owner_date",
     "archive_location",
+    "retention_owner",
+    "recoverability",
     "notes",
 ]
 
@@ -412,6 +433,38 @@ def _php_reference_counts(php_root: Path, table_names: Iterable[str]) -> Dict[st
     return counts
 
 
+def _context_hint(table_name: str) -> str:
+    """A deterministic name-family hint, never a disposition."""
+    name = table_name.lower()
+    if name.startswith("menu") or name.startswith("menu_sub"):
+        return "menu/navigation evidence"
+    if name.startswith(("empresa", "pais", "tipo_", "frecuencia", "moneda", "sector")):
+        return "company/reference catalog"
+    if name.startswith(("usuario", "permiso", "rol", "token", "auditoria", "revision")):
+        return "auth/security/audit evidence"
+    if name.startswith(("cargo", "departamento", "escala", "valoracion", "descripcion")):
+        return "job architecture evidence"
+    if name.startswith(("matriz_nomina", "periodo", "nomina")):
+        return "payroll evidence"
+    if name.startswith(("beneficio", "nivel_organizativo")):
+        return "benefits evidence"
+    if name.startswith(("competencia", "evaluacion", "matriz_desempeno", "objetivo", "tarea")):
+        return "performance evidence"
+    if name.startswith(("documento", "leyes", "archivo", "upload")):
+        return "documents/files evidence"
+    if name.startswith(("matriz_resultado", "matriz_jerarquizacion", "indicador", "percentil")):
+        return "compensation analysis evidence"
+    return "unclassified name family"
+
+
+def _menu_evidence(table: TableEvidence) -> str:
+    name = table.name.lower()
+    columns = {column.lower() for column in table.columns}
+    if name.startswith("menu") or "id_menu" in columns or "id_sub_menu" in columns:
+        return "menu_table_or_reference"
+    return "none"
+
+
 def _notes(table: TableEvidence) -> str:
     notes: List[str] = []
     if not table.columns:
@@ -452,6 +505,7 @@ def build_rows(
         records.append(
             {
                 "table_name": name,
+                "context_hint": _context_hint(name),
                 "row_count": str(table.row_count),
                 "column_count": str(table.column_count),
                 "primary_key": "NONE_DECLARED",
@@ -460,6 +514,10 @@ def build_rows(
                 "has_categoria": "yes" if table.has_categoria else "no",
                 "has_ca": "yes" if table.has_ca else "no",
                 "php_reference_count": str(php_counts.get(name, 0)),
+                "php_reference_evidence": "name_occurrences_gt_0" if php_counts.get(name, 0) > 0 else "no_name_occurrence",
+                "no_php_name_occurrence": "yes" if php_counts.get(name, 0) == 0 else "no",
+                "plan_33_no_active_php_reference": "yes" if name in PLAN_NO_ACTIVE_PHP_REFERENCE_TABLES else "no",
+                "menu_evidence": _menu_evidence(table),
                 "candidate_reference_checks": (
                     "; ".join(checks_by_table[name])
                     if checks_by_table[name]
@@ -470,6 +528,8 @@ def build_rows(
                 "owner_decision": "",
                 "owner_date": "",
                 "archive_location": "",
+                "retention_owner": "",
+                "recoverability": "",
                 "notes": _notes(table),
             }
         )
@@ -523,14 +583,19 @@ def render_markdown(
     lines.append("## How to use")
     lines.append("")
     lines.append("1. Review each table and its structural signals.")
-    lines.append("2. Copy the template to an owner-controlled working record before signing")
+    lines.append("2. `context_hint`, `php_reference_evidence`, `no_php_name_occurrence`,")
+    lines.append("   `plan_33_no_active_php_reference`, and `menu_evidence` are observed/name-derived")
+    lines.append("   evidence only; they are not dispositions. The plan-33 marker is copied from")
+    lines.append("   the plan's evidence list, not an active-writer verification.")
+    lines.append("3. Copy the template to an owner-controlled working record before signing")
     lines.append("   (for example `table_reconciliation.signed.csv`). Keep the generated")
     lines.append("   template all `UNRESOLVED`.")
-    lines.append("3. In the working record, set `disposition` to exactly one of `keep`,")
+    lines.append("4. In the working record, set `disposition` to exactly one of `keep`,")
     lines.append("   `owner-confirmation`, `dead/archive`, `new-only` (or leave `UNRESOLVED`).")
-    lines.append("4. Record owner name/date and archive location for dead/archive decisions.")
-    lines.append("5. Reconcile the totals to 36/11/27 or record a superseding owner decision.")
-    lines.append("6. Do not edit `row_count` by hand; regenerate with the script after a fresh dump.")
+    lines.append("5. Record owner name/date, archive location, retention owner, and recoverability")
+    lines.append("   for dead/archive decisions.")
+    lines.append("6. Reconcile the totals to 36/11/27 or record a superseding owner decision.")
+    lines.append("7. Do not edit `row_count` by hand; regenerate with the script after a fresh dump.")
     lines.append("")
     lines.append("Regenerate:")
     lines.append("")
@@ -542,15 +607,16 @@ def render_markdown(
     lines.append("## Table template")
     lines.append("")
     lines.append(
-        "| Table | Rows | Cols | id_empresa | codempresa | categoria | ca | PHP refs | Candidate reference checks | Unmapped ref columns | Disposition | Owner | Date | Archive |"
+        "| Table | Context hint | Rows | Cols | id_empresa | codempresa | categoria | ca | PHP refs | PHP evidence | No PHP name occurrence | Plan 33 no-active | Menu evidence | Candidate reference checks | Unmapped ref columns | Disposition | Owner | Date | Archive | Retention owner | Recoverability |"
     )
     lines.append(
-        "|---|---:|---:|---|---|---|---|---:|---|---|---|---|---|---|"
+        "|---|---|---:|---:|---|---|---|---|---:|---|---|---|---|---|---|---|---|---|---|---|---|"
     )
     for record in records:
         lines.append(
-            "| `{table}` | {rows} | {cols} | {ie} | {ce} | {cat} | {ca} | {php} | {refs} | {unmapped} | **{disp}** |  |  |  |".format(
+            "| `{table}` | {context} | {rows} | {cols} | {ie} | {ce} | {cat} | {ca} | {php} | {phpev} | {nophp} | {plan33} | {menu} | {refs} | {unmapped} | **{disp}** |  |  |  |  |  |".format(
                 table=record["table_name"],
+                context=record["context_hint"],
                 rows=record["row_count"],
                 cols=record["column_count"],
                 ie=record["has_id_empresa"],
@@ -558,6 +624,10 @@ def render_markdown(
                 cat=record["has_categoria"],
                 ca=record["has_ca"],
                 php=record["php_reference_count"],
+                phpev=record["php_reference_evidence"],
+                nophp=record["no_php_name_occurrence"],
+                plan33=record["plan_33_no_active_php_reference"],
+                menu=record["menu_evidence"],
                 refs=record["candidate_reference_checks"],
                 unmapped=record["unmapped_reference_columns"],
                 disp=record["disposition"],

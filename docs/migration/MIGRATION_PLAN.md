@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Status | **Planning draft — scaffold, harness, CI gates, and route compatibility complete; Slice 0 not accepted; business slices gated** |
-| Version | 0.20 |
+| Version | 0.21 |
 | Date | 2026-12-06 |
 | Governing documents | [`constitution.md`](../../constitution.md) (binding, amendment A-001); [`docs/adr/0001-pin-dotnet-lts.md`](../adr/0001-pin-dotnet-lts.md) (Accepted; SDK pin superseded); [`docs/adr/0002-sdk-11-0-100-pin.md`](../adr/0002-sdk-11-0-100-pin.md) (Accepted) |
 | Target | **`net10.0`** built with **.NET SDK `11.0.100`** and runtime `10.0.15`, ASP.NET Core MVC + Razor, Aspire-orchestrated modular monolith, PostgreSQL + EF Core |
@@ -39,7 +39,7 @@
 | Target solution | **.NET 10 target framework scaffold exists** (`net10.0` built with SDK `11.0.100`): `BPlaboral.slnx`, Domain/Application/Infrastructure/Web/AppHost/ServiceDefaults, five test projects, CPM, lock files, health/observability baseline, and an **EF Core/PostgreSQL persistence baseline** (T0-06a: empty baseline migration, no business tables); no business schema or logic | `global.json`, `BPlaboral.slnx`, build/test results, `docs/migration/PERSISTENCE_BASELINE.md` |
 | ADRs | **ADR 0001 Accepted** for the .NET LTS baseline; **ADR 0002 Accepted** re-pins SDK `11.0.100`; no other ADRs present | `docs/adr/0001-pin-dotnet-lts.md`, `docs/adr/0002-sdk-11-0-100-pin.md` |
 | Migration reports | **None present** | same |
-| Table map | **Per-table document absent.** Constitution cites 36 keep / 11 owner-confirmation / 27 dead-or-archive; 74 tables remain `UNRESOLVED` | `constitution.md:88-93`; `table_reconciliation.template.*`; §2.3 |
+| Table map | **Per-table document absent.** Constitution cites 36 keep / 11 owner-confirmation / 27 dead-or-archive; 74 tables remain `UNRESOLVED`. The worklist now carries context/name-reference evidence and blank retention/recoverability fields | `constitution.md:88-93`; `table_reconciliation.template.*`; §2.3 |
 | Tests / CI | **Seven harness axes exist** (112 C#/browser cases across five test projects, plus six Python scanner tests: unit, PostgreSQL integration, web, golden-master, ETL, security/tenancy, accessibility, and synthetic-fixture guard); CI includes secret/PII scans, dependency audit, migration drift, and 14-day artifact retention (T0-09, verified 2026-12-06) | `dotnet test` results; `.github/workflows/*`; §3.7 |
 
 ### 1.2 What this plan delivers
@@ -816,6 +816,7 @@ If a gate remains open past a wave's planning window, the wave does not silently
 | 2026-12-05 | 0.8 | AppHost/ServiceDefaults, `/alive`/`/health`, PII-safe logging/correlation, and route-inventory tests added; T0-13 complete; T0-05 runtime pending; no schema/business logic | Migration lead |
 | 2026-12-06 | 0.9 | Owner re-pinned the toolchain to SDK `11.0.100` (ADR 0002, constitution A-001); target framework unchanged at `net10.0`. Dump filename updated to `Legacy/BPlaboral_database_dump.sql` (same SHA-256). Evidence base re-verified against the present `Legacy/` tree; Verification & Blockers split into current and historical blocks. No gate was closed and no schema/business logic was added | Migration lead |
 | 2026-12-06 | 0.10 | Owner decisions recorded as constitution **A-002**: legacy tree never versioned (and purged at decommission), synthetic-only fixtures (no anonymization path), D-06/D-07 confirmed Open with no signed baseline. Plan updated accordingly and T0-06 split into T0-06a/T0-06b in the backlog. No gate closed, no behavior change | Migration lead |
+| 2026-12-06 | 0.21 | T0-03 74-table evidence worklist expanded with context/reference evidence and retention/recoverability fields; all dispositions remain UNRESOLVED | Migration lead |
 | 2026-12-06 | 0.20 | T2-08 pure domain score service verified in hosted CI (111 backend cases, axe 1/1); persistence/maximum/rounding remain D-02/D-04 | Migration lead |
 | 2026-12-06 | 0.19 | T0-14 local backup/restore drill verified in hosted CI: synthetic data, counts/checksum verified, post-switch delta detected; production RPO/RTO remains D-08 | Migration lead |
 | 2026-12-06 | 0.18 | T0-12 approved route map verified in hosted CI: 100-route catalog, redirects/query rules, 404 policy deferral, canonical HTTPS, and tests; 102 backend cases + axe 1/1 | Migration lead |
