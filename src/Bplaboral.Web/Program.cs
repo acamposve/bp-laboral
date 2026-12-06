@@ -10,6 +10,7 @@ builder.Services.AddControllersWithViews();
 // PostgreSQL persistence baseline (T0-06a). Registers the DbContext only when
 // ConnectionStrings:Default is supplied externally; otherwise the app runs without a database.
 builder.Services.AddBplaboralPersistence(builder.Configuration);
+builder.Services.AddBplaboralRuntimeValidation(builder.Configuration, builder.Environment);
 
 var app = builder.Build();
 app.UseCorrelationId();
