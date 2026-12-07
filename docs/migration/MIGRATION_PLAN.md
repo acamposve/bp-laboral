@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Status | **Planning draft — scaffold, harness, CI gates, and route compatibility complete; Slice 0 not accepted; business slices gated** |
-| Version | 0.25 |
+| Version | 0.26 |
 | Date | 2026-12-06 |
 | Governing documents | [`constitution.md`](../../constitution.md) (binding, amendment A-001); [`docs/adr/0001-pin-dotnet-lts.md`](../adr/0001-pin-dotnet-lts.md) (Accepted; SDK pin superseded); [`docs/adr/0002-sdk-11-0-100-pin.md`](../adr/0002-sdk-11-0-100-pin.md) (Accepted) |
 | Target | **`net10.0`** built with **.NET SDK `11.0.100`** and runtime `10.0.15`, ASP.NET Core MVC + Razor, Aspire-orchestrated modular monolith, PostgreSQL + EF Core |
@@ -21,7 +21,7 @@
 1. **`constitution.md` is binding; ADR 0001 (`Accepted`) records the .NET LTS pin and ADR 0002 re-pins the SDK.** There is still no per-table table map or migration report in the workspace (evidence in §2.3). The constitution's aggregate 36/11/27 dispositions cannot be reproduced per table from what is present. This plan does **not** invent those dispositions; reconciling them is gate **T0-03/D-01**. The repository dump is the owner-directed working snapshot (SHA-256 recorded in §2.2).
 2. **The database snapshot is provisional.** `Legacy/BPlaboral_database_dump.sql` is dated **2024-04-26**. Every count in this plan derived from it is a *snapshot observation*, not approved production truth (`constitution.md:74-86`).
 3. **No production access, data load, credential use, or cutover is authorized by this document.** Those actions require the approval gates in `constitution.md:100` and `constitution.md:159`.
-4. **D-02 and D-04 are partially approved for T2-08; D-01 is approved; D-03/D-05/D-08 and the remaining D-02/D-04 scope remain open; D-06/D-07 are open with no signed decision** (`constitution.md:181-190`; amendment A-002). Slices whose behavior depends on them remain blocked. Do not implement a guessed formula, tenant rule, or permission mapping.
+4. **D-02 and D-04 are partially approved for T2-08; D-01 and D-03 are approved; D-05/D-08 and the remaining D-02/D-04 scope remain open; D-06/D-07 are open with no signed decision** (`constitution.md:181-190`; amendment A-002). Slices whose behavior depends on them remain blocked. Do not implement a guessed formula, tenant rule, or permission mapping.
 5. **G-NET is resolved.** `global.json` pins SDK **`11.0.100`** with `rollForward: latestPatch` and `allowPrerelease: false`; the target framework stays `net10.0` on runtime **`10.0.15`**. ADR 0002 (Accepted) records the re-pin and ADR 0001 remains the record of the original decision. `BPlaboral.slnx` and the scaffold projects exist; build/test/format pass with zero warnings under the new SDK (see Verification & Blockers).
 6. **The legacy application remains the fallback** until each slice is accepted. Exactly one authoritative writer per live mutable resource is required (`constitution.md:139-147`).
 
@@ -40,7 +40,7 @@
 | ADRs | **ADR 0001 Accepted** for the .NET LTS baseline; **ADR 0002 Accepted** re-pins SDK `11.0.100`; no other ADRs present | `docs/adr/0001-pin-dotnet-lts.md`, `docs/adr/0002-sdk-11-0-100-pin.md` |
 | Migration reports | **None present** | same |
 | Table map | **Final signed map exists.** 41 keep / 0 owner-confirmation / 33 dead/archive in `table_reconciliation.owner.csv`; 33/33 archive records complete; template remains 74/74 `UNRESOLVED` | `docs/decisions/decision-d-01-final-003.md`; `table_reconciliation.owner.csv`; §2.3 |
-| Tests / CI | **Seven harness axes exist** (115 C#/browser cases across five test projects, plus six Python scanner tests: unit, PostgreSQL integration, web, golden-master, ETL, security/tenancy, accessibility, and synthetic-fixture guard); CI includes secret/PII scans, dependency audit, migration drift, and 14-day artifact retention (T0-09, verified 2026-12-06) | `dotnet test` results; `.github/workflows/*`; §3.7 |
+| Tests / CI | **Seven harness axes exist** (131 C#/browser cases across five test projects, plus six Python scanner tests: unit, PostgreSQL integration, web, golden-master, ETL, security/tenancy, accessibility, and synthetic-fixture guard); CI includes secret/PII scans, dependency audit, migration drift, and 14-day artifact retention (T0-09, verified 2026-12-06) | `dotnet test` results; `.github/workflows/*`; §3.7 |
 
 ### 1.2 What this plan delivers
 
@@ -514,7 +514,7 @@ Strictly: S0 → S1 → S2 → S3. S4 depends on S1 (organizational levels and c
 
 **Gate status**
 - **D-02** is approved for T2-08 canonical score/direct/incomplete persistence; grade and other consumers remain blocked.
-- **D-03** blocks re-derive vs manual grade.
+- **D-03** is approved (derived-only; direct uses direct-score provenance); re-grade persistence still depends on D-02.
 - **D-01** blocks importing legacy job data.
 - Category arithmetic (14/12 unweighted sum) is established by the constitution and code, so the factor model and sum service can proceed; **persisting a canonical grade** cannot.
 
@@ -707,7 +707,7 @@ A slice is not accepted until the owner signs: domain rules, authorization polic
 |---|---|---|---|---|
 | **D-01** | Fresh production schema/data and disposition of the 11 owner-confirmation tables; 74-table reconciliation sign-off | **Approved 2026-12-06** — 74-table final map 41/0/33; snapshot accepted for design/migration; T0-04 is only an optional operational refresh | Production schema generation/ETL; S1–S5 imports; any drop/merge | Evidence inventory, solution scaffold, test harness, synthetic fixtures; repo dump evidence work |
 | **D-02** | Canonical score/grade when legacy copies disagree; direct-format and missing-detail valuations | **Partially approved for T2-08** — canonical score persistence, direct reference, and incomplete state; grade and other consumers remain open | S2 score/grade persistence; S3 reports consuming grade | 14/12 factor model, sum computation, provenance design |
-| **D-03** | Grade always re-derived after scale change vs manually assignable | **Open** | S2 scale-change/re-grade; S3 grade-based reports | Scale CRUD, validation, score service |
+| **D-03** | Grade always re-derived after scale change vs manually assignable | **Approved 2026-12-06** — Option A derived-only; direct uses direct score with explicit provenance; gaps/overlaps explicit | S2 scale-change/re-grade; S3 grade-based reports | Scale CRUD, validation, score service |
 | **D-04** | Salary-band, percentile, indicator/regression, benefits, performance, historical-period formulas and rounding | **Partially approved for T2-08** — integer/no-rounding and max-1000 only; other formulas open | S3 bands/indicators/percentiles; S4 calculations; S5 scoring/categories | Schemas, capture harness, non-formula CRUD |
 | **D-05** | Monthly income vs annual package; salary-frequency conversions | **Open** | S3 salary components/factor/currency | Schema/staging and import plumbing; not component semantics |
 | **D-06** | Shared catalog visibility/mutation for tenant `83`; classification/disposition of tenant `0` | **Open — no signed owner decision** (A-002). Constraints that are *not* decisions: no silent cross-tenant leaks; shared `83` read-only until approved; `0` denied in customer flows | S1 catalogs/tenancy; S3 tenant-0 payroll; S4 levels; S5 competencies | Customer-only test tenants, explicit exceptions, read-only shared catalog |
@@ -779,7 +779,7 @@ This applies to every gate in §6.1 and §6.2 (`D-01`–`D-08`, `G-EVID`, `G-FRE
 | 0 (conditional, weeks 1–2) | Evidence recovery, snapshot anchoring, .NET pin ADR, golden-master protocol | D-01, G-EVID, G-FRESH (G-NET resolved) | Evidence inventory, checksum/intake protocol, ADR accepted, capture-protocol design; no dispositions or data load | T0-03/T0-04/T0-01 decisions recorded; snapshot SHA anchored |
 | 1 (conditional, weeks 2–5) | Solution foundation, Aspire/Postgres, EF baseline, CI, test harness, security baseline | D-01 for business schema content (G-NET resolved; scaffold complete) | optional PostgreSQL container verification, non-business EF baseline, CI, harness, security baseline, synthetic fixtures | T0-02 complete; Slice 0 accepted (T0-15) after remaining Slice 0 tasks |
 | 2 (conditional, weeks 5–10) | Slice 1: company/auth/tenancy/permissions/catalogs | D-06, D-07, D-01 | Tenant/permission interfaces and catalog read models/mocks; 30-column inventory; no `83`/`0` policy, mapping, or import | Slice 1 accepted (T1-16); D-01/D-06/D-07 resolved |
-| 3 (conditional, weeks 9–15) | Slice 2: departments/scales/jobs/descriptions/valuation | D-01, D-02, D-03 | 14/12 score service, provenance model, scale validation, descriptions model; no canonical grade/direct policy or import | Slice 2 accepted (T2-16); D-01/D-02/D-03 resolved |
+| 3 (conditional, weeks 9–15) | Slice 2: departments/scales/jobs/descriptions/valuation | D-02, D-06/D-07, T1-16 | 14/12 score service, grade derivation, provenance model, scale validation, descriptions model; persistence/re-grade remain D-02-gated | Slice 2 accepted (T2-16); D-02 and dependency gates resolved |
 | 4 (conditional, weeks 14–22) | Slice 3 payroll/bands/results; Slice 4 benefits model in parallel after S1 | D-01, D-04, D-05 (S3), D-06 | Payroll schema/import staging, band/benefit models, capture harness, synthetic cases; no formula/rounding claims | S3/S4 accepted (T3-16/T4-09); D-01/D-04/D-05/D-06 resolved |
 | 5 (conditional, weeks 20–26) | Slice 5 performance; hardening; cutover readiness | D-01, D-04, D-06, D-08 | Performance models/UI shells, competency catalog interfaces, hardening; no scoring/categories or production cutover | S5 accepted (T5-12); D-01/D-04/D-06 resolved; D-08 before any production cutover |
 
@@ -816,6 +816,7 @@ If a gate remains open past a wave's planning window, the wave does not silently
 | 2026-12-05 | 0.8 | AppHost/ServiceDefaults, `/alive`/`/health`, PII-safe logging/correlation, and route-inventory tests added; T0-13 complete; T0-05 runtime pending; no schema/business logic | Migration lead |
 | 2026-12-06 | 0.9 | Owner re-pinned the toolchain to SDK `11.0.100` (ADR 0002, constitution A-001); target framework unchanged at `net10.0`. Dump filename updated to `Legacy/BPlaboral_database_dump.sql` (same SHA-256). Evidence base re-verified against the present `Legacy/` tree; Verification & Blockers split into current and historical blocks. No gate was closed and no schema/business logic was added | Migration lead |
 | 2026-12-06 | 0.10 | Owner decisions recorded as constitution **A-002**: legacy tree never versioned (and purged at decommission), synthetic-only fixtures (no anonymization path), D-06/D-07 confirmed Open with no signed baseline. Plan updated accordingly and T0-06 split into T0-06a/T0-06b in the backlog. No gate closed, no behavior change | Migration lead |
+| 2026-12-06 | 0.26 | D-03 approved: pure grade derivation, direct provenance, and explicit gap/overlap/incomplete states; persistence/re-grade remain D-02-gated | Migration lead |
 | 2026-12-06 | 0.25 | T0-12 route contract test result formally approved (19/19, 0 failed/skipped); no route or gate change | Migration lead |
 | 2026-12-06 | 0.24 | D-01 final approved: 41 keep / 0 owner-confirmation / 33 dead/archive; 33/33 archive records complete; T0-04 is only an optional operational refresh | Migration lead |
 | 2026-12-06 | 0.23 | T2-08 verified with canonical PostgreSQL persistence, 1000 caps, decimal rejection, and direct/incomplete provenance; D-02/D-04 remain partially open outside T2-08 | Migration lead |
@@ -1059,9 +1060,9 @@ Preserved as recorded. Where a line below states the SDK version, **ADR 0002 sup
   - `dotnet build BPlaboral.slnx -warnaserror` — PASS (0 warnings, 0 errors; 11 projects).
   - `dotnet build BPlaboral.slnx -warnaserror --no-restore` — PASS (0 warnings, 0 errors; 11 projects).
   - `dotnet build BPlaboral.slnx -c Release -warnaserror --no-restore` — PASS (0 warnings, 0 errors).
-  - `dotnet test BPlaboral.slnx --filter "Category!=Accessibility"` with a local ephemeral PostgreSQL 18.6 — PASS (114 passed, 0 failed, 0 skipped: TestHarness 24, Unit 16, Integration 25, Web 49).
+  - `dotnet test BPlaboral.slnx --filter "Category!=Accessibility"` with a local ephemeral PostgreSQL 18.6 — PASS (130 passed, 0 failed, 0 skipped: TestHarness 24, Unit 32, Integration 25, Web 49).
   - `dotnet test tests/Bplaboral.TestHarness` — PASS (24 golden-master/ETL/security/synthetic-guard/generator/operations cases).
-  - `dotnet test BPlaboral.slnx --no-build --configuration Release --filter "Category!=Accessibility"` with PostgreSQL — PASS (114 passed; 0 skipped).
+  - `dotnet test BPlaboral.slnx --no-build --configuration Release --filter "Category!=Accessibility"` with PostgreSQL — PASS (130 passed; 0 skipped).
   - `BPLABORAL_A11Y_BASE_URL=http://127.0.0.1:5080 dotnet test tests/Bplaboral.AccessibilityTests --configuration Release` — PASS (1 axe scan; initial target-size violation fixed in `site.css`).
   - `dotnet sln BPlaboral.slnx list` — PASS (11 projects: 6 source + 5 test projects).
   - `dotnet format BPlaboral.slnx --verify-no-changes --no-restore` — PASS.

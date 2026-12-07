@@ -3,14 +3,14 @@
 | Field | Value |
 |---|---|
 | Status | **Planning draft — authorized Slice 0 foundation underway; Slice 0 acceptance pending** |
-| Version | 0.25 |
+| Version | 0.26 |
 | Date | 2026-12-06 |
 | Companion plan | [`MIGRATION_PLAN.md`](./MIGRATION_PLAN.md) |
 | Audit record | [`AUDIT_2026-12-06.md`](./AUDIT_2026-12-06.md) |
 | Persistence baseline | [`PERSISTENCE_BASELINE.md`](./PERSISTENCE_BASELINE.md) |
 | Governing document | [`constitution.md`](../../constitution.md) (amendments A-001, A-002); ADRs [`0001`](../adr/0001-pin-dotnet-lts.md) and [`0002`](../adr/0002-sdk-11-0-100-pin.md) |
 | Total tasks | **84** top-level (S0: 15, S1: 16, S2: 16, S3: 16, S4: 9, S5: 12), plus 5 child tasks from splits |
-| Changes made | 2026-12-06 (0.25): **T0-12 route result formally approved** — 19/19 route tests, 0 failed, 0 skipped; `T0-12-ROUTES-001-APPROVAL` recorded; no route or gate change. 2026-12-06 (0.24): **D-01 final approved** — 41 keep / 0 owner-confirmation / 33 dead/archive; 33/33 archive records complete; D-01 closed on snapshot `aaf49d36…`; T0-04 remains only an optional operational refresh. 2026-12-06 (0.23): **T2-08 Done** — canonical PostgreSQL persistence, integer/max-1000 rules, decimal rejection, and direct/incomplete provenance implemented under T2-08-PERSISTENCE-001; D-02/D-04 remain partially open outside T2-08. 2026-12-06 (0.22): **T0-03 approved** — 74-table owner worklist signed 36 keep / 11 owner-confirmation / 27 dead/archive; 27 archive/retention/recoverability records complete; D-01 table-map baseline approved, 11 final business/migration decisions and T0-04 fresh snapshot remain open. 2026-12-06 (0.21): **T0-03 evidence worklist expanded** — 74 rows now carry context/name-reference evidence, plan-33 marker, and blank retention/recoverability fields; all dispositions remain UNRESOLVED. 2026-12-06 (0.20): **T2-08 pure score service implemented** — owner decision T2-08-SCORE-PURE-001 applied; 14/12 factor catalog, null/zero/negative/unknown/overflow behavior, and tests; persistence/limits/rounding remain blocked by D-02/D-04. T0-03 decision D-01-TABLE-MAP-001 recorded but the 11 owner-confirmation rows and archive fields are still missing. 2026-12-06 (0.19): **T0-14 local drill executed and closed** — synthetic PostgreSQL backup/restore, checksum/count verification, post-switch delta detection, writer-lease and file-manifest harnesses; D-08 production policy remains open. 2026-12-06 (0.18): **T0-12 executed and closed** — approved 100-route compatibility catalogue, canonical-host/HTTPS guard, internal redirects, query mapping, 404 policy deferral, and route tests. 2026-12-06 (0.17): **T0-13b executed and closed** — allow-listed log schema, safe scope fields, exception-message removal, W3C trace-context acceptance, metrics-label policy, and EF sensitive-logging test. 2026-12-06 (0.16): **T0-11b executed and closed** — fail-closed runtime configuration validation for deployed environments, non-sensitive failure codes, and startup tests; hosted CI verified; production secret-store selection remains D-08. 2026-12-06 (0.15): **T0-09 executed and closed** — secret/PII scanners with unit tests, dependency vulnerability audit, migration-drift check, branch-protection-compatible job names, and 14-day artifact retention; hosted CI verified. 2026-12-06 (0.14): **T0-09 gates implemented** — secret/PII scanners with unit tests, dependency vulnerability audit, migration-drift check, branch-protection-compatible job names, and 14-day artifact retention. 2026-12-06 (0.13): **T0-08 executed and closed** — deterministic synthetic-only scenario generator, PII/secret guard coverage, and PostgreSQL JSONB load into a disposable fixture schema; no business schema or data-policy decision created. 2026-12-06 (0.12): **T0-07 executed and closed** — golden-master comparator, deterministic ETL rerun harness, cross-tenant matrix, synthetic-fixture guard, and Playwright/axe accessibility scan; CI wired; T0-08/T0-09 unblocked. T0-05b acceptance evidence recorded. 2026-12-06 (0.11): **T0-06a executed and closed** — EF Core/Npgsql baseline, typed options, conditional registration, empty baseline migration, pinned `dotnet-ef` 10.0.15, and PostgreSQL-backed tests. No decision gate was closed and no business schema was created. |
+| Changes made | 2026-12-06 (0.26): **D-03 approved** — pure grade derivation with inclusive bands, explicit gap/overlap/scale/category states, canonical/direct provenance, and incomplete non-calculability; persistence/re-grade integration remains gated by D-02. 2026-12-06 (0.25): **T0-12 route result formally approved** — 19/19 route tests, 0 failed, 0 skipped; `T0-12-ROUTES-001-APPROVAL` recorded; no route or gate change. 2026-12-06 (0.24): **D-01 final approved** — 41 keep / 0 owner-confirmation / 33 dead/archive; 33/33 archive records complete; D-01 closed on snapshot `aaf49d36…`; T0-04 remains only an optional operational refresh. 2026-12-06 (0.23): **T2-08 Done** — canonical PostgreSQL persistence, integer/max-1000 rules, decimal rejection, and direct/incomplete provenance implemented under T2-08-PERSISTENCE-001; D-02/D-04 remain partially open outside T2-08. 2026-12-06 (0.22): **T0-03 approved** — 74-table owner worklist signed 36 keep / 11 owner-confirmation / 27 dead/archive; 27 archive/retention/recoverability records complete; D-01 table-map baseline approved, 11 final business/migration decisions and T0-04 fresh snapshot remain open. 2026-12-06 (0.21): **T0-03 evidence worklist expanded** — 74 rows now carry context/name-reference evidence, plan-33 marker, and blank retention/recoverability fields; all dispositions remain UNRESOLVED. 2026-12-06 (0.20): **T2-08 pure score service implemented** — owner decision T2-08-SCORE-PURE-001 applied; 14/12 factor catalog, null/zero/negative/unknown/overflow behavior, and tests; persistence/limits/rounding remain blocked by D-02/D-04. T0-03 decision D-01-TABLE-MAP-001 recorded but the 11 owner-confirmation rows and archive fields are still missing. 2026-12-06 (0.19): **T0-14 local drill executed and closed** — synthetic PostgreSQL backup/restore, checksum/count verification, post-switch delta detection, writer-lease and file-manifest harnesses; D-08 production policy remains open. 2026-12-06 (0.18): **T0-12 executed and closed** — approved 100-route compatibility catalogue, canonical-host/HTTPS guard, internal redirects, query mapping, 404 policy deferral, and route tests. 2026-12-06 (0.17): **T0-13b executed and closed** — allow-listed log schema, safe scope fields, exception-message removal, W3C trace-context acceptance, metrics-label policy, and EF sensitive-logging test. 2026-12-06 (0.16): **T0-11b executed and closed** — fail-closed runtime configuration validation for deployed environments, non-sensitive failure codes, and startup tests; hosted CI verified; production secret-store selection remains D-08. 2026-12-06 (0.15): **T0-09 executed and closed** — secret/PII scanners with unit tests, dependency vulnerability audit, migration-drift check, branch-protection-compatible job names, and 14-day artifact retention; hosted CI verified. 2026-12-06 (0.14): **T0-09 gates implemented** — secret/PII scanners with unit tests, dependency vulnerability audit, migration-drift check, branch-protection-compatible job names, and 14-day artifact retention. 2026-12-06 (0.13): **T0-08 executed and closed** — deterministic synthetic-only scenario generator, PII/secret guard coverage, and PostgreSQL JSONB load into a disposable fixture schema; no business schema or data-policy decision created. 2026-12-06 (0.12): **T0-07 executed and closed** — golden-master comparator, deterministic ETL rerun harness, cross-tenant matrix, synthetic-fixture guard, and Playwright/axe accessibility scan; CI wired; T0-08/T0-09 unblocked. T0-05b acceptance evidence recorded. 2026-12-06 (0.11): **T0-06a executed and closed** — EF Core/Npgsql baseline, typed options, conditional registration, empty baseline migration, pinned `dotnet-ef` 10.0.15, and PostgreSQL-backed tests. No decision gate was closed and no business schema was created. |
 
 > **No PII or secrets.** Tasks name sensitive tables/columns only to scope controls. No real users, workers, salaries, documents, passwords, keys, or connection strings are included.
 
@@ -56,7 +56,7 @@
 |---|---:|---|---|
 | S0 Foundation/evidence | 15 | T0-01/T0-02 done; T0-03/T0-04 evidence work; other S0 tasks per prerequisites | D-01, G-EVID, D-08 (deploy only) |
 | S1 Company/auth/tenancy/catalogs | 16 | Core S0 tasks T0-05/06/07/10 done; T0-15 acceptance does not freeze S1 start | D-06, D-07, D-01 |
-| S2 Departments/scales/jobs/valuation | 16 | S1 tenancy + permissions done | D-02, D-03, D-01 |
+| S2 Departments/scales/jobs/valuation | 16 | S1 tenancy + permissions done | D-02, D-06/D-07, T1-16; D-01/D-03 approved |
 | S3 Payroll/bands/results/percentiles | 16 | S2 jobs + S1 tenancy/permissions | D-04, D-05, D-06, D-01 |
 | S4 Benefits | 9 | S1 levels/catalogs (calculation after D-04) | D-04, D-06, D-01 |
 | S5 Performance | 12 | S1 competencies + S3 payroll link | D-04, D-06, D-01 |
@@ -674,9 +674,9 @@ T3-16 + T1-16 → T5-01/T5-02 → T5-03/T5-04 → T5-05/T5-06 → T5-07/T5-08 �
 
 - **Layer:** `Bplaboral.Domain`, `Bplaboral.Infrastructure`, `Bplaboral.Web`
 - **Depends on:** T1-16 · **Parallel:** yes
-- **Status:** Blocked (D-01/D-03 for behavior)
+- **Status:** Blocked (T1-16 dependency: D-06/D-07)
 - **Evidence:** `tipo_escala_empresarial` (9 columns; 148 rows; 15 scale IDs); `empresas.id_escala_administrativo/planta` strings; 3 missing admin/5 missing plant refs; 3 gaps/3 overlaps; `cargos/class.crud.php:517-549`.
-- **Gates:** D-01, D-03.
+- **Gates:** D-06/D-07 via T1-16; D-01/D-03 resolved.
 - **Tests:** D — range validation (gap/overlap/duplicate grade); PG — constraints/import; W — scale screen; GM — n/a; ETL — reference reconciliation; SEC — tenant scope; A11Y — tables/forms.
 - **Acceptance criteria:**
   - Scale identity is a typed value, not a collated string join.
@@ -688,9 +688,9 @@ T3-16 + T1-16 → T5-01/T5-02 → T5-03/T5-04 → T5-05/T5-06 → T5-07/T5-08 �
 
 - **Layer:** `Bplaboral.Application`, `Bplaboral.Domain`, `Bplaboral.Web`
 - **Depends on:** T2-03, T2-05 · **Parallel:** no
-- **Status:** **Blocked (D-03)**
+- **Status:** Blocked (D-02; T2-03/T2-05 dependencies)
 - **Evidence:** `escalas/class.crud.php:206-256` (UPDATE `cargos.grado` by score range for both categories; valuation copies untouched); snapshot 156/298 admin and 31/72 workshop grade disagreements.
-- **Gates:** **D-03**, D-02.
+- **Gates:** **D-02**; D-03 approved, dependencies T2-03/T2-05.
 - **Tests:** D — re-grade policy/preview; PG — transaction/audit; W — preview/apply; GM — before/after grade cases; ETL — n/a; SEC — tenant scope; A11Y — confirmation.
 - **Acceptance criteria:**
   - Owner-approved policy: always re-derive, manual override, or hybrid.
@@ -703,9 +703,9 @@ T3-16 + T1-16 → T5-01/T5-02 → T5-03/T5-04 → T5-05/T5-06 → T5-07/T5-08 �
 
 - **Layer:** `Bplaboral.Domain`, `Bplaboral.Application`, `Bplaboral.Infrastructure`
 - **Depends on:** T2-02, T2-03 · **Parallel:** yes
-- **Status:** Blocked (D-02/D-03 for grade fields)
+- **Status:** Blocked (D-02; T2-02/D-06)
 - **Evidence:** `cargos` (12 columns; 409 rows; 326 admin/83 workshop; 62 zero score; 69 blank grade; 26 orphan department; 14 category mismatch); `cargos/class.crud.php:72-240`.
-- **Gates:** D-01, D-02, D-03.
+- **Gates:** D-02, D-06; D-01/D-03 resolved.
 - **Tests:** D — category/dept consistency and uniqueness; PG — constraints; W — n/a; GM — n/a; ETL — orphans; SEC — tenant scope; A11Y — n/a.
 - **Acceptance criteria:**
   - Job belongs to one tenant, one department, one category; department category must match.
@@ -791,9 +791,9 @@ T3-16 + T1-16 → T5-01/T5-02 → T5-03/T5-04 → T5-05/T5-06 → T5-07/T5-08 �
 
 - **Layer:** `Bplaboral.Domain`, `Bplaboral.Application`
 - **Depends on:** T2-09/T2-10 · **Parallel:** no
-- **Status:** **Blocked (D-02, D-03)**
+- **Status:** Blocked (D-02; T2-09/T2-10 dependency)
 - **Evidence:** `cargos/class.crud.php:1300-1336` (`minimo <= puntaje <= maximo`, category); `escalas/class.crud.php:206-256` (re-derive `cargos.grado` only); snapshot 156/298 + 31/72 grade disagreements.
-- **Gates:** **D-02**, **D-03**.
+- **Gates:** **D-02**; D-03 approved. Base derivation service exists; persistence/re-grade integration remains gated.
 - **Tests:** D — lookup boundaries/staleness; PG — persisted vs derived; W — grade display; GM — threshold cases; ETL — n/a; SEC — n/a; A11Y — n/a.
 - **Acceptance criteria:**
   - Grade lookup uses the company+category scale and inclusive bounds; no match is explicit.
@@ -819,9 +819,9 @@ T3-16 + T1-16 → T5-01/T5-02 → T5-03/T5-04 → T5-05/T5-06 → T5-07/T5-08 �
 
 - **Layer:** `Bplaboral.Infrastructure`, `Bplaboral.Application`
 - **Depends on:** T2-01…T2-12 · **Parallel:** no
-- **Status:** **Blocked (D-01, D-02, D-03)**
+- **Status:** Blocked (D-02; T2-01…T2-12 dependencies)
 - **Evidence:** snapshot 242 departments, 409 cargos, 323/84 valuations, 260/77 descriptions; 25/12 valuation orphans, 26 cargo orphans, 1 duplicate admin valuation, 26 category mismatches.
-- **Gates:** **D-01**, **D-02**, **D-03**.
+- **Gates:** **D-02**; D-01/D-03 resolved.
 - **Tests:** D — n/a; PG — staged import; W — n/a; GM — imported score/grade samples; ETL — counts/checksums/idempotency/encoding/orphans; SEC — PII-safe; A11Y — n/a.
 - **Acceptance criteria:**
   - Departments, scales, jobs, descriptions, valuations import deterministically with staging and checksums.
@@ -833,9 +833,9 @@ T3-16 + T1-16 → T5-01/T5-02 → T5-03/T5-04 → T5-05/T5-06 → T5-07/T5-08 �
 
 - **Layer:** `tests/Bplaboral.UnitTests`, `tests/Bplaboral.IntegrationTests`
 - **Depends on:** T2-08…T2-12 · **Parallel:** no
-- **Status:** Blocked (D-02, D-03)
+- **Status:** Blocked (D-02; T2-08…T2-12 dependencies)
 - **Evidence:** `constitution.md:68`, `:131`; observed thresholds 230/290 and max 1000.
-- **Gates:** **D-02**, **D-03**.
+- **Gates:** **D-02**; D-03 approved.
 - **Tests:** GM — 14/12 sums, boundaries, direct/missing detail, stale grade; D — same rules; PG — persisted values; W — n/a; ETL — capture reproducibility; SEC — n/a; A11Y — n/a.
 - **Acceptance criteria:**
   - Owner-approved cases cover zero, null, min/max, threshold, above-max, direct, detailed, stale.
@@ -847,9 +847,9 @@ T3-16 + T1-16 → T5-01/T5-02 → T5-03/T5-04 → T5-05/T5-06 → T5-07/T5-08 �
 
 - **Layer:** `Bplaboral.Web`
 - **Depends on:** T2-07, T2-09, T2-10, T2-11 · **Parallel:** no
-- **Status:** Blocked by gates
+- **Status:** Blocked (D-02, D-07; T2-11 dependency)
 - **Evidence:** legacy screens (`cargos/index.php` 627 lines; valuation 2,582/1,974 lines); `constitution.md:116-122`.
-- **Gates:** D-02, D-03, D-07.
+- **Gates:** D-02, D-07; D-03 approved.
 - **Tests:** D — n/a; PG — n/a; W — flows; GM — n/a; ETL — n/a; SEC — authz; A11Y — scans/keyboard.
 - **Acceptance criteria:**
   - Category context visible; admin/workshop factor sets rendered correctly.
@@ -861,9 +861,9 @@ T3-16 + T1-16 → T5-01/T5-02 → T5-03/T5-04 → T5-05/T5-06 → T5-07/T5-08 �
 
 - **Layer:** all
 - **Depends on:** T2-01…T2-15 · **Parallel:** no
-- **Status:** Blocked by gates
+- **Status:** Blocked (D-02; S2 acceptance dependencies)
 - **Evidence:** plan §4.3 exit criteria; `constitution.md:137`, `:144`.
-- **Gates:** D-01, D-02, D-03.
+- **Gates:** D-02; D-01/D-03 resolved.
 - **Tests:** D — full unit suite; PG — full integration suite; W — full web suite; GM — all slice masters; ETL — import report; SEC — full tenancy/security suite; A11Y — full scans.
 - **Acceptance criteria:**
   - All exit criteria pass with evidence.
@@ -1408,7 +1408,7 @@ T3-16 + T1-16 → T5-01/T5-02 → T5-03/T5-04 → T5-05/T5-06 → T5-07/T5-08 �
 | Legacy area | Tables | Slice | Primary gates |
 |---|---|---|---|
 | Company/users/permissions/catalogs | `empresas`, `usuarios`, `permisos`, `paises`, `tipo_*`, `glosario`, `links_interes`, `documento` | S1 | D-06, D-07, D-01 |
-| Departments/scales/jobs/valuation | `departamentos`, `tipo_escala_empresarial`, `cargos`, `descripcion_cargos_*`, `valoracioncargos*` | S2 | D-02, D-03, D-01 |
+| Departments/scales/jobs/valuation | `departamentos`, `tipo_escala_empresarial`, `cargos`, `descripcion_cargos_*`, `valoracioncargos*` | S2 | D-02, D-06/D-07; D-01/D-03 approved |
 | Payroll/bands/results | `matriz_nomina`, `periodo`, `matriz_jerarquizacion`, `matriz_resultados` | S3 | D-04, D-05, D-06, D-01 |
 | Benefits | `beneficios`, `periodos`, `beneficios_nivel_organizativo`, `nivel_organizativo`, old `matriz_beneficios_*` | S4 | D-04, D-06, D-01 |
 | Performance | `competencias`, `objetivo`, `tarea`, `evaluacion_*`, `matriz_desempeno` | S5 | D-04, D-06, D-01 |
