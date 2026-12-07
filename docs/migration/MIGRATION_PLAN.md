@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Status | **Planning draft — scaffold, harness, CI gates, and route compatibility complete; Slice 0 not accepted; business slices gated** |
-| Version | 0.24 |
+| Version | 0.25 |
 | Date | 2026-12-06 |
 | Governing documents | [`constitution.md`](../../constitution.md) (binding, amendment A-001); [`docs/adr/0001-pin-dotnet-lts.md`](../adr/0001-pin-dotnet-lts.md) (Accepted; SDK pin superseded); [`docs/adr/0002-sdk-11-0-100-pin.md`](../adr/0002-sdk-11-0-100-pin.md) (Accepted) |
 | Target | **`net10.0`** built with **.NET SDK `11.0.100`** and runtime `10.0.15`, ASP.NET Core MVC + Razor, Aspire-orchestrated modular monolith, PostgreSQL + EF Core |
@@ -816,6 +816,7 @@ If a gate remains open past a wave's planning window, the wave does not silently
 | 2026-12-05 | 0.8 | AppHost/ServiceDefaults, `/alive`/`/health`, PII-safe logging/correlation, and route-inventory tests added; T0-13 complete; T0-05 runtime pending; no schema/business logic | Migration lead |
 | 2026-12-06 | 0.9 | Owner re-pinned the toolchain to SDK `11.0.100` (ADR 0002, constitution A-001); target framework unchanged at `net10.0`. Dump filename updated to `Legacy/BPlaboral_database_dump.sql` (same SHA-256). Evidence base re-verified against the present `Legacy/` tree; Verification & Blockers split into current and historical blocks. No gate was closed and no schema/business logic was added | Migration lead |
 | 2026-12-06 | 0.10 | Owner decisions recorded as constitution **A-002**: legacy tree never versioned (and purged at decommission), synthetic-only fixtures (no anonymization path), D-06/D-07 confirmed Open with no signed baseline. Plan updated accordingly and T0-06 split into T0-06a/T0-06b in the backlog. No gate closed, no behavior change | Migration lead |
+| 2026-12-06 | 0.25 | T0-12 route contract test result formally approved (19/19, 0 failed/skipped); no route or gate change | Migration lead |
 | 2026-12-06 | 0.24 | D-01 final approved: 41 keep / 0 owner-confirmation / 33 dead/archive; 33/33 archive records complete; T0-04 is only an optional operational refresh | Migration lead |
 | 2026-12-06 | 0.23 | T2-08 verified with canonical PostgreSQL persistence, 1000 caps, decimal rejection, and direct/incomplete provenance; D-02/D-04 remain partially open outside T2-08 | Migration lead |
 | 2026-12-06 | 0.22 | T0-03 table map approved 36/11/27; 27 dead/archive records complete; D-01 table-map baseline approved, 11 final decisions and T0-04 remain open | Migration lead |
