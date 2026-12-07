@@ -2,15 +2,17 @@
 
 | Field | Value |
 |---|---|
-| Status | **Planning draft — scaffold, harness, CI gates, and route compatibility complete; Slice 0 not accepted; business slices gated** |
-| Version | 0.26 |
-| Date | 2026-12-06 |
+| Status | **Planning draft — Slice 0 foundation 15/21 units Done; Slice 0 acceptance pending owner review; business slices gated** |
+| Version | 0.27 |
+| Date | 2026-12-07 |
 | Governing documents | [`constitution.md`](../../constitution.md) (binding, amendment A-001); [`docs/adr/0001-pin-dotnet-lts.md`](../adr/0001-pin-dotnet-lts.md) (Accepted; SDK pin superseded); [`docs/adr/0002-sdk-11-0-100-pin.md`](../adr/0002-sdk-11-0-100-pin.md) (Accepted) |
 | Target | **`net10.0`** built with **.NET SDK `11.0.100`** and runtime `10.0.15`, ASP.NET Core MVC + Razor, Aspire-orchestrated modular monolith, PostgreSQL + EF Core |
 | Scope of this document | Migration sequencing, slice boundaries, evidence register, decision gates, acceptance criteria |
 | Companion task list | [`TASK_BACKLOG.md`](./TASK_BACKLOG.md) |
-| Audit record | [`AUDIT_2026-12-06.md`](./AUDIT_2026-12-06.md) — toolchain re-pin, legacy evidence verification, repository repair, and the contradiction register |
-| Changes made in this step | Toolchain re-pin replayed across the document (SDK `10.0.115` → `11.0.100`, TFM unchanged at `net10.0`), dump filename updated to the file the owner incorporated, owner decisions A-002 applied (legacy never versioned, synthetic-only fixtures, D-06/D-07 confirmed Open), and the evidence base re-verified against the present `Legacy/` tree on 2026-12-06. **No business schema, legacy table disposition, fixture data, or production data was created.** |
+| Audit records | [`AUDIT_2026-12-06.md`](./AUDIT_2026-12-06.md) — toolchain re-pin, legacy evidence verification, repository repair, contradiction register; [`AUDIT_2026-12-07_REMEDIATION.md`](./AUDIT_2026-12-07_REMEDIATION.md) — current-state reconciliation, PR #27 review, decision dossiers |
+| Changes made in this step | 2026-12-07: current-state reconciliation — D-01 approved/closed (41/0/33) and T0-03 Done; D-03 approved with its pure service in open PR #27; stale D-01/table-map statements marked superseded; G-EVID row corrected; no business schema, data, or gate change. 2026-12-06: toolchain re-pin replayed across the document (SDK `10.0.115` → `11.0.100`, TFM unchanged at `net10.0`), dump filename updated, owner decisions A-002 applied, evidence base re-verified. **No business schema, legacy table disposition, fixture data, or production data was created.** |
+
+> **Current-state reconciliation (2026-12-07).** **D-01 is approved and closed** on the working snapshot (`D-01-FINAL-003`: 41 keep / 0 owner-confirmation / 33 dead/archive; 33/33 archive records complete) and **T0-03 is Done**. The signed per-table record is `docs/migration/table_reconciliation.owner.csv`; the generated template remains 74/74 `UNRESOLVED` by design. **D-03 is approved**; its pure derivation service and decision record are in open PR #27 and are **not merged into `main`**. **D-06 and D-07 remain Open.** Progress is **16 of 90 task units Done, 71 Blocked, 2 Ready (T0-06b, T0-15), T0-06 split**; no slice has owner-signed acceptance. Any statement below that still describes D-01, T0-03, or the table map as missing or Open is superseded by this note and by [`AUDIT_2026-12-07_REMEDIATION.md`](./AUDIT_2026-12-07_REMEDIATION.md); dated change-log and verification blocks are preserved as written.
 
 > **No PII or secrets.** This plan contains schema facts, file/line citations, and aggregate counts only. It deliberately contains no worker names, identity documents, salary amounts, credentials, connection strings, or real company/user rows. Column names such as `nombre`, `documento`, and `sueldo_base` identify sensitive columns; they do not reproduce values.
 
@@ -18,7 +20,7 @@
 
 ## 0. Read this first
 
-1. **`constitution.md` is binding; ADR 0001 (`Accepted`) records the .NET LTS pin and ADR 0002 re-pins the SDK.** There is still no per-table table map or migration report in the workspace (evidence in §2.3). The constitution's aggregate 36/11/27 dispositions cannot be reproduced per table from what is present. This plan does **not** invent those dispositions; reconciling them is gate **T0-03/D-01**. The repository dump is the owner-directed working snapshot (SHA-256 recorded in §2.2).
+1. **`constitution.md` is binding; ADR 0001 (`Accepted`) records the .NET LTS pin and ADR 0002 re-pins the SDK.** The 74-table map is signed and closed under **D-01-FINAL-003** (41 keep / 0 owner-confirmation / 33 dead/archive) in `docs/migration/table_reconciliation.owner.csv`; **T0-03 is Done**. Migration reports remain absent (**G-EVID**). The repository dump is the owner-directed working snapshot (SHA-256 in §2.2); it is not a fresh production dump and T0-04 is an optional operational refresh.
 2. **The database snapshot is provisional.** `Legacy/BPlaboral_database_dump.sql` is dated **2024-04-26**. Every count in this plan derived from it is a *snapshot observation*, not approved production truth (`constitution.md:74-86`).
 3. **No production access, data load, credential use, or cutover is authorized by this document.** Those actions require the approval gates in `constitution.md:100` and `constitution.md:159`.
 4. **D-02 and D-04 are partially approved for T2-08; D-01 and D-03 are approved; D-05/D-08 and the remaining D-02/D-04 scope remain open; D-06/D-07 are open with no signed decision** (`constitution.md:181-190`; amendment A-002). Slices whose behavior depends on them remain blocked. Do not implement a guessed formula, tenant rule, or permission mapping.
@@ -69,12 +71,12 @@ Open gates halt gate-dependent **behavior**, not all work. G-NET is resolved, so
 
 ### 1.4 Recommended immediate actions (next 10 working days)
 
-1. Owner supplies or authorizes recovery of the **missing table map and migration reports** (T0-03); ADR 0001 is now Accepted. Without the table map, no table is dropped, merged, or omitted. Preparation helper/template: `scripts/reconcile_legacy_evidence.py` and `docs/migration/table_reconciliation.template.md` (74 tables, all `UNRESOLVED`).
-2. The repository dump is the owner-directed **working snapshot** (SHA-256 in §2.2). A fresh production schema/data inventory remains desirable for D-01 final sign-off; keep the 74-table reconciliation template pending. Do not load production data until the sanitization/staging protocol is approved.
+1. Record the **D-06 tenant policy** and **D-07 permission mapping**. They block Slice 1 (T1-01/T1-07/T1-08) and therefore every later slice. The table map is signed (D-01-FINAL-003) and T0-03 is Done; migration reports remain absent (G-EVID).
+2. The repository dump is the owner-directed **working snapshot** (SHA-256 in §2.2). A fresh production schema/data inventory is **optional** per D-01; do not load production data until the staging/secret protocol is approved.
 3. **G-NET is resolved** by ADR 0001 and re-pinned by ADR 0002 (`net10.0` built with SDK `11.0.100`, runtime `10.0.15`). `global.json` and the scaffold solution exist and build/test cleanly.
 4. Approve the **golden-master capture protocol** (§5.1) before any formula work.
 5. Sign the **permission inventory** of all 30 `p_*` columns (T1-08, D-07) and the **tenant `83`/`0` policy** (T1-01/T1-11, D-06). Both gates are **Open with no signed decision** — there is no recorded baseline (constitution amendment A-002).
-6. Continue only Slice 0 tasks that do not depend on open decisions: T0-12 route implementation and the T0-13b observability follow-up. T0-03 still needs owner evidence.
+6. Slice 0 remainder: **T0-06b** needs owner approval of the data conventions, **T0-10** is blocked by D-07, **T0-11** by D-08, and **T0-15** is Ready for the acceptance review. T0-12 and T0-13b are Done.
 7. Use the preparation artifacts `docs/migration/ROUTE_INVENTORY.md` (T0-12) and `docs/migration/SYNTHETIC_FIXTURES_SPEC.md` (T0-08) as inputs. Both are provisional; neither changes a gate status.
 8. Use `docs/migration/SECURITY_BASELINE_SPEC.md` (T0-10) and `docs/migration/ENVIRONMENT_MATRIX.md` (T0-11) as preparation inputs. Both are provisional; neither changes a gate status.
 9. Use `docs/migration/OBSERVABILITY_SPEC.md` (T0-13) and `docs/migration/BACKUP_ROLLBACK_SPEC.md` (T0-14) as preparation inputs. Both are provisional; neither changes a gate status.
@@ -127,6 +129,8 @@ bp-laboral/
 > The row count is from a static parser that respects quoted strings. It is an evidence aid, not a substitute for loading the dump into PostgreSQL/MySQL under an approved isolated environment. Differences must be reported, not hidden.
 
 ### 2.3 Missing planning artifacts (material finding)
+
+> **Superseded for the table map (2026-12-07).** D-01-FINAL-003 signed all 74 dispositions (41 keep / 0 owner-confirmation / 33 dead/archive) and T0-03 is Done; the per-table record is `table_reconciliation.owner.csv`. **Migration reports remain absent.** The text below records the earlier evidence gap and is preserved for history.
 
 At the time of writing:
 
@@ -265,7 +269,7 @@ Menu routes observed in `layouts/menu.php` (and `layouts/menu2.php`):
 
 ### 2.9 Permission inventory (observed, not disposition)
 
-`permisos` has 34 columns: `id_permiso`, `id_usuario`, **30 `p_*` columns**, `created_at`, `updated_at` (`Legacy/BPlaboral_database_dump.sql`, `permisos` DDL; re-verified 2026-12-06). The 30 are 29 `char(1)` flags plus `p_departamentos varchar(1000)`.
+`permisos` has 34 columns: `id_permiso`, `id_usuario`, **30 `p_*` columns**, `created_at`, `updated_at` (`Legacy/BPlaboral_database_dump.sql`, `permisos` DDL; re-verified 2026-12-07). The 30 are 28 `char(1)` flags, `p_editarcompe char(11)` and `p_departamentos varchar(1000)` — the earlier "29 `char(1)`" wording was inaccurate.
 
 | Category | Count | Flags |
 |---|---|---|
@@ -286,6 +290,8 @@ The constitution says 22 are documented as enforced and 8 are not (`constitution
 | Arithmetic candidate (**not approved**) | 24 − 2 generic save flags (`p_cargos`, `p_descripcion`) = 22 | those 2 + 1 menu + 1 scope + 4 unreferenced = 8 | 30 |
 
 The arithmetic candidate reconciles 22+8 numerically by treating the two generic save flags as part of the constitution's 8 “other” flags. It is **not** the official mapping: T1-08 must confirm or replace it under D-07. Until then, all 30 values are preserved, no flag is dropped, and no policy is inferred from this arithmetic.
+
+> **Code-classification correction (2026-12-07).** Re-reading the PHP gates in `AUDIT_2026-12-07_REMEDIATION.md` §9 gives 21 route-section guards, 3 write-endpoint-only guards (`p_cargos`, `p_descripcion`, `p_perfiles`), 1 data scope (`p_departamentos`), 1 menu-only (`p_documentos`) and 4 unused — 30 total. The 24-row “route-section guards” above therefore conflates save-endpoint guards with route guards; the 22/8 partition remains unapproved and is a D-07 decision.
 
 ### 2.10 Security findings that shape Slice 1
 
@@ -719,7 +725,7 @@ A slice is not accepted until the owner signs: domain rules, authorization polic
 | ID | Requirement | Status | Blocks |
 |---|---|---|---|
 | **G-NET** | Pin exact .NET LTS in `global.json` + ADR (`constitution.md:6`, `:20`) | **Resolved — ADR 0001 Accepted, SDK pin superseded by ADR 0002; SDK `11.0.100`, target framework `net10.0`, runtime `10.0.15`** | None; scaffold/build/test complete |
-| **G-EVID** | Recover/authorize the missing table map, ADRs, migration reports; reconcile 36/11/27 | **Partially resolved — 74-table map signed 36/11/27 and archived; migration reports still absent** | D-01 final 11 decisions; migration reports |
+| **G-EVID** | Recover/authorize the missing table map, ADRs, migration reports; reconcile dispositions | **Partially resolved — 74-table map signed and closed (41/0/33, D-01-FINAL-003); migration reports still absent** | Migration reports; no longer blocks D-01 |
 | **G-FRESH** | Fresh checksummed production schema/data inventory | **Resolved/anchored — owner-directed working snapshot is the repository dump, SHA-256 `aaf49d3610966f10fc2e65b3656331a4a021cdb8240352b0af00f9eaeaac301a`** | Working evidence only; fresh production dump still preferred for D-01 sign-off |
 
 ### 6.3 Slice/gate matrix
@@ -783,9 +789,9 @@ This applies to every gate in §6.1 and §6.2 (`D-01`–`D-08`, `G-EVID`, `G-FRE
 | 4 (conditional, weeks 14–22) | Slice 3 payroll/bands/results; Slice 4 benefits model in parallel after S1 | D-01, D-04, D-05 (S3), D-06 | Payroll schema/import staging, band/benefit models, capture harness, synthetic cases; no formula/rounding claims | S3/S4 accepted (T3-16/T4-09); D-01/D-04/D-05/D-06 resolved |
 | 5 (conditional, weeks 20–26) | Slice 5 performance; hardening; cutover readiness | D-01, D-04, D-06, D-08 | Performance models/UI shells, competency catalog interfaces, hardening; no scoring/categories or production cutover | S5 accepted (T5-12); D-01/D-04/D-06 resolved; D-08 before any production cutover |
 
-If a gate remains open past a wave's planning window, the wave does not silently proceed: it records the blocking gate, completes only §6.4 work, and re-plans after the owner decision. The .NET 10 scaffold (T0-01/T0-02), EF baseline (T0-06a), PostgreSQL readiness (T0-05b), CI PostgreSQL (T0-07a), seven-axis harness (T0-07), and synthetic fixture generator (T0-08) are complete; remaining Wave 1 work is T0-03 owner evidence.
+If a gate remains open past a wave's planning window, the wave does not silently proceed: it records the blocking gate, completes only §6.4 work, and re-plans after the owner decision. The .NET 10 scaffold (T0-01/T0-02), EF baseline (T0-06a), PostgreSQL readiness (T0-05b), CI PostgreSQL (T0-07a), seven-axis harness (T0-07), synthetic fixture generator (T0-08), and route compatibility map (T0-12) are complete; remaining Wave 1 work is the D-06/D-07 decisions and the T0-15 acceptance review.
 
-> **Status of that sentence (2026-12-06, after T0-11b).** The EF baseline was delivered by `T0-06a`, CI execution of PostgreSQL by `T0-07a`, the PostgreSQL container path by `T0-05b`, the seven-axis harness by `T0-07`, the synthetic-only generator by `T0-08`, the CI/security gates by `T0-09`, and fail-closed deployed-configuration validation by `T0-11b`. `T0-13b` is complete; `T0-03` still needs owner evidence and `T0-12` route implementation remains. No data/business gate is closed by this note.
+> **Status of that sentence (2026-12-06, after T0-11b).** The EF baseline was delivered by `T0-06a`, CI execution of PostgreSQL by `T0-07a`, the PostgreSQL container path by `T0-05b`, the seven-axis harness by `T0-07`, the synthetic-only generator by `T0-08`, the CI/security gates by `T0-09`, and fail-closed deployed-configuration validation by `T0-11b`. `T0-13b` is complete; `T0-03` still needs owner evidence and `T0-12` route implementation remains. No data/business gate is closed by this note. **(Superseded 2026-12-07: T0-03 is Done under D-01-FINAL-003 and T0-12 is Done.)**
 
 ---
 

@@ -34,7 +34,8 @@ Hosted evidence: backend run `47702533286` (72/72, 0 skipped; scanners, vulnerab
 ## 2. Backend job sequence
 
 1. Locked restore with `CI=true`.
-2. Scanner unit tests: `python3 scripts/test_scanners.py`.
+2. Scanner and evidence-tool unit tests: `python3 scripts/test_scanners.py` and
+   `python3 scripts/test_reconcile_evidence.py`.
 3. Secret scan: `python3 scripts/scan_secrets.py`.
 4. PII scan: `python3 scripts/scan_pii.py`.
 5. Signed table dispositions: `python3 scripts/check_table_dispositions.py`.
