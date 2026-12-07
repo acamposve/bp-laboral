@@ -107,7 +107,7 @@ A **task unit** is one top-level task or one child task: 84 + 6 = **90 units**. 
 | Unit | Status | Remaining blocker | Next action |
 |---|---|---|---|
 | T0-04 | Blocked | Production authorization; **optional** per D-01-FINAL-003 | Owner may waive the refresh or keep it open as an operational task |
-| T0-06 | Split | Parent closes only when T0-06b exists | Track T0-06b |
+| T0-06 | Split | Parent closes only when **T0-06b is Done** (both children Done; the first business migration then exists). T0-06b already exists as a task; its existence does not close the parent | Complete T0-06b after the owner approves the data conventions |
 | T0-06b | Ready | Owner approval of the data conventions proposed in `PERSISTENCE_BASELINE.md`; no business migration is written | Owner approves conventions, then schedule the first business migration |
 | T0-10 | Blocked | D-07 permission policy | Owner decision D-07 |
 | T0-11 | Blocked | D-08 production targets; T0-11b local/CI subset is Done | Owner decision D-08 |
@@ -209,7 +209,7 @@ A **task unit** is one top-level task or one child task: 84 + 6 = **90 units**. 
 
 - **Layer:** `Bplaboral.Infrastructure`, `Bplaboral.Application`, `Bplaboral.Domain`
 - **Depends on:** T0-05 · **Parallel:** yes
-- **Status:** **Split 2026-12-06 by owner authorisation** into `T0-06a` (**Done**) and `T0-06b` (**Ready** — data conventions awaiting owner approval; D-01 is resolved). The parent stays open until the first business migration exists; its D-01-independent scope is complete and verified.
+- **Status:** **Split 2026-12-06 by owner authorisation** into `T0-06a` (**Done**) and `T0-06b` (**Ready** — data conventions awaiting owner approval; D-01 is resolved). The parent stays open until the first business migration exists: **parent Done requires both `T0-06a` and `T0-06b` Done**. `T0-06b` already exists as a task and is Ready, but it is not Done, so the parent remains Split; its D-01-independent scope is complete and verified.
 - **Evidence:** `constitution.md:24` (EF Core migrations are schema source of truth), `:94-98` (identity, precision, encoding), dump `empresas`/`permisos` DDL.
 - **Gates:** G-NET resolved; D-01 approved and no longer blocks `T0-06b`; the remaining prerequisite is owner approval of the data conventions documented in `PERSISTENCE_BASELINE.md`.
 - **Tests:** D — value-object persistence conventions; PG — migration up/down on empty PostgreSQL; W — n/a; GM — n/a; ETL — n/a; SEC — n/a; A11Y — n/a.

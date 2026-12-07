@@ -81,7 +81,7 @@ The following inconsistencies were verified against the files and corrected in [
 | Unit | Status | Remaining blocker | Next action |
 |---|---|---|---|
 | T0-04 | Blocked | Production authorization; optional per D-01-FINAL-003 | Owner may waive the refresh |
-| T0-06 | Split | Parent closes when T0-06b exists | Track T0-06b |
+| T0-06 | Split | Parent closes only when **T0-06b is Done** (both children Done; first business migration exists). T0-06b exists as a task; its existence does not close the parent | Complete T0-06b after owner approval of the conventions |
 | T0-06b | Ready | Owner approval of data conventions; no migration written | Approve conventions, schedule migration |
 | T0-10 | Blocked | D-07 | Owner decision D-07 |
 | T0-11 | Blocked | D-08; T0-11b subset Done | Owner decision D-08 |
@@ -386,12 +386,15 @@ Taxonomy: **21 E-route + 3 E-save + 1 Scope + 1 Menu + 4 Unused = 30.**
 - `cargos`: `puntaje int`, `grado varchar(255)`, `categoria`, `formatodetallado`, timestamps — **no scale id, actor, or provenance**.
 - `valoracioncargosadmon` (323 rows) and `valoracioncargostaller` (84) carry `grado`, `puntaje`, 14/12 factor columns, `acreditacion`, actor, timestamps. `tipo_escala_empresarial` (148 rows) stores bands **in place**, no version; `empresas` stores scale **codes as strings** (48/91 and 47/91 blank).
 - Detailed save executes **two autocommit updates** with client-supplied hidden score/grade; the server never recomputes. Admin: 131 match / **192 mismatch**; workshop 45 / **39 mismatch**; 277/73 all-zero factor rows.
+
 - Direct save updates only `cargos`, never the valuation copy, and does not set `formatodetallado`; a direct save over a detailed cargo leaves a stale factor copy with the flag still `1`.
 - Grade lookup uses the **viewer's** company scale and `fetch()` without ordering; overlaps resolve arbitrarily. Re-grade updates `cargos.grado` only, in three autocommit statements, without history; every valuation grade copy and every out-of-band cargo stays stale. The join lacks a category predicate, so wrong-category bands can be assigned for codes 1–7.
 - Consumers: `matriz-nomina` (filters/selects grade; ~20 hard-coded per-grade aggregates), `matriz-resultados` (filter/group by grade), `matriz-jerarquizacion` (group + lexicographic order + averages), percentile charts. Benefits do **not** consume grade.
 - **T2-08 persists:** `Id`, `Category`, `CanonicalScore`, `DirectScore`, `LegacyScore`, `FactorsJson`, `Provenance`, `Status`, `ReasonCode`, `CreatedAt`. **Not persisted:** cargo/tenant, grade, scale identity/version, algorithm version, actor, staleness, history.
 - No grade history exists; `auditoria` stores only login/logout text; scale bands are overwritten.
 - `GradeDerivationService` (D-03) exists but is not wired to any table.
+
+> **Dated numerical reconciliation (2026-12-07 follow-up).** The earlier figure pair **156/298** and **31/72** measures **grade-copy disagreement** (`cargos.grado` vs `valoracioncargos*.grado` on joined rows). The pair **131/192** and **45/39** measures **score agreement** (`valoracion*.puntaje` vs the unweighted factor sum, all valuation rows). They are different populations and different quantities, not competing counts. Recomputed with `scripts/audit_d02_metrics.py`: administrative grade copies **142 equal / 156 disagree of 298** joined rows; workshop **41 equal / 31 disagree of 72**; administrative score **131 match / 192 mismatch of 323** (277 all-zero-factor rows, of which 189 carry a non-zero stored score; only 3 mismatches involve non-zero factors); workshop score **45/39 of 84** (73 all-zero, all 39 mismatches have a non-zero stored score). Full table and definitions: [`AUDIT_2026-12-07_FOLLOWUP.md`](./AUDIT_2026-12-07_FOLLOWUP.md) §3. No historical number is replaced; this note defines it.
 
 ### 10.2 Alternatives
 
