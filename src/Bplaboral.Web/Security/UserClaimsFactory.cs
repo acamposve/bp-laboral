@@ -45,6 +45,8 @@ public static class UserClaimsFactory
             claims.Add(new Claim(TenantClaimTypes.Permission, AuthorizationPolicies.ProfileRead));
             claims.Add(new Claim(TenantClaimTypes.Permission, AuthorizationPolicies.ProfileUpdate));
             claims.Add(new Claim(TenantClaimTypes.Permission, AuthorizationPolicies.CompaniesCreate));
+            claims.Add(new Claim(TenantClaimTypes.Permission, AuthorizationPolicies.CompaniesRead));
+            claims.Add(new Claim(TenantClaimTypes.Permission, AuthorizationPolicies.CompaniesUpdate));
         }
 
         return new ClaimsPrincipal(new ClaimsIdentity(claims, "BplaboralCookie"));

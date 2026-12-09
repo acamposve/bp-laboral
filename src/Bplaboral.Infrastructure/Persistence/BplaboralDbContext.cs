@@ -56,6 +56,12 @@ public sealed class BplaboralDbContext : DbContext
 
     public DbSet<CompanyMatrix> CompanyMatrices => this.Set<CompanyMatrix>();
 
+    public DbSet<SalaryScale> SalaryScales => this.Set<SalaryScale>();
+
+    public DbSet<SalaryScaleBand> SalaryScaleBands => this.Set<SalaryScaleBand>();
+
+    public DbSet<CompanyProfileAudit> CompanyProfileAudits => this.Set<CompanyProfileAudit>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         var snapshot = modelBuilder.Entity<ValuationScoreSnapshot>();
@@ -185,6 +191,45 @@ public sealed class BplaboralDbContext : DbContext
             .WithMany()
             .HasForeignKey(entity => entity.CompanyId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        var salaryScale = modelBuilder.Entity<SalaryScale>();
+        salaryScale.ToTable("company_salary_scales");
+        salaryScale.HasKey(entity => entity.Id);
+        salaryScale.Property(entity => entity.Category).HasConversion<int>();
+        salaryScale.Property(entity => entity.CreatedAt).HasColumnType("timestamptz");
+        salaryScale.Property(entity => entity.UpdatedAt).HasColumnType("timestamptz");
+        salaryScale.HasIndex(entity => new { entity.CompanyId, entity.Category }).IsUnique();
+        salaryScale.HasOne<Company>()
+            .WithMany()
+            .HasForeignKey(entity => entity.CompanyId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        var salaryBand = modelBuilder.Entity<SalaryScaleBand>();
+        salaryBand.ToTable("company_salary_scale_bands");
+        salaryBand.HasKey(entity => entity.Id);
+        salaryBand.Property(entity => entity.MonthlySalary).HasPrecision(18, 2);
+        salaryBand.HasIndex(entity => new { entity.SalaryScaleId, entity.FromPoints }).IsUnique();
+        salaryBand.HasOne<SalaryScale>()
+            .WithMany()
+            .HasForeignKey(entity => entity.SalaryScaleId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        var profileAudit = modelBuilder.Entity<CompanyProfileAudit>();
+        profileAudit.ToTable("company_profile_audits");
+        profileAudit.HasKey(entity => entity.Id);
+        profileAudit.Property(entity => entity.Action).HasMaxLength(64).IsRequired();
+        profileAudit.Property(entity => entity.OldValue).HasMaxLength(200);
+        profileAudit.Property(entity => entity.NewValue).HasMaxLength(200);
+        profileAudit.Property(entity => entity.CreatedAt).HasColumnType("timestamptz");
+        profileAudit.HasIndex(entity => new { entity.CompanyId, entity.CreatedAt });
+        profileAudit.HasOne<Company>()
+            .WithMany()
+            .HasForeignKey(entity => entity.CompanyId)
+            .OnDelete(DeleteBehavior.Cascade);
+        profileAudit.HasOne<AppUser>()
+            .WithMany()
+            .HasForeignKey(entity => entity.ActorUserId)
+            .OnDelete(DeleteBehavior.Restrict);
 
         // Customer users are visible only inside their tenant; the platform admin may inspect
         // reference/test users. Login uses IgnoreQueryFilters because no tenant is resolved yet.

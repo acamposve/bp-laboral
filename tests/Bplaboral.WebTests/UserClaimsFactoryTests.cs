@@ -12,7 +12,7 @@ public sealed class UserClaimsFactoryTests
     private static readonly DateTimeOffset Now = new(2026, 12, 8, 12, 0, 0, TimeSpan.Zero);
 
     [Fact]
-    public void Trial_principal_has_only_profile_permissions()
+    public void Trial_principal_has_minimal_company_and_profile_permissions()
     {
         AppUser user = AppUser.CreateTrial(10, "trial@example.invalid", "TRIAL@EXAMPLE.INVALID", "hash", Now);
         Tenant tenant = Tenant.CreateCustomer(10, "Cliente sintético");
@@ -21,9 +21,14 @@ public sealed class UserClaimsFactoryTests
         string[] permissions = principal.FindAll(TenantClaimTypes.Permission).Select(claim => claim.Value).ToArray();
 
         Assert.Equal(
-            [AuthorizationPolicies.ProfileRead, AuthorizationPolicies.ProfileUpdate, AuthorizationPolicies.CompaniesCreate],
+            [
+                AuthorizationPolicies.ProfileRead,
+                AuthorizationPolicies.ProfileUpdate,
+                AuthorizationPolicies.CompaniesCreate,
+                AuthorizationPolicies.CompaniesRead,
+                AuthorizationPolicies.CompaniesUpdate,
+            ],
             permissions);
-        Assert.DoesNotContain(AuthorizationPolicies.CompaniesRead, permissions);
         Assert.DoesNotContain(AuthorizationPolicies.UsersRead, permissions);
         Assert.DoesNotContain(ClaimTypes.Role, principal.Claims.Select(claim => claim.Type));
     }

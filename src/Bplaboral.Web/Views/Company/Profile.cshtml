@@ -1,0 +1,56 @@
+@model Bplaboral.Web.Models.CompanyProfileViewModel
+@{
+    ViewData["Title"] = "Perfil de empresa";
+}
+
+<h1>Perfil de empresa</h1>
+
+@if (TempData["ProfileMessage"] is string message)
+{
+    <p role="status">@message</p>
+}
+
+<form asp-action="Profile" method="post">
+    <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+
+    <div class="mb-3">
+        <label asp-for="Name" class="form-label"></label>
+        <input asp-for="Name" class="form-control" maxlength="200" />
+        <span asp-validation-for="Name" class="text-danger"></span>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Guardar perfil</button>
+</form>
+
+<h2>Sectores</h2>
+<ul>
+    @foreach (string sector in Model.Sectors)
+    {
+        <li>@sector</li>
+    }
+</ul>
+
+<h2>Productos y servicios</h2>
+<ul>
+    @foreach (string product in Model.ProductServices)
+    {
+        <li>@product</li>
+    }
+</ul>
+
+<h2>Escalas salariales</h2>
+@if (Model.Scales.Count == 0)
+{
+    <p>No hay escalas asignadas.</p>
+}
+else
+{
+    <ul>
+        @foreach (var scale in Model.Scales)
+        {
+            <li>@scale.Category: @scale.BandCount banda(s), rango @scale.FromPoints - @scale.ToPoints</li>
+        }
+    </ul>
+}
+
+<a asp-action="Scales">Editar escalas</a>

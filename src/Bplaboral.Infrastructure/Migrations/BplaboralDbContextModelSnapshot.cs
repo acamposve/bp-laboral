@@ -110,6 +110,45 @@ namespace Bplaboral.Infrastructure.Migrations
                     b.ToTable("company_product_services", (string)null);
                 });
 
+            modelBuilder.Entity("Bplaboral.Domain.Companies.CompanyProfileAudit", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<long>("ActorUserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("CompanyId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamptz");
+
+                    b.Property<string>("NewValue")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("OldValue")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActorUserId");
+
+                    b.HasIndex("CompanyId", "CreatedAt");
+
+                    b.ToTable("company_profile_audits", (string)null);
+                });
+
             modelBuilder.Entity("Bplaboral.Domain.Companies.CompanySector", b =>
                 {
                     b.Property<long>("Id")
@@ -132,6 +171,63 @@ namespace Bplaboral.Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("company_sectors", (string)null);
+                });
+
+            modelBuilder.Entity("Bplaboral.Domain.Companies.SalaryScale", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("Category")
+                        .HasColumnType("integer");
+
+                    b.Property<long>("CompanyId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamptz");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamptz");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId", "Category")
+                        .IsUnique();
+
+                    b.ToTable("company_salary_scales", (string)null);
+                });
+
+            modelBuilder.Entity("Bplaboral.Domain.Companies.SalaryScaleBand", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("FromPoints")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("MonthlySalary")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<long>("SalaryScaleId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("ToPoints")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SalaryScaleId", "FromPoints")
+                        .IsUnique();
+
+                    b.ToTable("company_salary_scale_bands", (string)null);
                 });
 
             modelBuilder.Entity("Bplaboral.Domain.Identity.AppUser", b =>
@@ -347,6 +443,21 @@ namespace Bplaboral.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Bplaboral.Domain.Companies.CompanyProfileAudit", b =>
+                {
+                    b.HasOne("Bplaboral.Domain.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("ActorUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Bplaboral.Domain.Companies.Company", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Bplaboral.Domain.Companies.CompanySector", b =>
                 {
                     b.HasOne("Bplaboral.Domain.Tenancy.CatalogItem", null)
@@ -358,6 +469,24 @@ namespace Bplaboral.Infrastructure.Migrations
                     b.HasOne("Bplaboral.Domain.Companies.Company", null)
                         .WithMany()
                         .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Bplaboral.Domain.Companies.SalaryScale", b =>
+                {
+                    b.HasOne("Bplaboral.Domain.Companies.Company", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Bplaboral.Domain.Companies.SalaryScaleBand", b =>
+                {
+                    b.HasOne("Bplaboral.Domain.Companies.SalaryScale", null)
+                        .WithMany()
+                        .HasForeignKey("SalaryScaleId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
