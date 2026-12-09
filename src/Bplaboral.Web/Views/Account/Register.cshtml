@@ -1,0 +1,33 @@
+@model Bplaboral.Web.Models.RegisterViewModel
+@{
+    ViewData["Title"] = "Cuenta de prueba";
+}
+
+<h1>Cuenta de prueba de 30 días</h1>
+<p>La cuenta de prueba tiene permisos mínimos: solo puede administrar su perfil hasta completar la configuración de empresa.</p>
+
+<form asp-action="Register" method="post">
+    <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+
+    <div class="mb-3">
+        <label asp-for="Email" class="form-label"></label>
+        <input asp-for="Email" class="form-control" autocomplete="username" />
+        <span asp-validation-for="Email" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Password" class="form-label"></label>
+        <input asp-for="Password" class="form-control" autocomplete="new-password" />
+        <span asp-validation-for="Password" class="text-danger"></span>
+        <p class="form-text">Mínimo 12 caracteres, con mayúscula, minúscula, número y símbolo.</p>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="ConfirmPassword" class="form-label"></label>
+        <input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password" />
+        <span asp-validation-for="ConfirmPassword" class="text-danger"></span>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Crear cuenta</button>
+    <a asp-action="Login">Volver a iniciar sesión</a>
+</form>

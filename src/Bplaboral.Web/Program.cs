@@ -16,6 +16,7 @@ builder.Services.AddControllersWithViews(options =>
 // PostgreSQL persistence baseline (T0-06a). Registers the DbContext only when
 // ConnectionStrings:Default is supplied externally; otherwise the app runs without a database.
 builder.Services.AddBplaboralPersistence(builder.Configuration);
+builder.Services.AddBplaboralIdentity(builder.Configuration);
 
 // Slice 1 baseline: cookie authentication, default deny, tenant claims, antiforgery,
 // secure cookies/session and access to the current tenant context.
