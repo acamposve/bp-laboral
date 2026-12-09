@@ -1,4 +1,5 @@
 using Bplaboral.Application.Tenancy;
+using Bplaboral.Domain.Identity;
 using Bplaboral.Domain.Tenancy;
 
 using Microsoft.EntityFrameworkCore;
@@ -43,6 +44,8 @@ public sealed class BplaboralDbContext : DbContext
     public DbSet<Tenant> Tenants => this.Set<Tenant>();
 
     public DbSet<CatalogItem> CatalogItems => this.Set<CatalogItem>();
+
+    public DbSet<AppUser> AppUsers => this.Set<AppUser>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -94,6 +97,34 @@ public sealed class BplaboralDbContext : DbContext
                 && (entity.IsShared
                     || (this.tenantKind == TenantKind.Customer
                         && entity.TenantId == this.tenantId))));
+
+        var user = modelBuilder.Entity<AppUser>();
+        user.ToTable("app_users");
+        user.HasKey(entity => entity.Id);
+        user.Property(entity => entity.Email).HasMaxLength(320).IsRequired();
+        user.Property(entity => entity.NormalizedEmail).HasMaxLength(320).IsRequired();
+        user.Property(entity => entity.PasswordHash).HasMaxLength(500).IsRequired();
+        user.Property(entity => entity.Role).HasConversion<int>();
+        user.Property(entity => entity.Status).HasConversion<int>();
+        user.Property(entity => entity.CreatedAt).HasColumnType("timestamptz");
+        user.Property(entity => entity.UpdatedAt).HasColumnType("timestamptz");
+        user.Property(entity => entity.TrialEndsAtUtc).HasColumnType("timestamptz");
+        user.Property(entity => entity.LockoutEndUtc).HasColumnType("timestamptz");
+        user.Property(entity => entity.LastLoginAtUtc).HasColumnType("timestamptz");
+        user.HasIndex(entity => entity.NormalizedEmail).IsUnique();
+        user.HasIndex(entity => new { entity.TenantId, entity.Status });
+        user.HasOne<Tenant>()
+            .WithMany()
+            .HasForeignKey(entity => entity.TenantId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // Customer users are visible only inside their tenant; the platform admin may inspect
+        // reference/test users. Login uses IgnoreQueryFilters because no tenant is resolved yet.
+        user.HasQueryFilter(entity =>
+            this.isPlatformAdmin
+            || (this.isAuthenticated
+                && this.tenantKind == TenantKind.Customer
+                && entity.TenantId == this.tenantId));
 
         base.OnModelCreating(modelBuilder);
     }

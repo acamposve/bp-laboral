@@ -26,6 +26,10 @@ public static class SecurityServiceCollectionExtensions
             ? CookieSecurePolicy.SameAsRequest
             : CookieSecurePolicy.Always;
 
+        // __Host- cookies require Secure; local HTTP development uses unprefixed names so the
+        // browser/test client can store them. Deployed environments keep the hardened names.
+        string cookiePrefix = environment.IsDevelopment() ? string.Empty : "__Host-";
+
         services.AddHttpContextAccessor();
         services.AddScoped<ITenantContextAccessor, HttpTenantContextAccessor>();
         services.AddSingleton<IAuthorizationHandler, PermissionAuthorizationHandler>();
@@ -33,7 +37,7 @@ public static class SecurityServiceCollectionExtensions
         services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
             .AddCookie(options =>
             {
-                options.Cookie.Name = "__Host-bplaboral.auth";
+                options.Cookie.Name = cookiePrefix + "bplaboral.auth";
                 options.Cookie.HttpOnly = true;
                 options.Cookie.SecurePolicy = cookieSecurePolicy;
                 options.Cookie.SameSite = SameSiteMode.Lax;
@@ -106,7 +110,7 @@ public static class SecurityServiceCollectionExtensions
         services.AddAntiforgery(options =>
         {
             options.HeaderName = "X-CSRF-TOKEN";
-            options.Cookie.Name = "__Host-bplaboral.af";
+            options.Cookie.Name = cookiePrefix + "bplaboral.af";
             options.Cookie.HttpOnly = true;
             options.Cookie.SecurePolicy = cookieSecurePolicy;
             options.Cookie.SameSite = SameSiteMode.Strict;

@@ -1,3 +1,4 @@
+using Bplaboral.Domain.Identity;
 using Bplaboral.Domain.Tenancy;
 using Bplaboral.Infrastructure.Persistence;
 
@@ -34,13 +35,14 @@ public sealed class PostgresMigrationTests
         await context.Database.MigrateAsync();
 
         string[] applied = (await context.Database.GetAppliedMigrationsAsync()).ToArray();
-        Assert.Equal(3, applied.Length);
+        Assert.Equal(4, applied.Length);
         Assert.Contains(applied, name => name.Contains("InitialInfrastructureBaseline", StringComparison.Ordinal));
         Assert.Contains(applied, name => name.Contains("AddValuationScoreSnapshots", StringComparison.Ordinal));
         Assert.Contains(applied, name => name.Contains("AddTenantFoundation", StringComparison.Ordinal));
+        Assert.Contains(applied, name => name.Contains("AddIdentityTrial", StringComparison.Ordinal));
 
         IReadOnlyList<string> tables = await database.GetTableNamesAsync();
-        Assert.Equal(["__EFMigrationsHistory", "catalog_items", "tenants", "valuation_score_snapshots"], tables);
+        Assert.Equal(["__EFMigrationsHistory", "app_users", "catalog_items", "tenants", "valuation_score_snapshots"], tables);
     }
 
     [SkippableFact]
@@ -74,8 +76,8 @@ public sealed class PostgresMigrationTests
         await context.Database.GetService<IMigrator>().MigrateAsync("0");
         await context.Database.MigrateAsync();
 
-        Assert.Equal(3, (await context.Database.GetAppliedMigrationsAsync()).Count());
-        Assert.Equal(["__EFMigrationsHistory", "catalog_items", "tenants", "valuation_score_snapshots"], await database.GetTableNamesAsync());
+        Assert.Equal(4, (await context.Database.GetAppliedMigrationsAsync()).Count());
+        Assert.Equal(["__EFMigrationsHistory", "app_users", "catalog_items", "tenants", "valuation_score_snapshots"], await database.GetTableNamesAsync());
     }
 
     [SkippableFact]
@@ -95,8 +97,8 @@ public sealed class PostgresMigrationTests
         await context.Database.ExecuteSqlRawAsync(script);
         await context.Database.ExecuteSqlRawAsync(script);
 
-        Assert.Equal(3, (await context.Database.GetAppliedMigrationsAsync()).Count());
-        Assert.Equal(["__EFMigrationsHistory", "catalog_items", "tenants", "valuation_score_snapshots"], await database.GetTableNamesAsync());
+        Assert.Equal(4, (await context.Database.GetAppliedMigrationsAsync()).Count());
+        Assert.Equal(["__EFMigrationsHistory", "app_users", "catalog_items", "tenants", "valuation_score_snapshots"], await database.GetTableNamesAsync());
     }
 
     [SkippableFact]
@@ -111,14 +113,15 @@ public sealed class PostgresMigrationTests
 
         IReadOnlyList<string> tables = await database.GetTableNamesAsync();
 
-        Assert.Equal(3, context.Model.GetEntityTypes().Count());
+        Assert.Equal(4, context.Model.GetEntityTypes().Count());
         Assert.Contains(context.Model.GetEntityTypes(), entity => entity.ClrType.Name == nameof(ValuationScoreSnapshot));
         Assert.Contains(context.Model.GetEntityTypes(), entity => entity.ClrType.Name == nameof(Tenant));
         Assert.Contains(context.Model.GetEntityTypes(), entity => entity.ClrType.Name == nameof(CatalogItem));
+        Assert.Contains(context.Model.GetEntityTypes(), entity => entity.ClrType.Name == nameof(AppUser));
         Assert.DoesNotContain(tables, name => LegacyTableNames.Contains(name, StringComparer.OrdinalIgnoreCase));
 
         // The only objects are EF Core's journal, the canonical score table and the Slice 1 tenant foundation.
-        Assert.Equal(["__EFMigrationsHistory", "catalog_items", "tenants", "valuation_score_snapshots"], tables);
+        Assert.Equal(["__EFMigrationsHistory", "app_users", "catalog_items", "tenants", "valuation_score_snapshots"], tables);
     }
 
     [SkippableFact]
@@ -132,7 +135,7 @@ public sealed class PostgresMigrationTests
         await context.Database.MigrateAsync();
         await context.Database.MigrateAsync();
 
-        Assert.Equal(3, (await context.Database.GetAppliedMigrationsAsync()).Count());
-        Assert.Equal(["__EFMigrationsHistory", "catalog_items", "tenants", "valuation_score_snapshots"], await database.GetTableNamesAsync());
+        Assert.Equal(4, (await context.Database.GetAppliedMigrationsAsync()).Count());
+        Assert.Equal(["__EFMigrationsHistory", "app_users", "catalog_items", "tenants", "valuation_score_snapshots"], await database.GetTableNamesAsync());
     }
 }
