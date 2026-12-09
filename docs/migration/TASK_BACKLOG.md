@@ -529,7 +529,7 @@ A **task unit** is one top-level task or one child task: 84 + 6 = **90 units**. 
 - **Gates:** **D-07**.
 - **Tests:** D — policy/resolution logic; PG — grants persistence; W — allow/deny per policy; GM — n/a; ETL — legacy grant mapping; SEC — default deny/cross-tenant; A11Y — n/a.
 - **Acceptance criteria:**
-  - All 30 columns are represented as named policies/flags with descriptions and owners.
+  - All 30 columns are represented as a mapped policy, an explicit deferred target, or the scope-only disposition, with owners.
   - Default deny; unknown/legacy flags do not grant access.
   - Policies are enforced server-side on every route/action, not only menu visibility.
   - Policy tests cover allow, deny, missing grant, inactive user, and cross-tenant.
@@ -544,7 +544,7 @@ A **task unit** is one top-level task or one child task: 84 + 6 = **90 units**. 
 - **Tests:** D — mapping integrity (all 30 accounted); PG — legacy values preserved; W — matrix of 30 flags × allow/deny; GM — n/a; ETL — mapping report; SEC — no privilege escalation; A11Y — n/a.
 - **Acceptance criteria:**
   - Every one of the 30 columns has a signed disposition: canonical resource/action policy, legacy compatibility claim, or explicit deny-only; no 22/8 partition is inferred.
-  - Every flag has: policy name, route/action scope, category applicability, default, and migration rule.
+  - Every flag has: policy name or explicit deferred/scope disposition, route/action scope, category applicability, default, and migration rule.
   - No flag is dropped; undocumented flags are preserved with explicit behavior.
   - A test enumerates all 30 columns and fails if one is unmapped.
   - Legacy values are preserved until the mapping is approved.

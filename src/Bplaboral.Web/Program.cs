@@ -51,7 +51,7 @@ app.UseBplaboralTenantContext();
 app.UseMiddleware<ExplicitPolicyMiddleware>();
 app.UseAuthorization();
 
-app.MapStaticAssets();
+app.MapStaticAssets().AllowAnonymous();
 app.MapControllers();
 app.MapControllerRoute(
     name: "default",
