@@ -59,6 +59,7 @@ internal sealed class TestAuthenticationHandler : AuthenticationHandler<Authenti
                 claims.Add(new Claim(TenantClaimTypes.TenantId, "83"));
                 claims.Add(new Claim(TenantClaimTypes.TenantKind, "ReferenceTest"));
                 claims.Add(new Claim(ClaimTypes.Role, TenantClaimTypes.PlatformAdminRole));
+                AddAdminPermissions(claims);
                 break;
             case "reference-user":
                 claims.Add(new Claim(TenantClaimTypes.TenantId, "83"));
@@ -85,6 +86,14 @@ internal sealed class TestAuthenticationHandler : AuthenticationHandler<Authenti
         claims.Add(new Claim(TenantClaimTypes.Permission, AuthorizationPolicies.LinksRead));
         claims.Add(new Claim(TenantClaimTypes.Permission, AuthorizationPolicies.GlossaryRead));
         claims.Add(new Claim(TenantClaimTypes.Permission, AuthorizationPolicies.ProfileRead));
+    }
+
+    private static void AddAdminPermissions(List<Claim> claims)
+    {
+        foreach (PolicyDefinition policy in PolicyCatalog.All.Where(policy => !policy.PlatformAdminOnly))
+        {
+            claims.Add(new Claim(TenantClaimTypes.Permission, policy.Name));
+        }
     }
 
     protected override Task HandleChallengeAsync(AuthenticationProperties properties)

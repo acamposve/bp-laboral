@@ -15,8 +15,7 @@ public sealed class PermissionAuthorizationHandler : AuthorizationHandler<Permis
         AuthorizationHandlerContext context,
         PermissionRequirement requirement)
     {
-        if (context.User.IsInRole(Security.TenantClaimTypes.PlatformAdminRole)
-            || context.User.HasClaim(Security.TenantClaimTypes.Permission, requirement.PolicyName))
+        if (context.User.HasClaim(Security.TenantClaimTypes.Permission, requirement.PolicyName))
         {
             context.Succeed(requirement);
         }

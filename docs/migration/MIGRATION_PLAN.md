@@ -42,7 +42,7 @@
 | ADRs | **ADR 0001 Accepted** for the .NET LTS baseline; **ADR 0002 Accepted** re-pins SDK `11.0.100`; no other ADRs present | `docs/adr/0001-pin-dotnet-lts.md`, `docs/adr/0002-sdk-11-0-100-pin.md` |
 | Migration reports | **None present** | same |
 | Table map | **Final signed map exists.** 41 keep / 0 owner-confirmation / 33 dead/archive in `table_reconciliation.owner.csv`; 33/33 archive records complete; template remains 74/74 `UNRESOLVED` | `docs/decisions/decision-d-01-final-003.md`; `table_reconciliation.owner.csv`; §2.3 |
-| Tests / CI | **Seven harness axes exist** (166 backend cases + 1 axe scan across five test projects, plus Python scanner/evidence tests); CI includes secret/PII scans, dependency audit, migration drift, and 14-day artifact retention (T0-09) | `dotnet test` results; `.github/workflows/*`; §3.7 |
+| Tests / CI | **Seven harness axes exist** (169 backend cases + 1 axe scan across five test projects, plus Python scanner/evidence tests); CI includes secret/PII scans, dependency audit, migration drift, and 14-day artifact retention (T0-09) | `dotnet test` results; `.github/workflows/*`; §3.7 |
 | Implementation position | **Slice 0 foundation complete; Slice 1 authorized (2026-12-08).** No business capability is faithfully migrated yet; Domain has only score arithmetic and grade lookup. | §4.1/§4.2; fidelity audit |
 
 ### 1.2 What this plan delivers
@@ -846,7 +846,7 @@ The .NET 10 scaffold (T0-01/T0-02), EF baseline (T0-06a), PostgreSQL readiness (
 
 | Date | Version | Change | Author |
 |---|---|---|---|
-| 2026-12-08 | 0.30 | **T1-07/T1-08 delivered:** explicit resource/action policy catalog, permission requirement/handler, 30-flag mapping with deferred/scope-only dispositions, policy-derived navigation and explicit-policy middleware; 166 backend tests pass. | Migration lead |
+| 2026-12-08 | 0.30 | **T1-07/T1-08 delivered:** explicit resource/action policy catalog, permission requirement/handler, 30-flag mapping with deferred/scope-only dispositions, policy-derived navigation and explicit-policy middleware; 169 backend tests pass. | Migration lead |
 | 2026-12-08 | 0.29 | **Slice 1 foundation delivered:** `T0-10` default-deny auth/antiforgery/error baseline, `T1-01` tenant model, `T1-02` claims resolution/filters and PostgreSQL cross-tenant matrix; `AddTenantFoundation` migration applied; T0-06b/T0-06 closed administratively. `152` backend tests pass; no production data/deploy | Migration lead |
 | 2026-12-08 | 0.28 | **Owner decisions applied:** PHP-correctness rule, resource/action default-deny authorization, admin-only `83`/`0`/`1` reference/test data, least-privilege trial + modern password migration; D-02/D-06/D-07 resolved; Slice 1 authorized. Removed stale 2026-12-07 reconciliation/gate notes; D-04/D-05/D-08 remain open | Migration lead |
 | 2026-12-05 | 0.1 | Initial phased plan and slice breakdown; no code/schema changes | Migration lead |
@@ -1062,7 +1062,7 @@ Every mapping is provisional; final routes require the URL compatibility test (T
 
 - Commands and results:
   - `~/.dotnet/dotnet build BPlaboral.slnx -warnaserror` — **PASS** (0 warnings, 0 errors)
-  - Ephemeral PostgreSQL 18.6 + `BPLABORAL_REQUIRE_POSTGRES=1 ~/.dotnet/dotnet test BPlaboral.slnx --filter "Category!=Accessibility"` — **PASS** (166 passed, 0 failed, 0 skipped: Unit 47, TestHarness 24, Integration 30, Web 65)
+  - Ephemeral PostgreSQL 18.6 + `BPLABORAL_REQUIRE_POSTGRES=1 ~/.dotnet/dotnet test BPlaboral.slnx --filter "Category!=Accessibility"` — **PASS** (169 passed, 0 failed, 0 skipped: Unit 47, TestHarness 24, Integration 30, Web 68)
   - `~/.dotnet/dotnet format BPlaboral.slnx --verify-no-changes --no-restore` — **PASS**
   - `python3 scripts/scan_secrets.py` / `scan_pii.py` — **PASS** (169 paths each)
   - `python3 scripts/check_table_dispositions.py` — **PASS** (74 tables; keep=41, dead/archive=33)
