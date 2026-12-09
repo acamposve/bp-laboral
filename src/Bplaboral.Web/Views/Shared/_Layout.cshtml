@@ -1,3 +1,7 @@
+@inject Bplaboral.Web.Navigation.NavigationBuilder Navigation
+@{
+    var visibleNavigation = await Navigation.GetVisibleAsync(User);
+}
 ﻿<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -25,6 +29,12 @@
                         <li class="nav-item">
                             <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
                         </li>
+                        @foreach (Bplaboral.Application.Navigation.NavigationItem item in visibleNavigation)
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" href="@item.Path">@item.Label</a>
+                            </li>
+                        }
                     </ul>
                 </div>
             </div>

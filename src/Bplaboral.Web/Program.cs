@@ -48,6 +48,7 @@ if (!app.Environment.IsDevelopment())
 app.UseRouting();
 app.UseAuthentication();
 app.UseBplaboralTenantContext();
+app.UseMiddleware<ExplicitPolicyMiddleware>();
 app.UseAuthorization();
 
 app.MapStaticAssets();
