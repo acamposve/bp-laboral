@@ -1,0 +1,95 @@
+using Bplaboral.Application.Tenancy;
+
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
+
+namespace Bplaboral.Web.Security;
+
+/// <summary>
+/// Slice 1 security baseline: cookie authentication, default-deny authorization, tenant
+/// resolution, antiforgery and secure cookie defaults.
+/// </summary>
+public static class SecurityServiceCollectionExtensions
+{
+    public static IServiceCollection AddBplaboralSecurity(
+        this IServiceCollection services,
+        IWebHostEnvironment environment)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(environment);
+
+        // Secure by default in deployed environments; local HTTP development uses the request
+        // scheme so the developer loop works. Production cookies remain HTTPS-only.
+        CookieSecurePolicy cookieSecurePolicy = environment.IsDevelopment()
+            ? CookieSecurePolicy.SameAsRequest
+            : CookieSecurePolicy.Always;
+
+        services.AddHttpContextAccessor();
+        services.AddScoped<ITenantContextAccessor, HttpTenantContextAccessor>();
+
+        services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+            .AddCookie(options =>
+            {
+                options.Cookie.Name = "__Host-bplaboral.auth";
+                options.Cookie.HttpOnly = true;
+                options.Cookie.SecurePolicy = cookieSecurePolicy;
+                options.Cookie.SameSite = SameSiteMode.Lax;
+                options.SlidingExpiration = false;
+                options.ExpireTimeSpan = TimeSpan.FromHours(8);
+                options.LoginPath = "/cuenta/iniciar-sesion";
+                options.AccessDeniedPath = "/cuenta/acceso-denegado";
+
+                // API callers get explicit status codes; browser pages keep the login redirect.
+                options.Events.OnRedirectToLogin = context =>
+                {
+                    if (context.Request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase))
+                    {
+                        context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                        return Task.CompletedTask;
+                    }
+
+                    context.Response.Redirect(context.RedirectUri);
+                    return Task.CompletedTask;
+                };
+                options.Events.OnRedirectToAccessDenied = context =>
+                {
+                    if (context.Request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase))
+                    {
+                        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                        return Task.CompletedTask;
+                    }
+
+                    context.Response.Redirect(context.RedirectUri);
+                    return Task.CompletedTask;
+                };
+            });
+
+        services.AddAuthorization(options =>
+        {
+            // Default deny: every endpoint requires an authenticated principal unless it is
+            // explicitly marked AllowAnonymous (health, error, login later).
+            options.FallbackPolicy = new AuthorizationPolicyBuilder()
+                .RequireAuthenticatedUser()
+                .Build();
+
+            options.AddPolicy(AuthorizationPolicies.PlatformReferenceDataRead, policy =>
+                policy.RequireAuthenticatedUser()
+                    .RequireRole(TenantClaimTypes.PlatformAdminRole));
+
+            options.AddPolicy(AuthorizationPolicies.CustomerTenant, policy =>
+                policy.RequireAuthenticatedUser()
+                    .RequireClaim(TenantClaimTypes.TenantKind, "Customer"));
+        });
+
+        services.AddAntiforgery(options =>
+        {
+            options.HeaderName = "X-CSRF-TOKEN";
+            options.Cookie.Name = "__Host-bplaboral.af";
+            options.Cookie.HttpOnly = true;
+            options.Cookie.SecurePolicy = cookieSecurePolicy;
+            options.Cookie.SameSite = SameSiteMode.Strict;
+        });
+
+        return services;
+    }
+}

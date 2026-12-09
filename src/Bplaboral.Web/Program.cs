@@ -1,49 +1,63 @@
 using Bplaboral.ServiceDefaults;
 using Bplaboral.Web.Configuration;
 using Bplaboral.Web.Routing;
+using Bplaboral.Web.Security;
+
+using Microsoft.AspNetCore.Mvc;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
 
-// Add services to the container.
-builder.Services.AddControllersWithViews();
+// MVC with global antiforgery validation for every unsafe HTTP method. Controllers may opt
+// out only where a protocol explicitly requires it (none in Slice 1).
+builder.Services.AddControllersWithViews(options =>
+    options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
 
 // PostgreSQL persistence baseline (T0-06a). Registers the DbContext only when
 // ConnectionStrings:Default is supplied externally; otherwise the app runs without a database.
 builder.Services.AddBplaboralPersistence(builder.Configuration);
+
+// Slice 1 baseline: cookie authentication, default deny, tenant claims, antiforgery,
+// secure cookies/session and access to the current tenant context.
+builder.Services.AddBplaboralSecurity(builder.Environment);
 builder.Services.AddBplaboralRuntimeValidation(builder.Configuration, builder.Environment);
 
 var app = builder.Build();
+
+// Sanitized error handling in every environment: no exception text, SQL, or stack trace is
+// returned to the client, and the handler cannot itself fail by re-executing a page.
+app.UseExceptionHandler(errorApp => errorApp.Run(async context =>
+{
+    context.Response.StatusCode = StatusCodes.Status500InternalServerError;
+    context.Response.ContentType = "text/plain; charset=utf-8";
+    context.Response.Headers.CacheControl = "no-store";
+    await context.Response.WriteAsync("server_error");
+}));
+app.UseBplaboralSecurityHeaders();
 app.UseCanonicalHost();
 app.UseW3CTraceContext();
 app.UseCorrelationId();
 app.UseLegacyRoutes();
 
-// Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
 {
-    app.UseExceptionHandler("/Home/Error");
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
-}
-
-if (!app.Environment.IsDevelopment())
-{
     app.UseHttpsRedirection();
 }
-app.UseRouting();
 
+app.UseRouting();
+app.UseAuthentication();
+app.UseBplaboralTenantContext();
 app.UseAuthorization();
 
 app.MapStaticAssets();
-
+app.MapControllers();
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
 
 app.MapDefaultEndpoints();
-
 
 app.Run();
 
