@@ -1,3 +1,5 @@
+using Bplaboral.Application.Authorization;
+
 using Bplaboral.Web.Security;
 
 using Microsoft.AspNetCore.Authorization;
@@ -7,7 +9,7 @@ namespace Bplaboral.Web.Controllers;
 
 /// <summary>Administrative endpoint for reference/test data. Customer principals are forbidden.</summary>
 [ApiController]
-[Authorize(Policy = AuthorizationPolicies.PlatformReferenceDataRead)]
+[Authorize(Policy = AuthorizationPolicies.ReferenceDataRead)]
 [Route("api/reference")]
 public sealed class ReferenceDataController : ControllerBase
 {

@@ -1,6 +1,8 @@
 using System.Security.Claims;
 using System.Text.Encodings.Web;
 
+using Bplaboral.Application.Authorization;
+
 using Bplaboral.Web.Security;
 
 using Microsoft.AspNetCore.Authentication;
@@ -46,10 +48,12 @@ internal sealed class TestAuthenticationHandler : AuthenticationHandler<Authenti
             case "customer-a":
                 claims.Add(new Claim(TenantClaimTypes.TenantId, "10"));
                 claims.Add(new Claim(TenantClaimTypes.TenantKind, "Customer"));
+                AddCustomerPermissions(claims);
                 break;
             case "customer-b":
                 claims.Add(new Claim(TenantClaimTypes.TenantId, "11"));
                 claims.Add(new Claim(TenantClaimTypes.TenantKind, "Customer"));
+                AddCustomerPermissions(claims);
                 break;
             case "reference-admin":
                 claims.Add(new Claim(TenantClaimTypes.TenantId, "83"));
@@ -70,6 +74,17 @@ internal sealed class TestAuthenticationHandler : AuthenticationHandler<Authenti
         var identity = new ClaimsIdentity(claims, SchemeName);
         var ticket = new AuthenticationTicket(new ClaimsPrincipal(identity), SchemeName);
         return Task.FromResult(AuthenticateResult.Success(ticket));
+    }
+
+    private static void AddCustomerPermissions(List<Claim> claims)
+    {
+        claims.Add(new Claim(TenantClaimTypes.Permission, AuthorizationPolicies.CompaniesRead));
+        claims.Add(new Claim(TenantClaimTypes.Permission, AuthorizationPolicies.UsersRead));
+        claims.Add(new Claim(TenantClaimTypes.Permission, AuthorizationPolicies.SharedCatalogRead));
+        claims.Add(new Claim(TenantClaimTypes.Permission, AuthorizationPolicies.DocumentsRead));
+        claims.Add(new Claim(TenantClaimTypes.Permission, AuthorizationPolicies.LinksRead));
+        claims.Add(new Claim(TenantClaimTypes.Permission, AuthorizationPolicies.GlossaryRead));
+        claims.Add(new Claim(TenantClaimTypes.Permission, AuthorizationPolicies.ProfileRead));
     }
 
     protected override Task HandleChallengeAsync(AuthenticationProperties properties)

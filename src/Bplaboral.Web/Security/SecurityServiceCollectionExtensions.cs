@@ -1,4 +1,6 @@
+using Bplaboral.Application.Authorization;
 using Bplaboral.Application.Tenancy;
+using Bplaboral.Web.Authorization;
 
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
@@ -6,8 +8,8 @@ using Microsoft.AspNetCore.Authorization;
 namespace Bplaboral.Web.Security;
 
 /// <summary>
-/// Slice 1 security baseline: cookie authentication, default-deny authorization, tenant
-/// resolution, antiforgery and secure cookie defaults.
+/// Slice 1 security baseline: cookie authentication, default deny, explicit resource/action
+/// policies, tenant resolution, antiforgery and secure cookie defaults.
 /// </summary>
 public static class SecurityServiceCollectionExtensions
 {
@@ -26,6 +28,7 @@ public static class SecurityServiceCollectionExtensions
 
         services.AddHttpContextAccessor();
         services.AddScoped<ITenantContextAccessor, HttpTenantContextAccessor>();
+        services.AddSingleton<IAuthorizationHandler, PermissionAuthorizationHandler>();
 
         services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
             .AddCookie(options =>
@@ -72,13 +75,32 @@ public static class SecurityServiceCollectionExtensions
                 .RequireAuthenticatedUser()
                 .Build();
 
-            options.AddPolicy(AuthorizationPolicies.PlatformReferenceDataRead, policy =>
-                policy.RequireAuthenticatedUser()
-                    .RequireRole(TenantClaimTypes.PlatformAdminRole));
+            options.AddPolicy(AuthorizationPolicies.Authenticated, policy =>
+                policy.RequireAuthenticatedUser());
 
             options.AddPolicy(AuthorizationPolicies.CustomerTenant, policy =>
                 policy.RequireAuthenticatedUser()
                     .RequireClaim(TenantClaimTypes.TenantKind, "Customer"));
+
+            // The catalog is the only source of resource/action policies; unknown pairs have
+            // no policy and therefore cannot authorize.
+            foreach (PolicyDefinition definition in PolicyCatalog.All)
+            {
+                if (definition.PlatformAdminOnly)
+                {
+                    options.AddPolicy(definition.Name, policy =>
+                        policy.RequireAuthenticatedUser()
+                            .RequireRole(TenantClaimTypes.PlatformAdminRole));
+                }
+                else
+                {
+                    options.AddPolicy(definition.Name, policy =>
+                    {
+                        policy.RequireAuthenticatedUser();
+                        policy.AddRequirements(new PermissionRequirement(definition.Name));
+                    });
+                }
+            }
         });
 
         services.AddAntiforgery(options =>
@@ -89,6 +111,8 @@ public static class SecurityServiceCollectionExtensions
             options.Cookie.SecurePolicy = cookieSecurePolicy;
             options.Cookie.SameSite = SameSiteMode.Strict;
         });
+
+        services.AddScoped<Navigation.NavigationBuilder>();
 
         return services;
     }

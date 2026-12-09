@@ -1,6 +1,8 @@
+using Bplaboral.Application.Authorization;
 using Bplaboral.Application.Tenancy;
 
 using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Bplaboral.Web.Controllers;
@@ -10,6 +12,7 @@ namespace Bplaboral.Web.Controllers;
 /// an antiforgery token. It returns no personal data and no tenant names.
 /// </summary>
 [ApiController]
+[Authorize(Policy = AuthorizationPolicies.Authenticated)]
 [Route("api/tenant")]
 public sealed class TenantController : ControllerBase
 {
