@@ -4,7 +4,7 @@
 |---|---|
 | Status | **Implemented and verified (2026-12-08)** — T0-06a infrastructure, T2-08 canonical valuation table and Slice 1 tenant foundation |
 | Task | `T0-06a` and `T0-06b`; parent `T0-06` **Done** (2026-12-08) |
-| Scope | EF Core 10.0.15 + Npgsql 10.0.4 baseline, typed options, DI wiring, migrations assembly, T2-08 canonical snapshot, Slice 1 `tenants`/`catalog_items` and `app_users`, tests |
+| Scope | EF Core 10.0.15 + Npgsql 10.0.4 baseline, typed options, DI wiring, migrations assembly, T2-08 canonical snapshot, Slice 1 `tenants`/`catalog_items`, `app_users` and company onboarding tables, tests |
 | Out of scope | legacy table mapping, other business entities, relationships, repositories, ETL, imports, alternate formulas, production deployment |
 | Governing documents | [`constitution.md`](../../constitution.md) §2/§4/§7/§9; [ADR 0002](../../docs/adr/0002-sdk-11-0-100-pin.md); [`ENVIRONMENT_MATRIX.md`](./ENVIRONMENT_MATRIX.md) §3; [`OBSERVABILITY_SPEC.md`](./OBSERVABILITY_SPEC.md) |
 
@@ -21,11 +21,11 @@
 | Provider + migrations-assembly configuration in one place | `src/Bplaboral.Infrastructure/Persistence/PersistenceConfiguration.cs` |
 | Design-time factory for `dotnet ef` (no web host, no credentials) | `src/Bplaboral.Infrastructure/Persistence/BplaboralDbContextFactory.cs` |
 | Composition-root registration (conditional) | `src/Bplaboral.Web/Configuration/PersistenceServiceCollectionExtensions.cs` |
-| Baseline + `AddValuationScoreSnapshots` + `AddTenantFoundation` + `AddIdentityTrial` migrations | `src/Bplaboral.Infrastructure/Migrations/` |
+| Baseline + `AddValuationScoreSnapshots` + `AddTenantFoundation` + `AddIdentityTrial` + `AddCompanyOnboarding` migrations | `src/Bplaboral.Infrastructure/Migrations/` |
 | Pinned EF tooling (`dotnet-ef` 10.0.15) | `.config/dotnet-tools.json` |
 | Aspire injection of the documented key | `src/Bplaboral.AppHost/AppHost.cs` |
 
-**Deliberately absent:** legacy table mappings, additional business entities, relationships, `IRepository<T>`, per-table repositories, CQRS/MediatR, ETL, grade derivation, and alternate formulas. Target tables are `valuation_score_snapshots`, `tenants`, `catalog_items` and `app_users`; `tenant_id_seq` allocates new customer ids while legacy tenant ids stay frozen; legacy schema remains unmapped and governed by the signed T0-03 dispositions.
+**Deliberately absent:** legacy table mappings, additional business entities, relationships, `IRepository<T>`, per-table repositories, CQRS/MediatR, ETL, grade derivation, and alternate formulas. Target tables are `valuation_score_snapshots`, `tenants`, `catalog_items`, `app_users`, `companies`, `company_sectors`, `company_product_services` and `company_matrices`; `tenant_id_seq` allocates new customer ids while legacy tenant ids stay frozen; legacy schema remains unmapped and governed by the signed T0-03 dispositions.
 
 ---
 
@@ -120,7 +120,7 @@ Export the variable before any command that touches a database.
 
 ### 4.1 Baseline and canonical score migration
 
-`InitialInfrastructureBaseline` has empty `Up`/`Down` on purpose; `AddValuationScoreSnapshots` adds `valuation_score_snapshots`; `AddTenantFoundation` adds the Slice 1 `tenants` and `catalog_items` tables (bigint identity for catalog rows, legacy-preserved bigint tenant ids, bounded strings, `timestamptz`, explicit tenant kind); `AddIdentityTrial` adds `app_users` and the `tenant_id_seq` for new customer ids. The baseline journal remains EF Core's own table:
+`InitialInfrastructureBaseline` has empty `Up`/`Down` on purpose; `AddValuationScoreSnapshots` adds `valuation_score_snapshots`; `AddTenantFoundation` adds the Slice 1 `tenants` and `catalog_items` tables (bigint identity for catalog rows, legacy-preserved bigint tenant ids, bounded strings, `timestamptz`, explicit tenant kind); `AddIdentityTrial` adds `app_users` and the `tenant_id_seq` for new customer ids; `AddCompanyOnboarding` adds the company, sector/product link and default-matrix tables. The baseline journal remains EF Core's own table:
 
 ```sql
 CREATE TABLE IF NOT EXISTS "__EFMigrationsHistory" (
@@ -130,7 +130,7 @@ CREATE TABLE IF NOT EXISTS "__EFMigrationsHistory" (
 );
 ```
 
-The empty baseline established the Slice 0 schema; the canonical table and the Slice 1 tenant foundation are the first approved target tables. Applying, reverting, and reapplying all four migrations is verified against a real PostgreSQL server (§5). Automatic migration on startup is **not** enabled, and no production database update is authorised by this document (`D-08`).
+The empty baseline established the Slice 0 schema; the canonical table and the Slice 1 tenant foundation are the first approved target tables. Applying, reverting, and reapplying all five migrations is verified against a real PostgreSQL server (§5). Automatic migration on startup is **not** enabled, and no production database update is authorised by this document (`D-08`).
 
 ### 4.2 Deployment script: use the idempotent form
 
@@ -252,7 +252,7 @@ Each test calls `PostgresTestDatabase.EnsureAvailable()` exactly once; the decis
 
 ## 8. Known limitations and risks
 
-1. **Slice 1 tenant/identity foundation exists** (`tenants`, `catalog_items`, `app_users`); legacy table mapping remains per-slice and signed dispositions are in `table_reconciliation.owner.csv`.
+1. **Slice 1 tenant/identity/company foundation exists** (`tenants`, `catalog_items`, `app_users`, `companies`); legacy table mapping remains per-slice and signed dispositions are in `table_reconciliation.owner.csv`.
 2. **No startup readiness check for PostgreSQL.** `/health` still runs a single `self` check; dependency-aware readiness is `T0-05b`.
 3. **No fail-closed deployment validation.** A production host without a connection string would start; `T0-11b` closes this.
 4. **No production migration policy.** Applying migrations in staging/production needs `D-08` plus an approved operational procedure.

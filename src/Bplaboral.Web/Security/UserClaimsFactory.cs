@@ -44,6 +44,7 @@ public static class UserClaimsFactory
             // until a later slice grants explicit company/catalog permissions.
             claims.Add(new Claim(TenantClaimTypes.Permission, AuthorizationPolicies.ProfileRead));
             claims.Add(new Claim(TenantClaimTypes.Permission, AuthorizationPolicies.ProfileUpdate));
+            claims.Add(new Claim(TenantClaimTypes.Permission, AuthorizationPolicies.CompaniesCreate));
         }
 
         return new ClaimsPrincipal(new ClaimsIdentity(claims, "BplaboralCookie"));

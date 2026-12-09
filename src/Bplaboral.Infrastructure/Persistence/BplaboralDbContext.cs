@@ -1,4 +1,5 @@
 using Bplaboral.Application.Tenancy;
+using Bplaboral.Domain.Companies;
 using Bplaboral.Domain.Identity;
 using Bplaboral.Domain.Tenancy;
 
@@ -46,6 +47,14 @@ public sealed class BplaboralDbContext : DbContext
     public DbSet<CatalogItem> CatalogItems => this.Set<CatalogItem>();
 
     public DbSet<AppUser> AppUsers => this.Set<AppUser>();
+
+    public DbSet<Company> Companies => this.Set<Company>();
+
+    public DbSet<CompanySector> CompanySectors => this.Set<CompanySector>();
+
+    public DbSet<CompanyProductService> CompanyProductServices => this.Set<CompanyProductService>();
+
+    public DbSet<CompanyMatrix> CompanyMatrices => this.Set<CompanyMatrix>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -117,6 +126,65 @@ public sealed class BplaboralDbContext : DbContext
             .WithMany()
             .HasForeignKey(entity => entity.TenantId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        var company = modelBuilder.Entity<Company>();
+        company.ToTable("companies");
+        company.HasKey(entity => entity.Id);
+        company.Property(entity => entity.Name).HasMaxLength(200).IsRequired();
+        company.Property(entity => entity.CreatedAt).HasColumnType("timestamptz");
+        company.Property(entity => entity.UpdatedAt).HasColumnType("timestamptz");
+        company.HasIndex(entity => entity.TenantId).IsUnique();
+        company.HasOne<Tenant>()
+            .WithMany()
+            .HasForeignKey(entity => entity.TenantId)
+            .OnDelete(DeleteBehavior.Restrict);
+        company.HasOne<AppUser>()
+            .WithMany()
+            .HasForeignKey(entity => entity.AdminUserId)
+            .OnDelete(DeleteBehavior.Restrict);
+        company.HasQueryFilter(entity =>
+            this.isPlatformAdmin
+            || (this.isAuthenticated
+                && this.tenantKind == TenantKind.Customer
+                && entity.TenantId == this.tenantId));
+
+        var companySector = modelBuilder.Entity<CompanySector>();
+        companySector.ToTable("company_sectors");
+        companySector.HasKey(entity => entity.Id);
+        companySector.HasIndex(entity => new { entity.CompanyId, entity.CatalogItemId }).IsUnique();
+        companySector.HasOne<Company>()
+            .WithMany()
+            .HasForeignKey(entity => entity.CompanyId)
+            .OnDelete(DeleteBehavior.Cascade);
+        companySector.HasOne<CatalogItem>()
+            .WithMany()
+            .HasForeignKey(entity => entity.CatalogItemId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        var companyProduct = modelBuilder.Entity<CompanyProductService>();
+        companyProduct.ToTable("company_product_services");
+        companyProduct.HasKey(entity => entity.Id);
+        companyProduct.HasIndex(entity => new { entity.CompanyId, entity.CatalogItemId }).IsUnique();
+        companyProduct.HasOne<Company>()
+            .WithMany()
+            .HasForeignKey(entity => entity.CompanyId)
+            .OnDelete(DeleteBehavior.Cascade);
+        companyProduct.HasOne<CatalogItem>()
+            .WithMany()
+            .HasForeignKey(entity => entity.CatalogItemId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        var companyMatrix = modelBuilder.Entity<CompanyMatrix>();
+        companyMatrix.ToTable("company_matrices");
+        companyMatrix.HasKey(entity => entity.Id);
+        companyMatrix.Property(entity => entity.MatrixType).HasConversion<int>();
+        companyMatrix.Property(entity => entity.PayloadJson).HasColumnType("jsonb").IsRequired();
+        companyMatrix.Property(entity => entity.CreatedAt).HasColumnType("timestamptz");
+        companyMatrix.HasIndex(entity => new { entity.CompanyId, entity.MatrixType }).IsUnique();
+        companyMatrix.HasOne<Company>()
+            .WithMany()
+            .HasForeignKey(entity => entity.CompanyId)
+            .OnDelete(DeleteBehavior.Cascade);
 
         // Customer users are visible only inside their tenant; the platform admin may inspect
         // reference/test users. Login uses IgnoreQueryFilters because no tenant is resolved yet.

@@ -21,7 +21,7 @@ public sealed class UserClaimsFactoryTests
         string[] permissions = principal.FindAll(TenantClaimTypes.Permission).Select(claim => claim.Value).ToArray();
 
         Assert.Equal(
-            [AuthorizationPolicies.ProfileRead, AuthorizationPolicies.ProfileUpdate],
+            [AuthorizationPolicies.ProfileRead, AuthorizationPolicies.ProfileUpdate, AuthorizationPolicies.CompaniesCreate],
             permissions);
         Assert.DoesNotContain(AuthorizationPolicies.CompaniesRead, permissions);
         Assert.DoesNotContain(AuthorizationPolicies.UsersRead, permissions);

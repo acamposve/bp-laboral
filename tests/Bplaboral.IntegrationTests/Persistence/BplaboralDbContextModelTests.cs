@@ -1,5 +1,6 @@
 using System.Reflection;
 
+using Bplaboral.Domain.Companies;
 using Bplaboral.Domain.Identity;
 using Bplaboral.Domain.Tenancy;
 using Bplaboral.Infrastructure.Persistence;
@@ -49,11 +50,15 @@ public sealed class BplaboralDbContextModelTests
                 && property.PropertyType.GetGenericTypeDefinition() == typeof(DbSet<>))
             .ToArray();
 
-        Assert.Equal(4, dbSets.Length);
+        Assert.Equal(8, dbSets.Length);
         Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.ValuationScoreSnapshots));
         Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.Tenants));
         Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.CatalogItems));
         Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.AppUsers));
+        Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.Companies));
+        Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.CompanySectors));
+        Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.CompanyProductServices));
+        Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.CompanyMatrices));
     }
 
     [Fact]
@@ -67,7 +72,16 @@ public sealed class BplaboralDbContextModelTests
             .ToArray();
 
         Assert.Equal(
-            [nameof(AppUser), nameof(CatalogItem), nameof(Tenant), nameof(ValuationScoreSnapshot)],
+            [
+                nameof(AppUser),
+                nameof(CatalogItem),
+                nameof(Company),
+                nameof(CompanyMatrix),
+                nameof(CompanyProductService),
+                nameof(CompanySector),
+                nameof(Tenant),
+                nameof(ValuationScoreSnapshot),
+            ],
             entities);
     }
 

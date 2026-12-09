@@ -11,6 +11,7 @@ public static class NavigationCatalog
     private static readonly NavigationItem[] Items =
     [
         new("Empresas", "/empresas", AuthorizationPolicies.CompaniesRead),
+        new("Configurar empresa", "/empresa/onboarding", AuthorizationPolicies.CompaniesCreate),
         new("Usuarios", "/usuarios", AuthorizationPolicies.UsersRead),
         new("Roles", "/roles", AuthorizationPolicies.RolesRead),
         new("Catálogos compartidos", "/catalogos/compartidos", AuthorizationPolicies.SharedCatalogRead),
