@@ -1,4 +1,6 @@
+using Bplaboral.Application.Companies;
 using Bplaboral.Application.Identity;
+using Bplaboral.Infrastructure.Companies;
 using Bplaboral.Infrastructure.Identity;
 
 namespace Bplaboral.Web.Configuration;
@@ -27,6 +29,7 @@ public static class IdentityServiceCollectionExtensions
         services.AddScoped<ITenantIdGenerator, PostgresTenantIdGenerator>();
         services.AddScoped<IUserAuthenticationService, AuthenticationService>();
         services.AddScoped<IRegistrationService, RegistrationService>();
+        services.AddScoped<ICompanyOnboardingService, CompanyOnboardingService>();
         return services;
     }
 }

@@ -15,6 +15,7 @@ public static class PolicyCatalog
 {
     private static readonly PolicyDefinition[] Definitions =
     [
+        new(AuthorizationPolicies.CompaniesCreate, AuthorizationResource.Company, AuthorizationAction.Create),
         new(AuthorizationPolicies.CompaniesRead, AuthorizationResource.Company, AuthorizationAction.Read),
         new(AuthorizationPolicies.CompaniesUpdate, AuthorizationResource.Company, AuthorizationAction.Update),
         new(AuthorizationPolicies.UsersRead, AuthorizationResource.User, AuthorizationAction.Read),

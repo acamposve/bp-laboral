@@ -9,6 +9,7 @@ public static class AuthorizationPolicies
     public const string Authenticated = "Authenticated";
     public const string CustomerTenant = "Tenant.Customer";
 
+    public const string CompaniesCreate = "Companies.Create";
     public const string CompaniesRead = "Companies.Read";
     public const string CompaniesUpdate = "Companies.Update";
 

@@ -1,0 +1,43 @@
+@model Bplaboral.Web.Models.CompanyOnboardingViewModel
+@{
+    ViewData["Title"] = "Configurar empresa";
+}
+
+<h1>Configurar empresa</h1>
+<p>Complete los datos mínimos. Los catálogos de sector y producto/servicio son compartidos y de solo lectura.</p>
+
+<form asp-action="Onboarding" method="post">
+    <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+
+    <div class="mb-3">
+        <label asp-for="Name" class="form-label"></label>
+        <input asp-for="Name" class="form-control" maxlength="200" />
+        <span asp-validation-for="Name" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="SectorId" class="form-label">Sector</label>
+        <select asp-for="SectorId" class="form-select">
+            <option value="">Seleccione un sector</option>
+            @foreach (var sector in Model.Sectors)
+            {
+                <option value="@sector.Id">@sector.Name</option>
+            }
+        </select>
+        <span asp-validation-for="SectorId" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="ProductServiceId" class="form-label">Producto o servicio</label>
+        <select asp-for="ProductServiceId" class="form-select">
+            <option value="">Seleccione un producto o servicio</option>
+            @foreach (var product in Model.ProductServices)
+            {
+                <option value="@product.Id">@product.Name</option>
+            }
+        </select>
+        <span asp-validation-for="ProductServiceId" class="text-danger"></span>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Guardar empresa</button>
+</form>
