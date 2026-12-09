@@ -2,10 +2,10 @@
 
 | Field | Value |
 |---|---|
-| Status | **Implemented and verified (2026-12-06)** — T0-06a infrastructure plus the approved T2-08 canonical valuation table |
-| Task | `T0-06a` (child of `T0-06`); `T0-06b` remains **Blocked (D-01)** |
-| Scope | EF Core 10.0.15 + Npgsql 10.0.4 baseline, typed options, DI wiring, migrations assembly, baseline + T2-08 canonical snapshot migration, tests |
-| Out of scope | legacy table mapping, other business entities, relationships, repositories, ETL, imports, grade derivation, alternate formulas, D-01/D-03/D-06/D-07 decisions |
+| Status | **Implemented and verified (2026-12-08)** — T0-06a infrastructure, T2-08 canonical valuation table and Slice 1 tenant foundation |
+| Task | `T0-06a` and `T0-06b`; parent `T0-06` **Done** (2026-12-08) |
+| Scope | EF Core 10.0.15 + Npgsql 10.0.4 baseline, typed options, DI wiring, migrations assembly, T2-08 canonical snapshot and Slice 1 `tenants`/`catalog_items`, tests |
+| Out of scope | legacy table mapping, other business entities, relationships, repositories, ETL, imports, alternate formulas, production deployment |
 | Governing documents | [`constitution.md`](../../constitution.md) §2/§4/§7/§9; [ADR 0002](../../docs/adr/0002-sdk-11-0-100-pin.md); [`ENVIRONMENT_MATRIX.md`](./ENVIRONMENT_MATRIX.md) §3; [`OBSERVABILITY_SPEC.md`](./OBSERVABILITY_SPEC.md) |
 
 > **No secrets in this document.** Only configuration key names, commands, and placeholders. Connection strings are supplied externally and are never committed, logged, or echoed.
@@ -21,11 +21,11 @@
 | Provider + migrations-assembly configuration in one place | `src/Bplaboral.Infrastructure/Persistence/PersistenceConfiguration.cs` |
 | Design-time factory for `dotnet ef` (no web host, no credentials) | `src/Bplaboral.Infrastructure/Persistence/BplaboralDbContextFactory.cs` |
 | Composition-root registration (conditional) | `src/Bplaboral.Web/Configuration/PersistenceServiceCollectionExtensions.cs` |
-| Baseline + `AddValuationScoreSnapshots` migrations | `src/Bplaboral.Infrastructure/Migrations/` |
+| Baseline + `AddValuationScoreSnapshots` + `AddTenantFoundation` migrations | `src/Bplaboral.Infrastructure/Migrations/` |
 | Pinned EF tooling (`dotnet-ef` 10.0.15) | `.config/dotnet-tools.json` |
 | Aspire injection of the documented key | `src/Bplaboral.AppHost/AppHost.cs` |
 
-**Deliberately absent:** legacy table mappings, additional business entities, relationships, `IRepository<T>`, per-table repositories, CQRS/MediatR, ETL, grade derivation, and alternate formulas. The only target table is the approved `valuation_score_snapshots`; legacy schema remains unmapped and governed by the signed T0-03 dispositions.
+**Deliberately absent:** legacy table mappings, additional business entities, relationships, `IRepository<T>`, per-table repositories, CQRS/MediatR, ETL, grade derivation, and alternate formulas. Target tables are `valuation_score_snapshots`, `tenants` and `catalog_items`; legacy schema remains unmapped and governed by the signed T0-03 dispositions.
 
 ---
 
@@ -120,7 +120,7 @@ Export the variable before any command that touches a database.
 
 ### 4.1 Baseline and canonical score migration
 
-`InitialInfrastructureBaseline` has empty `Up`/`Down` on purpose; `AddValuationScoreSnapshots` adds the only target business table, `valuation_score_snapshots` (`bigint` identity, category, canonical/direct/legacy scores, `jsonb` factors, provenance/status/reason, `timestamptz`). The baseline journal remains EF Core's own table:
+`InitialInfrastructureBaseline` has empty `Up`/`Down` on purpose; `AddValuationScoreSnapshots` adds `valuation_score_snapshots`; `AddTenantFoundation` adds the Slice 1 `tenants` and `catalog_items` tables (bigint identity for catalog rows, legacy-preserved bigint tenant ids, bounded strings, `timestamptz`, explicit tenant kind). The baseline journal remains EF Core's own table:
 
 ```sql
 CREATE TABLE IF NOT EXISTS "__EFMigrationsHistory" (
@@ -130,7 +130,7 @@ CREATE TABLE IF NOT EXISTS "__EFMigrationsHistory" (
 );
 ```
 
-The empty baseline established the Slice 0 schema; the canonical table is the first approved target business table. Applying, reverting, and reapplying both migrations is verified against a real PostgreSQL server (§5). Automatic migration on startup is **not** enabled, and no production database update is authorised by this document (`D-08`).
+The empty baseline established the Slice 0 schema; the canonical table and the Slice 1 tenant foundation are the first approved target tables. Applying, reverting, and reapplying all three migrations is verified against a real PostgreSQL server (§5). Automatic migration on startup is **not** enabled, and no production database update is authorised by this document (`D-08`).
 
 ### 4.2 Deployment script: use the idempotent form
 
@@ -252,11 +252,11 @@ Each test calls `PostgresTestDatabase.EnsureAvailable()` exactly once; the decis
 
 ## 8. Known limitations and risks
 
-1. **No business schema.** Expected: `T0-06b` is gated by `D-01` (74 signed table dispositions).
+1. **Slice 1 tenant foundation exists** (`tenants`, `catalog_items`); legacy table mapping remains per-slice and signed dispositions are in `table_reconciliation.owner.csv`.
 2. **No startup readiness check for PostgreSQL.** `/health` still runs a single `self` check; dependency-aware readiness is `T0-05b`.
 3. **No fail-closed deployment validation.** A production host without a connection string would start; `T0-11b` closes this.
 4. **No production migration policy.** Applying migrations in staging/production needs `D-08` plus an approved operational procedure.
-5. **Conventions from `MIGRATION_PLAN.md` §3.3** (naming, `numeric` precision, `timestamptz`, collation, identity strategy) are still *proposed, subject to owner approval*. They cannot be exercised without business schema, so `T0-06a` only fixes the ones already decided: provider, key name, migrations assembly, sensitive-data logging off.
+5. **Conventions from `MIGRATION_PLAN.md` §3.3** are approved and exercised by `AddTenantFoundation` (bigint identities, bounded strings, `timestamptz`, explicit tenant kinds). `T0-06b` is closed administratively; legacy mappings remain per-slice.
 6. **`Xunit.SkippableFact` supports xunit 2.x.** When `T0-07` migrates to xunit v3, use the built-in `Assert.Skip` and drop the package.
 7. **`/health` reports `ready` with a configured but unreachable database.** Verified on 2026-12-06 by starting the app with an unreachable connection string: `/alive` and `/health` both returned 200. Dependency-aware readiness is `T0-05b`; until then `/health` must not be used as a database readiness signal.
 8. **`MaxRetryCount` lower bound is enforced only in the web composition root.** A negative value passed directly to `PersistenceConfiguration.UseBplaboralNpgsql` is not rejected by the provider builder; the application path validates it at startup.

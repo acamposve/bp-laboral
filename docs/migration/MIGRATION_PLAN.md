@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| Status | **Planning draft — Slice 0 foundation 15/21 units Done; Slice 0 acceptance pending owner review; business slices gated** |
-| Version | 0.27 |
-| Date | 2026-12-07 |
-| Governing documents | [`constitution.md`](../../constitution.md) (binding, amendment A-001); [`docs/adr/0001-pin-dotnet-lts.md`](../adr/0001-pin-dotnet-lts.md) (Accepted; SDK pin superseded); [`docs/adr/0002-sdk-11-0-100-pin.md`](../adr/0002-sdk-11-0-100-pin.md) (Accepted) |
+| Status | **Implementation baseline — Slice 0 complete; Slice 1 foundation underway (T0-10/T1-01/T1-02 delivered, 2026-12-08); Slice 2–5 formula work partially gated** |
+| Version | 0.28 |
+| Date | 2026-12-08 |
+| Governing documents | [`constitution.md`](../../constitution.md) (binding; amendments A-001, A-002, **A-003**); [`docs/adr/0001-pin-dotnet-lts.md`](../adr/0001-pin-dotnet-lts.md) (Accepted; SDK pin superseded); [`docs/adr/0002-sdk-11-0-100-pin.md`](../adr/0002-sdk-11-0-100-pin.md) (Accepted) |
 | Target | **`net10.0`** built with **.NET SDK `11.0.100`** and runtime `10.0.15`, ASP.NET Core MVC + Razor, Aspire-orchestrated modular monolith, PostgreSQL + EF Core |
 | Scope of this document | Migration sequencing, slice boundaries, evidence register, decision gates, acceptance criteria |
 | Companion task list | [`TASK_BACKLOG.md`](./TASK_BACKLOG.md) |
-| Audit records | [`AUDIT_2026-12-06.md`](./AUDIT_2026-12-06.md) — toolchain re-pin, legacy evidence verification, repository repair, contradiction register; [`AUDIT_2026-12-07_REMEDIATION.md`](./AUDIT_2026-12-07_REMEDIATION.md) — current-state reconciliation, PR #27 review, decision dossiers |
-| Changes made in this step | 2026-12-07: current-state reconciliation — D-01 approved/closed (41/0/33) and T0-03 Done; D-03 approved with its pure service in open PR #27; stale D-01/table-map statements marked superseded; G-EVID row corrected; no business schema, data, or gate change. 2026-12-06: toolchain re-pin replayed across the document (SDK `10.0.115` → `11.0.100`, TFM unchanged at `net10.0`), dump filename updated, owner decisions A-002 applied, evidence base re-verified. **No business schema, legacy table disposition, fixture data, or production data was created.** |
+| Audit records | [`AUDIT_2026-12-06.md`](./AUDIT_2026-12-06.md); [`AUDIT_2026-12-07_REMEDIATION.md`](./AUDIT_2026-12-07_REMEDIATION.md); [`MIGRATION_FIDELITY_AUDIT_2026-12-07.md`](./MIGRATION_FIDELITY_AUDIT_2026-12-07.md) |
+| Changes made in this step | **2026-12-08 owner decisions applied**: PHP is functional reference only; confirmed defects corrected in C#; resource/action authorization with default deny replaces the 30-flag model; tenant 83/0/1 are admin-only test/reference data; Slice 1 authorized. D-02, D-06 and D-07 are resolved; D-04/D-05 (payroll/bands/benefits/performance formulas) and D-08 (production) remain open. Stale 2026-12-07 reconciliation notes removed. No production data, no schema migration, no gate bypass. |
 
-> **Current-state reconciliation (2026-12-07).** **D-01 is approved and closed** on the working snapshot (`D-01-FINAL-003`: 41 keep / 0 owner-confirmation / 33 dead/archive; 33/33 archive records complete) and **T0-03 is Done**. The signed per-table record is `docs/migration/table_reconciliation.owner.csv`; the generated template remains 74/74 `UNRESOLVED` by design. **D-03 is approved**; its pure derivation service and decision record are in open PR #27 and are **not merged into `main`**. **D-06 and D-07 remain Open.** Progress is **16 of 90 task units Done, 71 Blocked, 2 Ready (T0-06b, T0-15), T0-06 split**; no slice has owner-signed acceptance. Any statement below that still describes D-01, T0-03, or the table map as missing or Open is superseded by this note and by [`AUDIT_2026-12-07_REMEDIATION.md`](./AUDIT_2026-12-07_REMEDIATION.md); dated change-log and verification blocks are preserved as written.
+> **Current state (2026-12-08).** Slice 0 technical foundation is complete. **D-01, D-02, D-03, D-06 and D-07 are resolved** by owner decisions recorded in §6.5; **Slice 1 is authorized**. **D-04 and D-05 remain open** only for the formulas/rules of payroll, bands/percentiles, benefits and performance; **D-08 remains open** for production hosting/cutover. The C# implementation corrects every confirmed legacy defect (§3.9) and never reproduces it; inconsistent legacy values are retained only as audit/reference. Historical verification and change logs are kept for traceability, not as current gate status.
 
 > **No PII or secrets.** This plan contains schema facts, file/line citations, and aggregate counts only. It deliberately contains no worker names, identity documents, salary amounts, credentials, connection strings, or real company/user rows. Column names such as `nombre`, `documento`, and `sueldo_base` identify sensitive columns; they do not reproduce values.
 
@@ -20,10 +20,10 @@
 
 ## 0. Read this first
 
-1. **`constitution.md` is binding; ADR 0001 (`Accepted`) records the .NET LTS pin and ADR 0002 re-pins the SDK.** The 74-table map is signed and closed under **D-01-FINAL-003** (41 keep / 0 owner-confirmation / 33 dead/archive) in `docs/migration/table_reconciliation.owner.csv`; **T0-03 is Done**. Migration reports remain absent (**G-EVID**). The repository dump is the owner-directed working snapshot (SHA-256 in §2.2); it is not a fresh production dump and T0-04 is an optional operational refresh.
+1. **`constitution.md` is binding; ADR 0001 (`Accepted`) records the .NET LTS pin and ADR 0002 re-pins the SDK; amendment A-003 records the 2026-12-08 decisions.** The 74-table map is signed and closed under **D-01-FINAL-003** (41 keep / 0 owner-confirmation / 33 dead/archive) in `docs/migration/table_reconciliation.owner.csv`; **T0-03 is Done**. Migration reports remain absent (**G-EVID**). The repository dump is the owner-directed working snapshot (SHA-256 in §2.2); it is not a fresh production dump and T0-04 is an optional operational refresh.
 2. **The database snapshot is provisional.** `Legacy/BPlaboral_database_dump.sql` is dated **2024-04-26**. Every count in this plan derived from it is a *snapshot observation*, not approved production truth (`constitution.md:74-86`).
 3. **No production access, data load, credential use, or cutover is authorized by this document.** Those actions require the approval gates in `constitution.md:100` and `constitution.md:159`.
-4. **D-02 and D-04 are partially approved for T2-08; D-01 and D-03 are approved; D-05/D-08 and the remaining D-02/D-04 scope remain open; D-06/D-07 are open with no signed decision** (`constitution.md:181-190`; amendment A-002). Slices whose behavior depends on them remain blocked. Do not implement a guessed formula, tenant rule, or permission mapping.
+4. **D-01, D-02, D-03, D-06 and D-07 are resolved** (2026-12-08 decisions, §6.5). **D-04 and D-05 remain open** only for the payroll/bands/benefits/performance formulas; **D-08 remains open** for production. Slice 1 is authorized; Slice 2 may start after Slice 1; S3–S5 formula work stays gated by D-04/D-05. Do not infer an unapproved formula.
 5. **G-NET is resolved.** `global.json` pins SDK **`11.0.100`** with `rollForward: latestPatch` and `allowPrerelease: false`; the target framework stays `net10.0` on runtime **`10.0.15`**. ADR 0002 (Accepted) records the re-pin and ADR 0001 remains the record of the original decision. `BPlaboral.slnx` and the scaffold projects exist; build/test/format pass with zero warnings under the new SDK (see Verification & Blockers).
 6. **The legacy application remains the fallback** until each slice is accepted. Exactly one authoritative writer per live mutable resource is required (`constitution.md:139-147`).
 
@@ -42,44 +42,41 @@
 | ADRs | **ADR 0001 Accepted** for the .NET LTS baseline; **ADR 0002 Accepted** re-pins SDK `11.0.100`; no other ADRs present | `docs/adr/0001-pin-dotnet-lts.md`, `docs/adr/0002-sdk-11-0-100-pin.md` |
 | Migration reports | **None present** | same |
 | Table map | **Final signed map exists.** 41 keep / 0 owner-confirmation / 33 dead/archive in `table_reconciliation.owner.csv`; 33/33 archive records complete; template remains 74/74 `UNRESOLVED` | `docs/decisions/decision-d-01-final-003.md`; `table_reconciliation.owner.csv`; §2.3 |
-| Tests / CI | **Seven harness axes exist** (131 C#/browser cases across five test projects, plus six Python scanner tests: unit, PostgreSQL integration, web, golden-master, ETL, security/tenancy, accessibility, and synthetic-fixture guard); CI includes secret/PII scans, dependency audit, migration drift, and 14-day artifact retention (T0-09, verified 2026-12-06) | `dotnet test` results; `.github/workflows/*`; §3.7 |
+| Tests / CI | **Seven harness axes exist** (152 backend cases + 1 axe scan across five test projects, plus Python scanner/evidence tests); CI includes secret/PII scans, dependency audit, migration drift, and 14-day artifact retention (T0-09) | `dotnet test` results; `.github/workflows/*`; §3.7 |
+| Implementation position | **Slice 0 foundation complete; Slice 1 authorized (2026-12-08).** No business capability is faithfully migrated yet; Domain has only score arithmetic and grade lookup. | §4.1/§4.2; fidelity audit |
 
 ### 1.2 What this plan delivers
 
 - Six vertical slices (0–5) aligned to the five core business areas in `constitution.md:50-56`.
-- A dependency-ordered, autonomously executable task backlog: **84 tasks** in [`TASK_BACKLOG.md`](./TASK_BACKLOG.md).
+- A dependency-ordered, autonomously executable task backlog: **84 top-level tasks + 6 child tasks** in [`TASK_BACKLOG.md`](./TASK_BACKLOG.md).
 - An evidence register that distinguishes **observed legacy code**, **snapshot data**, and **unresolved disposition**.
 - Explicit blocking decision gates per task and per slice.
 - Cross-cutting protocols for golden-master capture, ETL, tenancy/security testing, accessibility, and owner sign-off.
 
 ### 1.3 What is blocked *today*
 
-| Blocked work | Gate | Why | Progress allowed while the gate is open |
+| Blocked work | Gate | Why | Progress allowed while open |
 |---|---|---|---|
-| Schema generation / production data load | D-01, G-EVID | D-01 approved on the working snapshot; G-EVID migration reports remain absent; no fresh production dump is required for design | Solution scaffold exists; schema-neutral contracts and synthetic fixtures; no legacy business table or production load |
-| Slice 1 tenant `83`/`0` behavior | D-06 | Snapshot shows `83` both as shared catalog and as an operational tenant | Tenant abstractions/interfaces; no `83`/`0` policy or shared-catalog mutation |
-| Slice 1 permission mapping and trial flow | D-07 | Authoritative 22+8 mapping and trial/registration policy absent | 30-column inventory and policy interface; no mapping or trial behavior |
-| Slice 2 canonical score/grade and direct-format handling | D-02 | 192/323 admin and 39/84 workshop stored scores disagree with factor sums; only 9/409 cargos are flagged detailed | 14/12 arithmetic, canonical snapshot persistence, and direct/incomplete provenance; no grade derivation |
-| Slice 2 re-grade policy | D-03 | Legacy re-derives `cargos.grado` on scale change but leaves valuation copies stale | Scale CRUD/validation; no re-grade |
-| Slice 3 bands, percentiles, indicators, rounding | D-04 | No owner-approved formulas; legacy labels are misleading (e.g., “percentile” is a quartile bucket of `paqueteanual` vs max) | Schemas, capture harness, synthetic cases; no formula or rounding claims |
-| Slice 3 monthly vs annual semantics | D-05 | `factor = paqueteanual / sueldomensual` is client-side only; no authoritative frequency conversion | Payroll capture schema/staging; no component semantics |
-| Slice 4 benefit formulas and `83`/`0` level policy | D-04, D-06 | `total`/`diferencia` are computed only on screen; old and new benefit models disagree | Level/period/benefit models; no calculation |
-| Slice 5 performance scoring/categories | D-04 | Categories in the snapshot are literal placeholders; 42/43 competency scores are null | Competency/objective/task models; no scoring or categories |
-| Any production deployment/cutover | D-08 | Hosting, RPO/RTO, retention, queue/session/cache undecided | Local/staging/CI only; no production access |
+| Production ETL / production data load | G-EVID + production authorization | Migration reports remain absent; no production access is authorized | Synthetic fixtures, staging dry runs, deterministic ETL harness, quarantine reports |
+| Payroll formulas, periods, frequency/currency | D-04, D-05 | Legacy formulas are client-side/undocumented; frequency and rounding are unresolved | Payroll schema/staging and capture harness; no formula or parity claim |
+| Salary bands, results, indicators, percentiles | D-04 | “Percentile” is a quartile bucket of `paqueteanual`; rounding/indicator rules are not approved | Schemas, golden-master cases, synthetic capture; no calculation claim |
+| Benefits calculations | D-04 | `total`/`diferencia` are computed only on screen; old/new models conflict | Level/period/catalog model; no calculation |
+| Performance scoring/categories/increases | D-04 | Categories are placeholders; 42/43 competency scores are null; weights/increase rules unresolved | Competency/objective/task model; no scoring or increase workflow |
+| Production deployment/cutover | D-08 | Hosting, RPO/RTO, retention, queue/session/cache undecided | Local/CI/staging only; no production access |
+| **Slice 1 — company, identity/session, authorization, tenancy, catalogs** | **None** | D-01/D-06/D-07 resolved; scope fixed in §4.2 | **Authorized to start** |
+| **Slice 2 — departments/scales/jobs/valuation** | None for score/grade; D-04 only for bands/consumers | D-02/D-03/D-06 resolved; canonical correction fixed in §3.9 | Start after Slice 1; score/grade/provenance work is authorized |
 
-Open gates halt gate-dependent **behavior**, not all work. G-NET is resolved, so the solution foundation is unblocked; contract-first interfaces with mocks, synthetic-fixture ETL dry runs, and evidence capture may proceed. Table dispositions, business rules, tenant/permission policy, and production actions remain halted. §6.4 lists the allowed progress, and every duration in §8 is conditional on the named gates closing.
+D-06/D-07 no longer gate tenant, permission or catalog work. D-02 no longer gates canonical score/grade: the correction rule is fixed. Only later-module formulas remain gated.
 
-### 1.4 Recommended immediate actions (next 10 working days)
+### 1.4 Recommended immediate actions
 
-1. Record the **D-06 tenant policy** and **D-07 permission mapping**. They block Slice 1 (T1-01/T1-07/T1-08) and therefore every later slice. The table map is signed (D-01-FINAL-003) and T0-03 is Done; migration reports remain absent (G-EVID).
-2. The repository dump is the owner-directed **working snapshot** (SHA-256 in §2.2). A fresh production schema/data inventory is **optional** per D-01; do not load production data until the staging/secret protocol is approved.
-3. **G-NET is resolved** by ADR 0001 and re-pinned by ADR 0002 (`net10.0` built with SDK `11.0.100`, runtime `10.0.15`). `global.json` and the scaffold solution exist and build/test cleanly.
-4. Approve the **golden-master capture protocol** (§5.1) before any formula work.
-5. Sign the **permission inventory** of all 30 `p_*` columns (T1-08, D-07) and the **tenant `83`/`0` policy** (T1-01/T1-11, D-06). Both gates are **Open with no signed decision** — there is no recorded baseline (constitution amendment A-002).
-6. Slice 0 remainder: **T0-06b** needs owner approval of the data conventions, **T0-10** is blocked by D-07, **T0-11** by D-08, and **T0-15** is Ready for the acceptance review. T0-12 and T0-13b are Done.
-7. Use the preparation artifacts `docs/migration/ROUTE_INVENTORY.md` (T0-12) and `docs/migration/SYNTHETIC_FIXTURES_SPEC.md` (T0-08) as inputs. Both are provisional; neither changes a gate status.
-8. Use `docs/migration/SECURITY_BASELINE_SPEC.md` (T0-10) and `docs/migration/ENVIRONMENT_MATRIX.md` (T0-11) as preparation inputs. Both are provisional; neither changes a gate status.
-9. Use `docs/migration/OBSERVABILITY_SPEC.md` (T0-13) and `docs/migration/BACKUP_ROLLBACK_SPEC.md` (T0-14) as preparation inputs. Both are provisional; neither changes a gate status.
+1. **Start Slice 1** (§4.2; tasks T1-01…T1-16): company onboarding/profile, identity/session, resource/action authorization, customer/reference tenancy, and base catalogs. D-01/D-06/D-07 are resolved.
+2. **Apply A-003 and the 2026-12-08 decision records** in the same change set as the Slice 1 foundation; the plan is the approved implementation baseline.
+3. **Close Slice 0 administratively:** record T0-15 acceptance, approve the T0-06b data conventions, and keep T0-04 as an optional refresh.
+4. **Implement the D-02 correction** in Slice 2: server-recomputed score, cargo-company grade scale, transactional writes, audit/history, legacy copies reference-only.
+5. **Capture golden masters before S3–S5** for payroll, bands/percentiles, benefits and performance; do not implement formulas from labels or sample values.
+6. Keep the **legacy application as fallback** until each slice is accepted; one authoritative writer per resource; no production data or cutover.
+7. Use [`ROUTE_INVENTORY.md`](./ROUTE_INVENTORY.md), [`SECURITY_BASELINE_SPEC.md`](./SECURITY_BASELINE_SPEC.md), [`ENVIRONMENT_MATRIX.md`](./ENVIRONMENT_MATRIX.md), [`OBSERVABILITY_SPEC.md`](./OBSERVABILITY_SPEC.md) and [`BACKUP_ROLLBACK_SPEC.md`](./BACKUP_ROLLBACK_SPEC.md) as inputs, not as gate closures.
 
 ---
 
@@ -128,19 +125,13 @@ bp-laboral/
 
 > The row count is from a static parser that respects quoted strings. It is an evidence aid, not a substitute for loading the dump into PostgreSQL/MySQL under an approved isolated environment. Differences must be reported, not hidden.
 
-### 2.3 Missing planning artifacts (material finding)
+### 2.3 Planning artifacts status
 
-> **Superseded for the table map (2026-12-07).** D-01-FINAL-003 signed all 74 dispositions (41 keep / 0 owner-confirmation / 33 dead/archive) and T0-03 is Done; the per-table record is `table_reconciliation.owner.csv`. **Migration reports remain absent.** The text below records the earlier evidence gap and is preserved for history.
+**Resolved:** the 74-table map is signed and closed under D-01-FINAL-003 (41 keep / 0 owner-confirmation / 33 dead/archive) in [`table_reconciliation.owner.csv`](./table_reconciliation.owner.csv); T0-03 is Done; the generated template remains 74/74 `UNRESOLVED` by design.
 
-At the time of writing:
+**Still absent:** migration reports (G-EVID) and a fresh production snapshot (T0-04 is optional). Production ETL therefore remains unauthorized; synthetic fixtures and staging dry runs are the only permitted data path.
 
-- At initial planning, `find` for `*.md`, `*ADR*`, `*migration*`, `*table*`, `*map*`, `*report*` returned **only** `constitution.md` and `Legacy/app/README.md`; ADR 0001 now exists, but the table map and migration reports still do not.
-- The local git repository has one commit (`f3959ac chore: initialize clean repository`); no deleted `docs/` tree is recoverable from local `main` history or unreachable objects. The remote was not consulted.
-- The constitution refers to “the current table map” with **36 keep, 11 awaiting owner confirmation, and 27 dead/archive** (`constitution.md:91`). Those totals equal 74, matching the dump, but **the per-table document is not in the workspace**.
-- The constitution refers to reports that classify `token` as unused and `log_operaciones` as broken legacy code (`constitution.md:93`). Neither table exists in the dump; code still references both (`login/class.crud.php:196-233`; `login/class.crud.php:165-178`).
-- The constitution refers to documentation written for a Laravel target (`constitution.md:192`), and to a `platform/` Laravel scaffold (`constitution.md:16`). **No `platform/` directory exists** in this checkout.
-
-**Consequence:** per-table dispositions are an **evidence gap**, not a planning choice. T0-03 must recover or reconstruct the table map with signed owner disposition. Appendix A is an *evidence register*, not a disposition map.
+**Not reconstructed from old planning text:** `token` and `log_operaciones` are absent from the dump and are not recreated; a new structured audit capability is designed only when a slice requires it. The stale `platform/` Laravel reference is not a gate and carries no implementation instruction.
 
 ### 2.4 Evidence precedence applied
 
@@ -156,14 +147,14 @@ Per `constitution.md:76-86`:
 | Class | Observation | Handling |
 |---|---|---|
 | Provisional drift | 91 companies, IDs 2–104; no company rows `0` or `1`; 48/47 companies have empty admin/plant scale references | Revalidate against fresh dump; do not treat as final |
-| Provisional drift | 56/91 users have `id_empresa=0`; 202/409 cargos, 152/315 payroll rows, 110/242 departments are on tenant `0` | D-06 / ETL quarantine; do not delete |
+| Provisional drift | 56/91 users have `id_empresa=0`; 202/409 cargos, 152/315 payroll rows, 110/242 departments are on tenant `0` | **D-06 resolved:** `ReferenceTest`, admin-only, quarantine; do not delete |
 | Provisional drift | 3 admin and 5 plant scale references in `empresas` resolve to no `tipo_escala_empresarial` row | Validate; do not silently coerce |
-| **Material conflict** | Tenant `83` is described by the constitution as a shared reference catalog, but the snapshot also gives it 5 users, 48 payroll rows, 56 cargos, 30 departments, 17 benefits, and 6 benefit periods | **D-06 blocks Slice 1/3/4/5 catalog and tenant behavior** |
-| **Material conflict** | Two benefit generations: old `matriz_beneficios_empresa*` keyed by hash-like `codempresa` strings (mostly 32-char, some shorter; 10,185 detail rows) vs current `beneficios`/`calculos_beneficios` keyed by integer `id_empresa` | **D-01/D-06**; no automatic merge |
+| **Material conflict** | Tenant `83` is the catalog owner, but the snapshot also gives it 5 users, 48 payroll rows, 56 cargos, 30 departments, 17 benefits, and 6 benefit periods | **Resolved 2026-12-08:** 83 is `ReferenceTest`; operational rows admin-only; four shared catalogs controlled; no customer exposure |
+| **Material conflict** | Two benefit generations: old `matriz_beneficios_empresa*` keyed by hash-like `codempresa` strings (mostly 32-char, some shorter; 10,185 detail rows) vs current `beneficios`/`calculos_beneficios` keyed by integer `id_empresa` | D-01/D-06 resolved: old model archive/quarantine; D-04 still blocks formulas |
 | **Material conflict** | Two job-description generations: `descripcion_cargos_*` (current code) vs `descripcioncargos*` (all 127/36 rows point to a single `id_cargo`) | Disposition and archive decision required |
-| **Material conflict** | `permisos` has 30 `p_*` columns; code uses 24 as route guards, 1 as menu gate, 1 as department-scope list, and 4 are never referenced; the constitution's “22 documented as enforced” list is absent | **D-07** |
+| **Material conflict** | `permisos` has 30 `p_*` columns; code uses 24 as route guards, 1 as menu gate, 1 as department-scope list, and 4 are never referenced; the constitution's “22 documented as enforced” list is absent | **Resolved by A-003:** 22/8 superseded; 30 flags mapping input only |
 | **Material conflict** | Payroll `periodo` is a month code resolved through `periodo.id_meses` (e.g., `24248` = “Ago 2020”), while benefits use `periodos` (company/date ranges). Current payroll code never reads or writes `periodo` | **D-04 historical-period decision** |
-| **Material conflict** | `cargos.grado` and `valoracioncargos*.grado` disagree for 156/298 joined admin rows and 31/72 joined workshop rows | **D-02** |
+| **Material conflict** | `cargos.grado` and `valoracioncargos*.grado` disagree for 156/298 joined admin rows and 31/72 joined workshop rows | **Resolved 2026-12-08:** canonical server score/grade; legacy copies audit-only |
 | **Material conflict** | Performance categories in `matriz_desempeno` are literal strings `Categoria` and `Categoria2` (one row each); 33/43 objective scores and 42/43 competency scores are null | **D-04**; no formula can be inferred |
 
 ### 2.6 Snapshot data-quality signals (aggregate only)
@@ -200,7 +191,7 @@ Method: static parse of the dump; joins by legacy integer IDs; no PII or monetar
 | Competencies on tenant `83` | 70 / 72 | Strong shared-catalog evidence |
 | Sectors / products / glossary on tenant `83` | 98/101, 14/20, 55/57 | Same |
 | Links on tenant `0` / `83` | 258 / 49 of 314 | Shared data split across both exceptions |
-| `p_*` flags never referenced in PHP | 4 of 30 (`p_valoracion`, `p_matrices`, `p_tablas`, `p_editarcompe`) | D-07 |
+| `p_*` flags never referenced in PHP | 4 of 30 (`p_valoracion`, `p_matrices`, `p_tablas`, `p_editarcompe`) | D-07 resolved; deny-only mapping input |
 | `p_departamentos` non-empty comma lists | 38 / 100 permission rows | Normalize to relations |
 | Permission rows with blank `p_editarcompe` | 28 / 100 | Column is `char(11)` not a 0/1 flag |
 
@@ -273,25 +264,15 @@ Menu routes observed in `layouts/menu.php` (and `layouts/menu2.php`):
 
 | Category | Count | Flags |
 |---|---|---|
-| Route-section guards observed (`$seccion = '...'`) | 24 | `p_setup`, `p_usuarios`, `p_departamentos_adm`, `p_departamentos_taller`, `p_cargos`, `p_cargos_adm`, `p_cargos_taller`, `p_descripcion`, `p_descripcion_adm`, `p_descripcion_taller`, `p_escalas`, `p_valoracion_adm`, `p_valoracion_taller`, `p_nomina`, `p_jerarquizacion`, `p_resultados`, `p_beneficios`, `p_links`, `p_glosario`, `p_perfiles`, `p_perfil_organizacion`, `p_perfil_usuario`, `p_view_links`, `p_view_glosario` |
+| Code-gated flags (route guard or write-endpoint guard) | 24 | `p_setup`, `p_usuarios`, `p_departamentos_adm`, `p_departamentos_taller`, `p_cargos`, `p_cargos_adm`, `p_cargos_taller`, `p_descripcion`, `p_descripcion_adm`, `p_descripcion_taller`, `p_escalas`, `p_valoracion_adm`, `p_valoracion_taller`, `p_nomina`, `p_jerarquizacion`, `p_resultados`, `p_beneficios`, `p_links`, `p_glosario`, `p_perfiles`, `p_perfil_organizacion`, `p_perfil_usuario`, `p_view_links`, `p_view_glosario` |
 | Menu-only gate | 1 | `p_documentos` (checked in `layouts/menu.php`; save endpoints use `p_setup`) |
 | Data scope, not a flag | 1 | `p_departamentos` (comma-separated IDs concatenated into `IN (...)`) |
 | Never referenced in PHP | 4 | `p_valoracion`, `p_matrices`, `p_tablas`, `p_editarcompe` |
 | Total | **30** | — |
 
-The constitution says 22 are documented as enforced and 8 are not (`constitution.md:65`). **The authoritative 22/8 split is not in the workspace.** Code evidence gives 24 `$seccion` guards (including the generic save flags `p_cargos` and `p_descripcion`), one menu-only flag, one data-scope column, and four unreferenced flags.
+**Owner decision 2026-12-08 — the 22/8 partition is superseded.** The legacy `permisos` table is an input to migration mapping, not the target authorization model. C# uses **resource/action policies with default deny**; each of the 30 legacy columns maps to zero, one or several policies through a signed mapping catalog (T1-08), and a legacy claim is retained only for migration/reporting, never as the sole authorization. The observed code taxonomy is **21 route guards + 3 save-endpoint guards + 1 data scope (`p_departamentos`) + 1 menu-only (`p_documentos`) + 4 unenforced flags = 30**. `p_departamentos` becomes a relation (`UserDepartmentAccess`), menu visibility is derived from policies, and `p_setup` is split into explicit platform/module policies. No 22/8 list is inferred; all 30 legacy values are preserved for traceability.
 
-**Count reconciliation (evidence, not approval):**
-
-| Source | Enforced-like | Other / menu / scope / unreferenced | Total |
-|---|---|---:|---:|
-| Constitution (`constitution.md:65`) | 22 documented enforced | 8 | 30 |
-| Observed PHP (this workspace) | 24 `$seccion` guards (includes generic save flags) | 1 menu-only (`p_documentos`) + 1 data scope (`p_departamentos`) + 4 unreferenced (`p_valoracion`, `p_matrices`, `p_tablas`, `p_editarcompe`) = 6 | 30 |
-| Arithmetic candidate (**not approved**) | 24 − 2 generic save flags (`p_cargos`, `p_descripcion`) = 22 | those 2 + 1 menu + 1 scope + 4 unreferenced = 8 | 30 |
-
-The arithmetic candidate reconciles 22+8 numerically by treating the two generic save flags as part of the constitution's 8 “other” flags. It is **not** the official mapping: T1-08 must confirm or replace it under D-07. Until then, all 30 values are preserved, no flag is dropped, and no policy is inferred from this arithmetic.
-
-> **Code-classification correction (2026-12-07).** Re-reading the PHP gates in `AUDIT_2026-12-07_REMEDIATION.md` §9 gives 21 route-section guards, 3 write-endpoint-only guards (`p_cargos`, `p_descripcion`, `p_perfiles`), 1 data scope (`p_departamentos`), 1 menu-only (`p_documentos`) and 4 unused — 30 total. The 24-row “route-section guards” above therefore conflates save-endpoint guards with route guards; the 22/8 partition remains unapproved and is a D-07 decision.
+**Traceability rule:** every policy has a catalog row naming the legacy column(s) or an explicit new requirement; every legacy column has a disposition (mapped, intentionally deny-only, or superseded); CI enumerates all 30 columns and fails on an unmapped one.
 
 ### 2.10 Security findings that shape Slice 1
 
@@ -308,6 +289,8 @@ The arithmetic candidate reconciles 22+8 numerically by treating the two generic
 | SEC-09 | PDO exception messages are echoed to the browser in many modules. | `login/class.crud.php:135-137`; repeated `echo $e->getMessage()` across modules |
 | SEC-10 | Registration grants all 29 boolean flags to every trial user, including `p_setup`; the trial date (`prueba`) is checked only by a client-side alert in `layouts/header.php`, not by the server; `usuarios.status` is not enforced at login. | `registration/class.crud.php:58-96`; `layouts/header.php:11-32`; `login/index.php:37-43` |
 | SEC-11 | Excel/JSON import trusts client-supplied arrays; no schema validation, transaction, or per-row error report. | `matriz-nomina/importar.php:7-22`; `matriz-nomina/class.crud.php:1075-1330` |
+
+**Correction rule.** SEC-01…SEC-11 are confirmed defects. The C# implementation corrects them (§3.9) and does not reproduce the PHP behavior; legacy values that depend on the defects (scores, grade copies, permissions, trial dates) are retained only as audit/reference.
 | SEC-12 | Audit is not trustworthy: `log_operaciones` is referenced but absent; `auditoria` has 2,171 rows and no PHP writer; `token` table is absent. | `login/class.crud.php:165-178`; dump table list |
 
 The target control mapping for every finding is in [`SECURITY_BASELINE_SPEC.md`](./SECURITY_BASELINE_SPEC.md) (T0-10 preparation).
@@ -341,8 +324,12 @@ tests/
 - Strongly typed IDs/value objects for `CompanyId`, `TenantKind`, `JobCategory` (`Administrative`/`Workshop`), `Score`, `Grade`, `PeriodCode`; no magic strings or dynamic SQL identifiers (`constitution.md:43`).
 - Transactions only where related records must be atomic; never imply legacy multi-statement writes were atomic (`constitution.md:44`).
 - Spanish-first labels and messages; legacy identifiers remain traceable in mappings (`constitution.md:48`).
+- **Legacy is functional reference, not a template.** Every confirmed PHP defect in §3.9 is corrected in C#, with a test that proves the corrected behavior; no defect is copied for “parity”.
+- **Deny by default.** Every route, command, query and background job has an explicit policy; missing/unknown permission denies; menu visibility never authorizes.
+- **No dynamic SQL identifiers.** Queries use typed parameters/EF; the comma department list is replaced by a relation.
+- **No reversible credential storage.** The legacy bridge verifies once and immediately rehashes; no legacy ciphertext is stored in the new database.
 
-### 3.3 Data conventions (proposed, subject to ADR/owner approval)
+### 3.3 Data conventions (approved unless marked otherwise)
 
 | Topic | Proposal | Rationale |
 |---|---|---|
@@ -353,22 +340,29 @@ tests/
 | Zero dates | Field-level substitution rule, logged row-by-row | `constitution.md:95` |
 | Encoding | UTF-8 database; validate mojibake before/after ETL; Spanish collation documented | Mixed `utf8mb3`/`latin1` columns in dump |
 | Identity | Preserve legacy PKs where referenced; set sequences above max imported ID | `constitution.md:94` |
-| Tenant keys | `tenant_id` NOT NULL on customer-owned tables; shared catalog rows modelled explicitly, not as tenant `0` | `constitution.md:64`, `:104` |
+| Tenant keys | `tenant_id` NOT NULL on business rows; customer/reference kinds explicit; no `0` customer, no implicit default tenant | `constitution.md:64`, `:104`; §3.4 |
 
-### 3.4 Tenancy model (proposed)
+### 3.4 Tenancy model (approved 2026-12-08)
 
-- `TenantKind`: `Customer`, `SharedCatalog`, `Unassigned` — explicit exceptional cases, never ordinary tenants.
-- Resolve tenant from the authenticated principal on every request; enforce in application queries and writes; EF global query filters are a safety net only (`constitution.md:104-105`).
-- Department access is a normalized relation (`UserDepartmentAccess`), never a comma string; it is **additional** to tenant authorization (`constitution.md:65`, `:106`).
-- Shared catalog visibility (`83`) and unassigned data (`0`) require explicit policy and tests (D-06).
+- **`TenantKind`:** `Customer` and `ReferenceTest`. Tenant `83` is a `ReferenceTest` tenant that also owns the four shared catalogs; tenants `0` and `1` are `ReferenceTest` only. None is an ordinary customer.
+- **`CatalogScope`:** `Global` (`paises`, `tipo_*`, `periodo`, menus), `Shared` (`competencias`, `tipo_sector_empresa`, `productos_servicios`, `glosario`), and `Customer` (private rows). Shared visibility is declared per catalog, never by tenant kind alone.
+- **Admin-only reference data:** operational rows of `83`, and every module of `0`/`1`, are visible **only** to an authorized platform administrator policy (`Platform.ReferenceData.Read`). Customer principals cannot query them and they never appear in customer lists, exports, uploads, background jobs or reports.
+- **Shared catalogs:** customers read the shared catalogs through a dedicated read model/policy; writes are platform-admin only; customer rows stay private. `83`'s 230 operational rows are **not** shared.
+- **Accounts:** incomplete/pending accounts of `83` never receive broad access automatically; the single platform-admin role is explicit and audited.
+- **Resolution and isolation:** tenant is resolved from the authenticated principal on every request; customer queries are constrained to the customer tenant plus the shared read model; platform administrators use a separate scope. `TenantId` is `NOT NULL` on business rows; no `0` sentinel.
+- **Department scope:** normalized relation (`UserDepartmentAccess`), intersected with tenant; never a comma string or a write permission.
+- **Database:** FKs to a tenant registry; PostgreSQL RLS as defense-in-depth, not the only control; composite indexes; no cross-tenant references.
+- **Tests:** customer cannot read/update/delete `83` operational, `0` or `1`; customer cannot mutate shared rows; 83/0/1 admin can read only under the admin policy; shared catalogs read-only to customers; no cross-tenant reference in writes.
 
-### 3.5 Identity model (proposed)
+### 3.5 Identity and session model (approved 2026-12-08)
 
-- ASP.NET Core Identity for new credentials; supported password hashing.
-- A single, isolated legacy-verification component for transition, keyed from secret storage, upgrading the hash immediately after successful verification; measure remaining legacy accounts; remove on approved sunset (`constitution.md:108`).
-- Enforce `status`/lockout/rate limiting; antiforgery on all state changes; secure cookies; no secret values in logs (`constitution.md:110`).
-- No reversible password storage and no hardcoded key in the new system.
-- Control-level mapping and tests: [`SECURITY_BASELINE_SPEC.md`](./SECURITY_BASELINE_SPEC.md) (T0-10 preparation).
+- ASP.NET Core Identity with a supported modern password hash. New credentials never use reversible encryption; no fixed key/IV.
+- **Legacy bridge:** isolated verification component for legacy formats, secret-sourced key, immediate rehash on success, forced reset for unverifiable formats, measured sunset. No legacy ciphertext is stored in the new database.
+- **Trial:** 30 days, least-privilege default role (never all flags), server-side `status`/`verificado`/`prueba` enforcement on every request, explicit conversion/expiry workflow.
+- **Session:** secure, HTTP-only, SameSite cookie; regenerate session ID at login/privilege change; idle/absolute timeout; revocation invalidates the security stamp; no tenant context from request payload.
+- **Request security:** antiforgery on every state change; server-side validation; output encoding; parameterized queries; lockout/rate limiting; safe error pages with no exception details; security headers.
+- **Audit:** login/logout, permission changes, trial changes, tenant/reference access; no secrets or PII in logs.
+- **Tests:** inactive/unverified/expired user denied; session rotation; antiforgery rejection; lockout; password rehash; no reversible value stored; admin-only reference access.
 
 ### 3.6 Testing strategy
 
@@ -387,7 +381,7 @@ Test data: synthetic-only; no production rows, salaries, names, or credentials (
 ### 3.7 CI/CD and environments
 
 - CI must run build, format, analyzers, unit/integration/web tests, secret scan, PII scan, dependency audit, and migration drift check.
-- Environments: local (Aspire), CI (ephemeral Postgres), staging (sanitized data), production (only after D-08 and cutover gates).
+- Environments: local (Aspire), CI (ephemeral Postgres), staging (synthetic/approved non-production data only; no production PII), production (only after D-08 and cutover gates).
 - No connection strings or secrets in repository, logs, prompts, or generated docs.
 - Environment boundaries, secret categories, fail-closed startup, and bridge rotation: [`ENVIRONMENT_MATRIX.md`](./ENVIRONMENT_MATRIX.md) (T0-11 preparation).
 - Structured logging/tracing/metrics, correlation IDs, health/readiness, and PII/secret redaction: [`OBSERVABILITY_SPEC.md`](./OBSERVABILITY_SPEC.md) (T0-13 preparation).
@@ -405,16 +399,35 @@ All six resources start with **Legacy** as the sole authoritative writer. `.NET`
 
 | Domain resource | Initial authoritative writer | Cutover precondition | Rollback / no-dual-write rule |
 |---|---|---|---|
-| Auth / Users / Permissions | **Legacy** | S1 accepted; D-07 signed; legacy-password bridge/rehash complete or sunset approved; user/permission ETL reconciled; security tests pass; owner sign-off | Disable `.NET` writes; legacy login remains; no dual credential or permission writes; invalidate `.NET` sessions on rollback |
-| Companies / Catalogs (including shared `83`) | **Legacy** | S1 accepted; D-06/D-07 signed; shared-catalog ownership and mutation policy fixed; ETL counts/checksums reviewed; owner sign-off | Freeze shared catalogs; legacy resumes; no dual create/update; revert imported rows by batch/checksum |
-| Departments / Scales / Cargos / Valuations | **Legacy** | S2 accepted; D-02/D-03 signed; canonical score/grade/provenance fixed; scale validation and ETL reviewed; owner sign-off | Stop `.NET` writes; legacy resumes; no dual score/grade writes; roll back by import batch and restore affected values |
+| Auth / Users / Permissions | **Legacy** | S1 accepted; D-07 resolved; legacy-password bridge/rehash complete or sunset approved; user/permission ETL reconciled; security tests pass; owner sign-off | Disable `.NET` writes; legacy login remains; no dual credential or permission writes; invalidate `.NET` sessions on rollback |
+| Companies / Catalogs (including shared `83`) | **Legacy** | S1 accepted; D-06/D-07 resolved; shared-catalog ownership and mutation policy fixed; ETL counts/checksums reviewed; owner sign-off | Freeze shared catalogs; legacy resumes; no dual create/update; revert imported rows by batch/checksum |
+| Departments / Scales / Cargos / Valuations | **Legacy** | S2 accepted; D-02/D-03 resolved; canonical score/grade/provenance fixed; scale validation and ETL reviewed; owner sign-off | Stop `.NET` writes; legacy resumes; no dual score/grade writes; roll back by import batch and restore affected values |
 | Payroll (PII) | **Legacy** | S3 accepted; D-04/D-05 signed; golden masters approved; PII controls verified; period model fixed; owner sign-off | No dual payroll writes; restore pre-cutover snapshot; `.NET` read-only during rollback; legacy resumes |
-| Benefits | **Legacy** | S4 accepted; D-04/D-06 signed; old/new benefit-model disposition fixed; levels/periods mapped; owner sign-off | No dual benefit/period writes; legacy resumes; quarantine new rows by period and reverse the batch |
-| Performance | **Legacy** | S5 accepted; D-04/D-06 signed; scoring/category approval and thin-data protocol fixed; owner sign-off | No dual evaluation/salary-increase writes; legacy resumes; roll back approval records by evaluation ID |
+| Benefits | **Legacy** | S4 accepted; D-04 signed; D-06 resolved; old/new benefit-model disposition fixed; levels/periods mapped; owner sign-off | No dual benefit/period writes; legacy resumes; quarantine new rows by period and reverse the batch |
+| Performance | **Legacy** | S5 accepted; D-04 signed; D-06 resolved; scoring/category approval and thin-data protocol fixed; owner sign-off | No dual evaluation/salary-increase writes; legacy resumes; roll back approval records by evaluation ID |
 
 Post-cutover writer for each resource is `.NET`; the legacy fallback route is read-only unless a rollback explicitly returns writer status to `Legacy`. Separate application and data rollback, post-switch write/file handling, no-dual-write enforcement, and restore verification are in [`BACKUP_ROLLBACK_SPEC.md`](./BACKUP_ROLLBACK_SPEC.md) (T0-14 preparation).
 
 ---
+
+### 3.9 Legacy defect correction register (C#)
+
+**Rule:** the PHP implementation is the functional reference for *intended business behavior*; confirmed defects are **corrected**, not reproduced. Legacy rows that depend on a defect remain as audit/reference values and are never the canonical source.
+
+| Legacy defect | PHP evidence | C# correction | Legacy data treatment |
+|---|---|---|---|
+| Client-computed score; server trusts hidden `puntaje`/`grado` | `cargos/class.crud.php:253-347`, `:376-463`; `valoracion-adm.js:410-436` | Server recomputes the 14/12 integer sum from validated inputs; client totals ignored; decimals/negatives/over-1000 rejected | Legacy score retained as `LegacyScore`; canonical score is new |
+| Grade uses the viewer's company scale | `cargos/class.crud.php:1300-1336` | Grade derives from the **cargo's** company + category scale; inclusive bounds; explicit gap/overlap/missing states | `cargos.grado`/`valoracion*.grado` retained as `LegacyGrade` reference |
+| Non-transactional multi-table writes | `cargos/class.crud.php:253-463`; `escalas/class.crud.php:206-256` | Detailed/direct save, re-grade and onboarding run in one transaction; failure leaves no partial state | Existing partial rows are imported as-is and flagged |
+| IDOR on update/delete | `departamentos/class.crud.php:110-160`; `usuarios/class.crud.php:212-248`; `cargos/class.crud.php:198,245` | Object/tenant authorization on every mutation; 404/403 without existence leak | No data change; suspicious rows quarantine/report |
+| Routes fail open when `$seccion` is unset | `layouts/session.php:9-18`; `cargos/index.php:1-24` | Default-deny endpoint policies; no route without an explicit policy | N/A |
+| Comma-separated department scope in SQL | `cargos/class.crud.php:504-515`; `usuarios/class.crud.php:259-270` | `UserDepartmentAccess` relation; parameterized queries; intersection with tenant | 38 non-empty legacy lists migrate/repair/quarantine |
+| Reversible password encryption with fixed key/IV | `login/class.crud.php:4-6` | Modern hash; isolated one-time bridge; forced rehash/reset | Credential values never copied; bridge only |
+| Dynamic SQL identifiers/concatenation | `matriz-resultados/class.crud.php:2486-2575`; `evaluacion_desempeno/class.crud.php:490-499` | Typed queries/allow-listed sort columns; no string-built identifiers | N/A |
+| Server ignores status/trial/verification | `login/class.crud.php:52-64`; `layouts/header.php:11-32` | Server-side status/trial/verification on every request; expiry/inactive deny | Trial dates imported as reference; no access granted from them |
+| Menu-only `p_documentos`; generic save flags bypass category flags | `layouts/menu.php:212,618`; `cargos/save.php:2`; `departamentos/save.php:2` | Policies per resource/action/category; menu derived; scope relation never authorizes | 30 flags mapped; no flag carries authority alone |
+| 22/8 “enforced” partition | `constitution.md:65` (pre-A-003) | A-003 adopts resource/action policies; 22/8 superseded; 30-row mapping catalog required (T1-08) | All 30 flags preserved as mapping input |
+| Legacy “percentile”/formula labels | `matriz-resultados/class.crud.php:2486-2560` | No formula implemented until D-04 capture; labels corrected in UI | Legacy values remain display/reference only |
 
 ## 4. Slice plan
 
@@ -446,8 +459,9 @@ Strictly: S0 → S1 → S2 → S3. S4 depends on S1 (organizational levels and c
 
 **Gate status**
 - **G-NET is resolved** (ADR 0001 plus ADR 0002 re-pin; target framework `net10.0` built with SDK `11.0.100`, runtime `10.0.15`); the scaffold builds and tests cleanly.
-- **D-01** is approved on the signed snapshot; **G-EVID** migration reports remain absent and production schema/ETL still require the normal authorization gates.
-- **D-08** blocks production deployment only, not local development.
+- **D-01** is approved on the signed snapshot; T0-03/T0-06a/T0-07/T0-09/T0-12/T0-13/T0-14 are complete.
+- **T0-15** acceptance is an administrative owner sign-off and does not gate Slice 1; **T0-06b** data conventions are approved as part of Slice 1 foundation.
+- **G-EVID** migration reports remain absent and production schema/ETL still require the normal authorization gates; **D-08** blocks production deployment only.
 
 **Exit criteria**
 1. `dotnet build` and `dotnet test` pass in CI on the pinned SDK.
@@ -460,40 +474,47 @@ Strictly: S0 → S1 → S2 → S3. S4 depends on S1 (organizational levels and c
 
 **Tasks:** T0-01 … T0-15.
 
-### 4.2 Slice 1 — Company setup, authentication/authorization bridge, tenancy, reference catalogs
+### 4.2 Slice 1 — Company setup, identity/session, authorization, tenancy, reference catalogs
 
-**Goal:** a tenant-safe foundation for all later slices: company onboarding/profile, login and legacy-password bridge, the 30-flag permission model with the 22+8 reconciliation, department-scope authorization, and reference catalogs including the `83`/`0` exceptions.
+**Goal:** a tenant-safe, default-deny foundation for all later slices: transactional company onboarding/profile, modern identity and session handling, resource/action authorization, explicit customer versus reference/test tenancy, and controlled base catalogs.
 
 **In scope**
-- Company aggregate/onboarding/profile; scale assignment validation.
-- Identity: login, logout, lockout, status, legacy verification bridge, rehash, trial policy hook.
-- Tenancy: resolution, filters, explicit `83`/`0` handling; cross-tenant test matrix.
-- Permissions: 30-column inventory, policy names, 22+8 mapping, department-scope relation, user administration.
-- Reference catalogs: countries, company types, sectors, products/services, salary frequencies, worker-size bands, organizational levels, glossary, links, documents.
-- Upload hardening if document upload is retained in this slice.
-- Legacy URL redirects for all Slice 1 routes.
+- **Company aggregate/onboarding/profile:** transactional creation/update; company scale assignment validated (scale CRUD stays S2); no orphan company/user/catalog rows.
+- **Identity and session:** login/logout, lockout/rate limiting, status/verification/trial enforcement on the server, 30-day trial with least-privilege defaults, session-ID rotation, secure cookies, antiforgery, safe error handling, audit events.
+- **Legacy credential bridge:** isolated verification for legacy formats, secret-sourced key, immediate modern rehash, forced reset for unverifiable accounts, no reversible value stored; sunset metric.
+- **Authorization:** resource/action policies with **default deny**; roles/presets; `Platform.ReferenceData.Read` admin policy; signed 30-flag mapping catalog (legacy input only); department access as a relation; menu derived from policies; no flag authorizes alone.
+- **Tenancy:** `Customer`/`ReferenceTest`; `83` operational rows and `0`/`1` are admin-only reference/test data; four shared catalogs read-only to customers under a catalog policy; cross-tenant matrix; no customer flow mixes reference data.
+- **Base catalogs:** countries, company types, sectors, products/services, salary frequencies, worker-size bands, organizational levels, glossary, links, documents; shared/global/private scope explicit.
+- **Admin reference-data browser:** read-only/test view of `83`/`0`/`1` for authorized platform administrators; never merged into customer lists/exports/jobs.
+- **Upload hardening** for retained document metadata/files: tenant ownership, randomized names, type/size validation, authorization on download/delete, safe logging.
+- **Legacy URL redirects** for Slice 1 routes.
 
-**Out of scope:** departments/jobs/valuation (S2), payroll (S3), benefits (S4), performance (S5).
+**Out of scope:** departments/jobs/descriptions/valuation (S2), payroll (S3), benefits (S4), performance (S5), production deployment (D-08).
 
-**Evidence anchors:** `empresas` (33 columns), `usuarios` (19), `permisos` (34), `registration/class.crud.php:44-120`, `insert-empresa/class.crud.php:178-330`, `departamentos/class.crud.php:178-208`, `layouts/session.php:9-18`, `layouts/menu.php` gates, `cargos/class.crud.php:1284-1298` (`83`-or-tenant), `actividades/class.crud.php:28`, `glosario/class.crud.php:28`, `links_interes`/`tipo_sector_empresa` tenant distributions.
+**Evidence anchors:** `empresas` (33 columns), `usuarios` (19), `permisos` (34), `registration/class.crud.php:58-111`, `insert-empresa/class.crud.php:178-330`, `layouts/session.php:9-18`, `layouts/menu.php` gates, `cargos/class.crud.php:1284-1298` (`83`-or-tenant), `actividades/class.crud.php:28`, `glosario/class.crud.php:28`, `links_interes`/`tipo_sector_empresa` distributions; fidelity audit §6–§7.
 
 **Gate status**
-- **D-06** blocks `83`/`0` policy and shared-catalog mutation rules.
-- **D-07** blocks the 22+8 mapping and trial/registration behavior.
-- **D-01** blocks importing legacy users/companies/catalogs.
+- **D-01/D-06/D-07 resolved (2026-12-08).** No architectural gate blocks Slice 1.
+- **G-EVID** migration reports remain absent: legacy import is staged/synthetic until the reports and production authorization exist.
 - **D-08** blocks production cutover only.
 
 **Exit criteria**
 1. Company onboarding is transactional; a failure leaves no orphan company/user/catalog row.
-2. Login rejects inactive users, regenerates session, rate-limits failures, and never stores reversible passwords.
-3. Every one of the 30 permission columns has a documented disposition; the 22+8 mapping is owner-signed; policies are server-enforced and tested.
-4. Department scope is a relation; removing a permission takes effect on the next request; no comma SQL.
-5. Cross-tenant read/write/export/upload tests pass; `83` and `0` are explicit and tested.
-6. Reference catalogs are visible/mutable only under the approved policy; `83` data is not silently copied to customers.
-7. Slice 1 URLs redirect or resolve; WCAG 2.2 AA checks pass for auth/company/user/catalog screens.
-8. Owner signs the tenancy and authorization matrices.
+2. Login rejects inactive/unverified/expired users; trial is enforced server-side; session rotates; antiforgery rejects missing tokens; errors leak no details.
+3. Passwords use a modern hash; the legacy bridge rehashes immediately and stores no reversible value; unverifiable accounts require reset.
+4. Every route/command/query has an explicit policy; default deny; no `$seccion`-style fail-open.
+5. All 30 legacy permission columns have a signed mapping disposition; only resource/action policies authorize; `p_departamentos` is a relation.
+6. Customer isolation: no read/write/export/upload/background access to another customer or to `83` operational/`0`/`1`; shared catalogs are read-only to customers.
+7. Platform-admin reference access is audited, explicit and cannot be obtained by customer registration.
+8. Catalogs expose only approved global/shared/private scope; no silent copy from `83` to customers.
+9. Legacy Slice 1 routes redirect/resolve; WCAG 2.2 AA checks pass for auth/company/user/catalog screens.
+10. Owner signs the tenancy and authorization matrices; all tests (unit/PG/web/security/accessibility) pass.
 
 **Tasks:** T1-01 … T1-16.
+
+**Delivered (2026-12-08):** T0-10 (default-deny auth, antiforgery, secure cookies, sanitized errors), T1-01 (tenant model), T1-02 (claims resolution, filters, PostgreSQL cross-tenant matrix). T1-03…T1-16 remain in dependency order.
+
+**Backlog note.** `TASK_BACKLOG.md` task statuses predate the 2026-12-08 owner decisions. In the first Slice 1 commit, rebaseline T1-01…T1-16 from “Blocked (D-06/D-07)” to “Ready (prerequisite order)” without changing scope, and record the A-003 decision links. The plan is authoritative for sequencing.
 
 ### 4.3 Slice 2 — Departments, salary scales, jobs, descriptions, job valuation
 
@@ -519,10 +540,10 @@ Strictly: S0 → S1 → S2 → S3. S4 depends on S1 (organizational levels and c
 - Snapshot signals: 192/323 admin and 39/84 workshop sum mismatches; 277/73 all-zero; 9/409 detailed; 156/298 and 31/72 grade disagreements; 25/12 valuation orphans; 26 cargo orphans.
 
 **Gate status**
-- **D-02** is approved for T2-08 canonical score/direct/incomplete persistence; grade and other consumers remain blocked.
-- **D-03** is approved (derived-only; direct uses direct-score provenance); re-grade persistence still depends on D-02.
-- **D-01** blocks importing legacy job data.
-- Category arithmetic (14/12 unweighted sum) is established by the constitution and code, so the factor model and sum service can proceed; **persisting a canonical grade** cannot.
+- **D-02 is resolved (2026-12-08):** canonical server-computed score, cargo-company grade scale, explicit direct/incomplete provenance, legacy copies audit-only. T2-09/T2-10/T2-11 are authorized under §3.9.
+- **D-03 is approved** (derived-only; direct uses direct-score provenance); re-grade follows the transactional/history rule.
+- **D-01 is approved**; legacy job ETL still requires G-EVID/production authorization.
+- **D-04** applies only to salary bands/percentiles/other formulas, not to the 14/12 score or grade lookup.
 
 **Exit criteria**
 1. Department and job writes are tenant- and category-safe; cross-category writes are rejected.
@@ -561,11 +582,11 @@ Strictly: S0 → S1 → S2 → S3. S4 depends on S1 (organizational levels and c
 - Snapshot signals: 44 ordering violations, 90/315 factor mismatches, 155 orphan company refs, 2/16 orphan cargo/dept refs.
 
 **Gate status**
-- **D-04** is approved only for T2-08 integer/no-rounding and max-1000; bands, indicators, percentiles, and historical aggregation remain blocked.
-- **D-05** blocks monthly/annual/frequency semantics and currency conversion.
-- **D-01** blocks importing payroll.
-- **D-06** blocks tenant `0` payroll treatment.
-- **D-02/D-03** only where a report consumes canonical grade.
+- **D-04** remains open for bands, indicators, percentiles, rounding and historical aggregation.
+- **D-05** remains open for monthly/annual/frequency and currency semantics.
+- **D-01** is approved; payroll import still requires G-EVID/production authorization.
+- **D-06/D-07 resolved**: payroll rows on `0`/`1`/`83` are admin-only reference/test data; permissions are resource/action.
+- **D-02/D-03 resolved** for grade consumption; report parity still follows canonical grade plus provenance.
 
 **Exit criteria**
 1. Payroll writes validate base ≤ monthly ≤ annual, factor consistency, positive amounts, date sanity, and currency; invalid rows are rejected or quarantined, never silently accepted.
@@ -599,9 +620,9 @@ Strictly: S0 → S1 → S2 → S3. S4 depends on S1 (organizational levels and c
 - Snapshot: 36 benefits / 10 periods / 42 calculations; 7 companies; 10 orphan benefit refs, 4 orphan period refs; `total`/`diferencia` all zero in DB; old detail 10,185 rows keyed by hash-like `codempresa`.
 
 **Gate status**
-- **D-04** blocks calculation/rounding and frequency semantics.
-- **D-06** blocks `83`/`0` level/period policy and old-model disposition.
-- **D-01** blocks importing old benefit rows (hash-keyed).
+- **D-04** remains open for calculation/rounding and frequency semantics.
+- **D-06/D-07 resolved**: `83`/`0` level/period rows are admin-only reference/test data; shared catalogs use the catalog policy.
+- **D-01 is approved**; old benefit rows (hash-keyed) still require G-EVID/production authorization before import.
 
 **Exit criteria**
 1. Levels and benefits are tenant-scoped; `83`/`0` policy is explicit.
@@ -639,10 +660,10 @@ Strictly: S0 → S1 → S2 → S3. S4 depends on S1 (organizational levels and c
 - Snapshot: 43 matrix rows / 1 evaluation / 4 competency rows / 45 objectives / 91 tasks / 0 revisions; 33 null objective scores; 42 null competency scores; categories only `Categoria`/`Categoria2`.
 
 **Gate status**
-- **D-04** blocks competency/objective categories, score bands, rounding, and salary-increase calculation (if any).
-- **D-06** blocks `83` competency sharing.
-- **D-01** blocks importing thin legacy evaluation data.
-- The objective formula is observed but **not owner-approved**; implementing it as parity behavior requires D-04 sign-off.
+- **D-04** remains open for competency/objective categories, score bands, rounding, and salary-increase calculation.
+- **D-06/D-07 resolved**: `83` competencies are shared read-only under the catalog policy; `0`/`1`/`83` operational evaluations are admin-only reference/test data.
+- **D-01 is approved**; thin legacy evaluation import still requires G-EVID/production authorization.
+- The objective formula is observed but **not owner-approved as parity behavior**; D-04 sign-off is still required.
 
 **Exit criteria**
 1. Competency catalog respects `83`/tenant policy; no silent copies.
@@ -663,7 +684,7 @@ Strictly: S0 → S1 → S2 → S3. S4 depends on S1 (organizational levels and c
 ### 5.1 Golden-master capture protocol (mandatory before parity claims)
 
 1. **Scope:** one case per rule branch and boundary: null/zero, min/max, threshold, stale grade, direct format, missing detail, rounding, currency, period boundary.
-2. **Environment:** isolated legacy instance with a sanitized copy; no production writes; access authorized and logged.
+2. **Environment:** isolated legacy instance for read-only captures or synthetic fixtures; no anonymized production copy exists under A-002; no production writes; access authorized and logged.
 3. **Record:** source/version/hash; input identifiers (hashed); intermediate values; output; rounding; null handling; locale; timezone; user role/permissions; date.
 4. **Storage:** structured JSON/YAML in test fixtures generated synthetically; no names/documents/salaries/credentials. No anonymization path is authorised (amendment A-002). Fixture rules are in [`SYNTHETIC_FIXTURES_SPEC.md`](./SYNTHETIC_FIXTURES_SPEC.md).
 5. **Comparison:** exact decimal comparison to the approved precision; exceptions require owner + rationale in a signed exception file.
@@ -694,7 +715,8 @@ A slice is not accepted until the owner signs: domain rules, authorization polic
 ### 5.6 Definition of Done (every slice)
 
 - [ ] Schema/data mapping documented; legacy identifiers traceable.
-- [ ] Authorization matrix implemented server-side and tested.
+- [ ] Authorization matrix implemented server-side and tested; **default deny**, resource/action policies, admin-only reference data.
+- [ ] Confirmed legacy defects in §3.9 are corrected (not reproduced) and covered by tests.
 - [ ] UI implemented with Spanish labels, responsive states, WCAG 2.2 AA checks.
 - [ ] Domain unit, PostgreSQL integration, web, golden-master (where applicable), ETL, security/tenancy, accessibility tests executed with results.
 - [ ] Operational notes: health, logs (PII-safe), backup/restore, rollback; observability and drill details follow [`OBSERVABILITY_SPEC.md`](./OBSERVABILITY_SPEC.md) and [`BACKUP_ROLLBACK_SPEC.md`](./BACKUP_ROLLBACK_SPEC.md).
@@ -712,12 +734,12 @@ A slice is not accepted until the owner signs: domain rules, authorization polic
 | ID | Decision needed | Status | Blocks | Can proceed without it |
 |---|---|---|---|---|
 | **D-01** | Fresh production schema/data and disposition of the 11 owner-confirmation tables; 74-table reconciliation sign-off | **Approved 2026-12-06** — 74-table final map 41/0/33; snapshot accepted for design/migration; T0-04 is only an optional operational refresh | Production schema generation/ETL; S1–S5 imports; any drop/merge | Evidence inventory, solution scaffold, test harness, synthetic fixtures; repo dump evidence work |
-| **D-02** | Canonical score/grade when legacy copies disagree; direct-format and missing-detail valuations | **Partially approved for T2-08** — canonical score persistence, direct reference, and incomplete state; grade and other consumers remain open | S2 score/grade persistence; S3 reports consuming grade | 14/12 factor model, sum computation, provenance design |
+| **D-02** | Canonical score/grade when legacy copies disagree; direct-format and missing-detail valuations | **Approved 2026-12-08** — server-recomputed canonical score; grade from the cargo's company/category scale; explicit direct/incomplete provenance; legacy copies audit-only | S2 persistence/re-grade and grade consumers | 14/12 arithmetic, provenance, score service, scale validation |
 | **D-03** | Grade always re-derived after scale change vs manually assignable | **Approved 2026-12-06** — Option A derived-only; direct uses direct score with explicit provenance; gaps/overlaps explicit | S2 scale-change/re-grade; S3 grade-based reports | Scale CRUD, validation, score service |
 | **D-04** | Salary-band, percentile, indicator/regression, benefits, performance, historical-period formulas and rounding | **Partially approved for T2-08** — integer/no-rounding and max-1000 only; other formulas open | S3 bands/indicators/percentiles; S4 calculations; S5 scoring/categories | Schemas, capture harness, non-formula CRUD |
 | **D-05** | Monthly income vs annual package; salary-frequency conversions | **Open** | S3 salary components/factor/currency | Schema/staging and import plumbing; not component semantics |
-| **D-06** | Shared catalog visibility/mutation for tenant `83`; classification/disposition of tenant `0` | **Open — no signed owner decision** (A-002). Constraints that are *not* decisions: no silent cross-tenant leaks; shared `83` read-only until approved; `0` denied in customer flows | S1 catalogs/tenancy; S3 tenant-0 payroll; S4 levels; S5 competencies | Customer-only test tenants, explicit exceptions, read-only shared catalog |
-| **D-07** | Exact legacy permission-to-policy mapping and trial/registration behavior | **Open — no signed owner decision** (A-002). Constraints that are *not* decisions: no reversible password storage; all 30 flags preserved; 22+8 split tracked, not inferred | S1 authorization/registration; exact policy names/defaults | Permission inventory, policy scaffolding, default deny |
+| **D-06** | Shared catalog visibility/mutation for tenant `83`; classification/disposition of tenants `0`/`1` | **Approved 2026-12-08** — `83` operational rows and `0`/`1` are admin-only test/reference data; only the four shared catalogs are customer-readable; incomplete `83` accounts get no broad access; no customer flow mixes reference data | S1 tenancy/catalogs; S3–S5 reference/test rows | Customer tenants, explicit reference kind, catalog registry, cross-tenant tests |
+| **D-07** | Exact legacy permission-to-policy mapping and trial/registration behavior | **Approved 2026-12-08** — resource/action policies with default deny replace the 30-flag model; 30 flags are mapping input only; trial is least-privilege, server-enforced, with session rotation/antiforgery/rehash | S1 authorization/registration | 30-column mapping catalog, policy scaffolding, default deny |
 | **D-08** | Production hosting, deployment, queue/session/cache, retention, RPO/RTO | **Open** | Production deployment/cutover; non-functional acceptance | Local Aspire, CI, staging design |
 
 ### 6.2 Constitution-derived gates
@@ -732,14 +754,14 @@ A slice is not accepted until the owner signs: domain rules, authorization polic
 
 | Slice | D-01 | D-02 | D-03 | D-04 | D-05 | D-06 | D-07 | D-08 | G-NET |
 |---|---|---|---|---|---|---|---|---|---|
-| S0 | blocks schema/ETL | — | — | — | — | — | — | deploy only | resolved |
-| S1 | blocks import | — | — | — | — | **blocks** | **blocks** | deploy only | resolved |
-| S2 | blocks import | **blocks** | **blocks** | — | — | tenant-0 data | — | deploy only | resolved |
-| S3 | blocks import | grade reports | — | **blocks** | **blocks** | tenant-0 rows | — | deploy only | resolved |
-| S4 | blocks import | — | — | **blocks** | — | **blocks** | — | deploy only | resolved |
-| S5 | blocks import | — | — | **blocks** | — | **blocks** | — | deploy only | resolved |
+| S0 | resolved | — | — | — | — | — | — | deploy only | resolved |
+| S1 | resolved (ETL: G-EVID) | — | — | — | — | **resolved** | **resolved** | deploy only | resolved |
+| S2 | resolved | **resolved** | **resolved** | only bands/percentiles | — | **resolved** | **resolved** | deploy only | resolved |
+| S3 | resolved | resolved | — | **blocks** | **blocks** | resolved | resolved | deploy only | resolved |
+| S4 | resolved | — | — | **blocks** | — | resolved | resolved | deploy only | resolved |
+| S5 | resolved | — | — | **blocks** | — | resolved | resolved | deploy only | resolved |
 
-**Reading the matrix.** A `blocks` cell means the gate-dependent implementation of that slice is halted until the named decision closes; it does **not** halt foundation, interface, fixture, or evidence work. No cell is a substitute for an owner decision. The allowed progress is defined in §6.4.
+**Reading the matrix.** A `blocks` cell means the gate-dependent implementation is halted; a `resolved` cell means the owner decision exists and the slice may implement within this plan. D-01 is resolved but production ETL still needs G-EVID and production authorization. D-04/D-05 block only the later-module formulas. The allowed progress is defined in §6.4.
 
 ### 6.4 Progress allowed while a gate is open
 
@@ -747,29 +769,43 @@ This applies to every gate in §6.1 and §6.2 (`D-01`–`D-08`, `G-EVID`, `G-FRE
 
 | Work type | Allowed while gate open? | Constraints |
 |---|---|---|
-| Solution/platform foundation | Yes | G-NET resolved; solution scaffold exists; AppHost/PostgreSQL, EF baseline without business tables, CI, test harness, security baseline may proceed |
-| Contract-first interfaces and mocks | Yes | Interfaces/value objects with explicit non-production adapters; no approved semantics persisted |
-| Synthetic fixtures and ETL dry runs | Yes | Staging/isolated targets only; no production data; deterministic fixtures and quarantine reports |
+| Solution/platform foundation | Yes | G-NET resolved; scaffold/AppHost/PostgreSQL/CI/harness may proceed |
+| Contract-first interfaces and mocks | Yes | Explicit non-production adapters; no unapproved semantics persisted |
+| Synthetic fixtures and ETL dry runs | Yes | Staging/isolated targets only; no production data; deterministic fixtures/quarantine reports |
 | Read-only evidence capture and inventory | Yes | Authorized access only; no writes; no PII/secrets in artifacts; checksums recorded |
-| UI shells and accessibility scaffolding | Yes | No workflow/calculation claims; labels marked provisional where semantics are unapproved |
-| Table dispositions, tenant `83`/`0` policy, 22+8 mapping | **No** | Halted until D-01/D-06/D-07 owner sign-off; all 30 flags and all 74 tables preserved meanwhile |
-| Canonical score/grade, formulas, rounding, percentiles, benefit/performance scoring | **No** | Halted until D-02/D-03/D-04/D-05; arithmetic services may be built and unit-tested but not declared parity |
-| Production data load or cutover | **No** | Halted until D-01/D-08 and the cutover/rollback gates pass; no production writes |
+| Slice 1 implementation (company, identity/session, authorization, tenancy, catalogs) | **Yes** | D-01/D-06/D-07 resolved; strict default-deny, admin-only reference data, cross-tenant tests |
+| Table dispositions, tenant `83`/`0`/`1`, 30-flag mapping | **Yes** | Per 2026-12-08 decisions; all 30 values preserved as mapping input; no flat-flag authority |
+| Canonical score/grade, re-grade, provenance | **Yes** | D-02/D-03 resolved; server recompute, cargo-company scale, transactions/audit per §3.9 |
+| Payroll/bands/benefits/performance formulas | **No** | D-04/D-05 open; schema/model/capture allowed, no formula or parity claim |
+| Production data load or cutover | **No** | G-EVID + D-08 + production authorization required; no production writes |
 
 ---
+
+### 6.5 Owner decisions recorded 2026-12-08
+
+These decisions are binding for implementation and are recorded here as the plan-level decision record. They are also reflected in `constitution.md` amendment A-003 and supersede the earlier D-02/D-06/D-07 “open” status.
+
+| ID | Decision | Implementation consequence |
+|---|---|---|
+| **OD-4** | **PHP is functional reference, not a template.** Confirmed defects are corrected in C#: client-only score, viewer-company grade scale, missing transactions, IDOR, fail-open routes, comma department lists, reversible encryption, dynamic SQL, ignored status/trial. | §3.9 defect register; tests prove corrected behavior; legacy inconsistent values only audit/reference. |
+| **OD-5** | **Resource/action authorization with default deny.** The 30 flat flags are mapping input only; the 22+8 partition is superseded. | T1-07/T1-08; signed 30-row catalog; legacy claims migration-only; menu derived; `p_departamentos` relation. |
+| **OD-6** | **Registration/trial:** 30 days, least-privilege defaults (never all permissions), server-side status/trial/verification, session rotation, antiforgery, safe errors, legacy-password migration to modern hash. | T1-05/T1-06; no reversible storage; forced rehash/reset; trial smoke tests. |
+| **OD-1/OD-2/OD-3** | **Tenant 83 operational data and tenants 0/1 are test/reference data** visible only to an authorized platform administrator; never in customer flows. `83` shared catalogs are controlled read-only to customers; incomplete/pending `83` accounts get no broad access. | T1-01/T1-02/T1-11: `Customer`/`ReferenceTest`, catalog registry, admin policy, cross-tenant matrix, quarantine. |
+| **D-02** | **Canonical score/grade:** server-computed score; grade from cargo company+category scale; explicit direct/incomplete provenance; legacy copies audit-only. | T2-08/T2-09/T2-10/T2-11; §3.9. |
+| **D-04/D-05/D-08** | **Still open:** payroll/bands/benefits/performance formulas, frequency/currency, production hosting/RPO-RTO. | S3–S5 formula work and production deployment remain blocked; schema/capture allowed. |
 
 ## 7. Risks and mitigations
 
 | Risk | Likelihood | Impact | Mitigation |
 |---|---|---|---|
-| Missing table map leads to silent data loss | High | Critical | T0-03; no drop/merge without signed disposition; quarantine all unresolved |
+| Legacy defect copied instead of corrected | Medium | Critical | §3.9 correction register; tests assert corrected behavior; legacy values audit-only |
 | Stale 2024 snapshot differs from production | High | High | Fresh dump gate; revalidate all counts/IDs; label provisional evidence |
 | Guessed formulas create plausible-but-wrong parity | High | Critical | D-04 gate; golden masters; no formula from labels/sample values |
-| Tenant `83`/`0` mishandled → cross-tenant leakage/data loss | High | Critical | Explicit domain kinds; D-06; cross-tenant tests; ETL quarantine |
+| Tenant `83`/`0`/`1` mishandled → cross-tenant leakage/data loss | High | Critical | `Customer`/`ReferenceTest`; admin-only reference policy; cross-tenant tests; ETL quarantine |
 | Legacy reversible passwords or hardcoded key leaks into new system | Medium | Critical | Isolated bridge; secret storage; rehash; scan; no copying |
-| Direct-format valuations dominate and are mistaken for detailed | High | High | Provenance model; D-02; 9/409 detailed flag; mismatch reports |
+| Direct-format valuations dominate and are mistaken for detailed | High | High | Provenance model; D-02 resolved; 9/409 detailed flag; mismatch reports |
 | Payroll PII exposed in fixtures/logs | Medium | Critical | Synthetic data; PII classification; log redaction; scans |
-| Benefit old/new models conflated | High | High | Separate models until D-01/D-06; hash-key quarantine |
+| Benefit old/new models conflated | High | High | Separate models; hash-key quarantine; D-04 formula gate |
 | Percentile label misleads users | High | Medium | D-04 label decision; UI wording; golden master |
 | Scope creep into big-bang rewrite | Medium | High | Slice gates; no production cutover; one writer per resource |
 | .NET version churn | Medium | Medium | Pin + ADR; deliberate upgrade policy |
@@ -782,16 +818,14 @@ This applies to every gate in §6.1 and §6.2 (`D-01`–`D-08`, `G-EVID`, `G-FRE
 
 | Wave | Focus | Gate dependency | Allowed while gates are open | Exit |
 |---|---|---|---|---|
-| 0 (conditional, weeks 1–2) | Evidence recovery, snapshot anchoring, .NET pin ADR, golden-master protocol | D-01, G-EVID, G-FRESH (G-NET resolved) | Evidence inventory, checksum/intake protocol, ADR accepted, capture-protocol design; no dispositions or data load | T0-03/T0-04/T0-01 decisions recorded; snapshot SHA anchored |
-| 1 (conditional, weeks 2–5) | Solution foundation, Aspire/Postgres, EF baseline, CI, test harness, security baseline | D-01 for business schema content (G-NET resolved; scaffold complete) | optional PostgreSQL container verification, non-business EF baseline, CI, harness, security baseline, synthetic fixtures | T0-02 complete; Slice 0 accepted (T0-15) after remaining Slice 0 tasks |
-| 2 (conditional, weeks 5–10) | Slice 1: company/auth/tenancy/permissions/catalogs | D-06, D-07, D-01 | Tenant/permission interfaces and catalog read models/mocks; 30-column inventory; no `83`/`0` policy, mapping, or import | Slice 1 accepted (T1-16); D-01/D-06/D-07 resolved |
-| 3 (conditional, weeks 9–15) | Slice 2: departments/scales/jobs/descriptions/valuation | D-02, D-06/D-07, T1-16 | 14/12 score service, grade derivation, provenance model, scale validation, descriptions model; persistence/re-grade remain D-02-gated | Slice 2 accepted (T2-16); D-02 and dependency gates resolved |
-| 4 (conditional, weeks 14–22) | Slice 3 payroll/bands/results; Slice 4 benefits model in parallel after S1 | D-01, D-04, D-05 (S3), D-06 | Payroll schema/import staging, band/benefit models, capture harness, synthetic cases; no formula/rounding claims | S3/S4 accepted (T3-16/T4-09); D-01/D-04/D-05/D-06 resolved |
-| 5 (conditional, weeks 20–26) | Slice 5 performance; hardening; cutover readiness | D-01, D-04, D-06, D-08 | Performance models/UI shells, competency catalog interfaces, hardening; no scoring/categories or production cutover | S5 accepted (T5-12); D-01/D-04/D-06 resolved; D-08 before any production cutover |
+| 0 (complete) | Evidence recovery, snapshot anchoring, .NET pin ADR, golden-master protocol | D-01, G-EVID, G-FRESH, G-NET | Completed | T0-01/T0-03 records; snapshot SHA anchored |
+| 1 (complete) | Solution foundation, Aspire/Postgres, EF baseline, CI, harness, security baseline | G-NET resolved; D-01 resolved | Completed | T0-02/T0-05/T0-06a/T0-07/T0-09/T0-12/T0-13/T0-14 complete; T0-15 administrative sign-off pending |
+| 2 (start now) | **Slice 1: company, identity/session, authorization, tenancy, catalogs** | **D-01/D-06/D-07 resolved** | **Implementation authorized** with default deny and admin-only `83`/`0`/`1` | Slice 1 accepted (T1-16); tenancy/authorization matrices signed |
+| 3 (after S1) | Slice 2: departments/scales/jobs/descriptions/valuation | D-02/D-03/D-06 resolved; D-04 only for bands/consumers | Score/grade/provenance implementation; bands/percentiles remain gated | Slice 2 accepted (T2-16) |
+| 4 (after S1/S2) | Slice 3 payroll/bands/results; Slice 4 benefits model in parallel | D-04/D-05; D-08 deploy only | Schema/model/capture only; no formula or parity claim | S3/S4 accepted after D-04/D-05 |
+| 5 (after S3) | Slice 5 performance; hardening; cutover readiness | D-04; D-08 | Performance models/UI shells; no scoring/categories or production cutover | S5 accepted; D-08 signed before any cutover |
 
-If a gate remains open past a wave's planning window, the wave does not silently proceed: it records the blocking gate, completes only §6.4 work, and re-plans after the owner decision. The .NET 10 scaffold (T0-01/T0-02), EF baseline (T0-06a), PostgreSQL readiness (T0-05b), CI PostgreSQL (T0-07a), seven-axis harness (T0-07), synthetic fixture generator (T0-08), and route compatibility map (T0-12) are complete; remaining Wave 1 work is the D-06/D-07 decisions and the T0-15 acceptance review.
-
-> **Status of that sentence (2026-12-06, after T0-11b).** The EF baseline was delivered by `T0-06a`, CI execution of PostgreSQL by `T0-07a`, the PostgreSQL container path by `T0-05b`, the seven-axis harness by `T0-07`, the synthetic-only generator by `T0-08`, the CI/security gates by `T0-09`, and fail-closed deployed-configuration validation by `T0-11b`. `T0-13b` is complete; `T0-03` still needs owner evidence and `T0-12` route implementation remains. No data/business gate is closed by this note. **(Superseded 2026-12-07: T0-03 is Done under D-01-FINAL-003 and T0-12 is Done.)**
+The .NET 10 scaffold (T0-01/T0-02), EF baseline (T0-06a), PostgreSQL readiness (T0-05b), CI PostgreSQL (T0-07a), seven-axis harness (T0-07), synthetic fixture generator (T0-08), CI/security gates (T0-09), route map (T0-12), observability (T0-13/T0-13b) and backup drill (T0-14) are complete. Slice 1 is the current wave; D-06/D-07 no longer delay it.
 
 ---
 
@@ -812,6 +846,8 @@ If a gate remains open past a wave's planning window, the wave does not silently
 
 | Date | Version | Change | Author |
 |---|---|---|---|
+| 2026-12-08 | 0.29 | **Slice 1 foundation delivered:** `T0-10` default-deny auth/antiforgery/error baseline, `T1-01` tenant model, `T1-02` claims resolution/filters and PostgreSQL cross-tenant matrix; `AddTenantFoundation` migration applied; T0-06b/T0-06 closed administratively. `152` backend tests pass; no production data/deploy | Migration lead |
+| 2026-12-08 | 0.28 | **Owner decisions applied:** PHP-correctness rule, resource/action default-deny authorization, admin-only `83`/`0`/`1` reference/test data, least-privilege trial + modern password migration; D-02/D-06/D-07 resolved; Slice 1 authorized. Removed stale 2026-12-07 reconciliation/gate notes; D-04/D-05/D-08 remain open | Migration lead |
 | 2026-12-05 | 0.1 | Initial phased plan and slice breakdown; no code/schema changes | Migration lead |
 | 2026-12-05 | 0.2 | Audit response: conditional waves and allowed-progress rules; authoritative-writer/cutover table; permission-count reconciliation; Verification & Blockers section | Migration lead |
 | 2026-12-05 | 0.3 | T0-03/T0-01 preparation artifacts linked; no schema or implementation change | Migration lead |
@@ -843,7 +879,7 @@ If a gate remains open past a wave's planning window, the wave does not silently
 
 ## Appendix A — Table evidence register (74 tables)
 
-**This is an evidence register, not a disposition map.** `Rows` is from a static parse of the 2024-04-26 dump. `Active PHP ref` means a literal table name appears in current `Legacy/app/**/*.php`; `no` does **not** mean dead (it may be written by an external process, retained for audit, or referenced dynamically). Dispositions remain **UNRESOLVED** until T0-03/D-01. The repeatable helper and generated template are `scripts/reconcile_legacy_evidence.py` and `docs/migration/table_reconciliation.template.md`.
+**This is an evidence register, not a disposition map.** `Rows` is from a static parse of the 2024-04-26 dump. `Active PHP ref` means a literal table name appears in current `Legacy/app/**/*.php`; `no` does **not** mean dead (it may be written by an external process, retained for audit, or referenced dynamically). **Dispositions are signed in `table_reconciliation.owner.csv` (41 keep / 0 owner-confirmation / 33 dead-archive, D-01-FINAL-003);** the generated template remains 74/74 `UNRESOLVED` by design. Any change to a disposition requires a new owner decision. The repeatable helper is `scripts/reconcile_legacy_evidence.py`.
 
 | Table | Rows | Active PHP ref | Note |
 |---|---:|---|---|
@@ -928,6 +964,8 @@ If a gate remains open past a wave's planning window, the wave does not silently
 
 ## Appendix B — Permission columns: observed usage
 
+> **Legacy input only (2026-12-08).** This table documents PHP behavior for migration mapping. It is not the target authorization model. The 22/8 partition is superseded by A-003; resource/action policies with default deny are authoritative, and every column must have a signed catalog row (T1-08).
+
 | Column | Type | Observed use | Task |
 |---|---|---|---|
 | `p_setup` | char(1) | `$seccion` in setup modules; menu gate | T1-07/T1-08 |
@@ -989,15 +1027,15 @@ If a gate remains open past a wave's planning window, the wave does not silently
 | `evaluación de desempeño` | Performance evaluation | Objectives 200 points; tasks/revisions |
 | `periodo` | Payroll month code | Lookup `periodo.id_meses`; not `periodos` |
 | `periodos` | Benefit periods | Company/date ranges; different from `periodo` |
-| `empresa 83` | Shared reference catalog per constitution | Snapshot also has operational rows; D-06 |
-| `empresa 0` | Unassigned data | 56 users, 202 cargos, 152 payroll rows; D-06 |
+| `empresa 83` | Reference/test tenant + four shared catalogs | Operational rows admin-only; catalogs read-only to customers; D-06 resolved |
+| `empresa 0` | Reference/test data, not a customer | 56 users, 202 cargos, 152 payroll rows; admin-only; D-06 resolved |
 
 ## Appendix E — Proposed route compatibility map (not approved)
 
 | Legacy | Proposed | Notes |
 |---|---|---|
 | `/login`, `/logout` | `/cuenta/iniciar-sesion`, `/cuenta/salir` | Preserve `/login` redirect |
-| `/registration` | `/cuenta/registro` | Gated by D-07 |
+| `/registration` | `/cuenta/registro` | Policy-based registration; D-07 resolved |
 | `/dashboard` | `/panel` | Redirect |
 | `/empresa` | `/empresa/perfil` | Company profile |
 | `/usuarios` | `/administracion/usuarios` | Permission-gated |
@@ -1019,92 +1057,26 @@ Every mapping is provisional; final routes require the URL compatibility test (T
 
 ## Verification & Blockers
 
-> **Dated records, not current state.** The blocks below are the verification snapshots of the dates
-> they name and are kept as written. One conclusion among them has since been superseded: `T0-05b`
-> exercised the `Aspire:UsePostgres=true` PostgreSQL container path locally on 2026-12-06 — the AppHost
-> started `postgres:18.6` and the web resource answered `/health` with `200 {"status":"ready"}` — and
-> PostgreSQL is now part of the default local composition. No command output for that run is recorded in this repository, so it is reported verification rather than reproduced evidence. No gate is closed by this note.
-
-### Re-verification 2026-12-06 (current tree, SDK `11.0.100`)
-
-- `dotnet --version` — PASS (`11.0.100`).
-- `dotnet --list-sdks` — PASS (`11.0.100` only; the discarded `10.0.115` is not installed).
-- `dotnet --list-runtimes` — PASS (includes `Microsoft.AspNetCore.App 10.0.15` and `Microsoft.NETCore.App 10.0.15`).
-- `dotnet restore BPlaboral.slnx --locked-mode` — PASS (11 projects restored from committed lock files; no lock-file change).
-- `dotnet build BPlaboral.slnx -warnaserror` — PASS (0 warnings, 0 errors; nine `net10.0` assemblies).
-- `dotnet test BPlaboral.slnx` — PASS (16 passed: UnitTests 5, IntegrationTests 1, WebTests 10; 0 failed).
-- `dotnet format BPlaboral.slnx --verify-no-changes --no-restore` — PASS (exit 0).
-- `Get-FileHash Legacy/BPlaboral_database_dump.sql -Algorithm SHA256` — PASS (`aaf49d3610966f10fc2e65b3656331a4a021cdb8240352b0af00f9eaeaac301a`, identical to the value recorded before the file was renamed).
-- `python scripts/reconcile_legacy_evidence.py --check` — PASS (`OK: templates match generation (74 tables, 19078 rows, all UNRESOLVED)`).
-- Legacy evidence cross-check against `Legacy/app` — PASS: 174 `path:line` citations resolve to existing files with in-range line numbers (0 missing, 0 out of range); 61 route-inventory entries that name PHP files resolve under `Legacy/app`; the dump has 74 tables and the template has the same 74 names; `permisos` has 34 columns, exactly 30 of them `p_*`; `token` and `log_operaciones` are absent from the dump, as documented; the §1.1 counts reproduce exactly (131 PHP files / 57,649 newline-counted lines; 69 JS files / 15,487 lines).
-- `git rev-parse --show-toplevel` — PASS (`C:/proyectos/bp-laboral`; one repository, `origin` = `https://github.com/acamposve/bp-laboral.git`).
-- Not re-run on 2026-12-06: `dotnet run --project src/Bplaboral.AppHost` (no Aspire run), any PostgreSQL operation, and any Release-configuration build. The AppHost/PostgreSQL caveat in T0-05 therefore stands unchanged.
-
-### Re-verification 2026-12-06 (T0-06a persistence baseline)
-
-- `dotnet tool restore` — PASS (`dotnet-ef` 10.0.15 from `.config/dotnet-tools.json`; the earlier global 10.0.3 produced a version-mismatch warning).
-- `dotnet ef migrations list --project src/Bplaboral.Infrastructure --startup-project src/Bplaboral.Infrastructure` — PASS (`20261206101905_InitialInfrastructureBaseline`, not yet applied).
-- `dotnet ef migrations script --project … --startup-project … --no-build` — PASS: the script contains **only** `__EFMigrationsHistory`; no business or legacy table.
-- `dotnet build BPlaboral.slnx -warnaserror` — PASS (0 warnings, 0 errors).
-- `dotnet test BPlaboral.slnx` — PASS (35 tests: UnitTests 5, IntegrationTests 15, WebTests 15; 0 failed) with `BPLABORAL_TEST_POSTGRES` pointing at a disposable PostgreSQL 18 server.
-- PostgreSQL cases executed against a real server: apply, roll back, idempotent rerun, and "no business/legacy table exists" — **4 passed, 0 skipped**.
-- Same suite **without** a test server — 4 skipped, 11 passed: unconfigured environments can never show a false PASS.
-- `dotnet format BPlaboral.slnx --verify-no-changes` — PASS.
-- **Not executed:** `dotnet ef database update` against any shared or production database, and the Aspire `Aspire:UsePostgres=true` container path.
-
-### Historical verification (2026-12-05, before ADR 0002, SDK `10.0.115`)
-
-Preserved as recorded. Where a line below states the SDK version, **ADR 0002 supersedes it**; the target framework (`net10.0`) and runtime (`10.0.15`) statements remain valid.
+> **Current-state verification (2026-12-08).** Earlier verification blocks (2026-12-05/06) are preserved in the audit records; they are not current gate status. This block supersedes their D-01/D-06/D-07 statements.
 
 - Commands and results:
-  - Files inspected: `constitution.md`; `docs/adr/0001-pin-dotnet-lts.md`; `docs/migration/MIGRATION_PLAN.md`; `docs/migration/TASK_BACKLOG.md`; `docs/migration/{SECURITY_BASELINE_SPEC,ENVIRONMENT_MATRIX,OBSERVABILITY_SPEC,BACKUP_ROLLBACK_SPEC,SYNTHETIC_FIXTURES_SPEC,ROUTE_INVENTORY}.md`; `global.json`; `BPlaboral.slnx`; `Directory.Build.props`; `Directory.Packages.props`; project files; `packages.lock.json` files.
-  - `dotnet --info` — PASS (SDK `10.0.115` at the time; ASP.NET Core runtime `10.0.15`; .NET runtime `10.0.15`; `global.json` detected).
-  - `dotnet --version` — PASS (`10.0.115` at the time; superseded — see Re-verification 2026-12-06).
-  - `sha256sum 'Legacy/u790948797_sidecoms (2).sql'` — PASS (matches `aaf49d3610966f10fc2e65b3656331a4a021cdb8240352b0af00f9eaeaac301a`; the file is now `Legacy/BPlaboral_database_dump.sql` with the same SHA-256).
-  - `dotnet restore BPlaboral.slnx` — PASS (all projects restored; lock files generated).
-  - `dotnet restore BPlaboral.slnx --locked-mode` — PASS (all projects restore from committed lock files).
-  - `dotnet build BPlaboral.slnx -warnaserror` — PASS (0 warnings, 0 errors; 11 projects).
-  - `dotnet build BPlaboral.slnx -warnaserror --no-restore` — PASS (0 warnings, 0 errors; 11 projects).
-  - `dotnet build BPlaboral.slnx -c Release -warnaserror --no-restore` — PASS (0 warnings, 0 errors).
-  - `dotnet test BPlaboral.slnx --filter "Category!=Accessibility"` with a local ephemeral PostgreSQL 18.6 — PASS (130 passed, 0 failed, 0 skipped: TestHarness 24, Unit 32, Integration 25, Web 49).
-  - `dotnet test tests/Bplaboral.TestHarness` — PASS (24 golden-master/ETL/security/synthetic-guard/generator/operations cases).
-  - `dotnet test BPlaboral.slnx --no-build --configuration Release --filter "Category!=Accessibility"` with PostgreSQL — PASS (130 passed; 0 skipped).
-  - `BPLABORAL_A11Y_BASE_URL=http://127.0.0.1:5080 dotnet test tests/Bplaboral.AccessibilityTests --configuration Release` — PASS (1 axe scan; initial target-size violation fixed in `site.css`).
-  - `dotnet sln BPlaboral.slnx list` — PASS (11 projects: 6 source + 5 test projects).
-  - `dotnet format BPlaboral.slnx --verify-no-changes --no-restore` — PASS.
-  - `find . -name packages.lock.json -not -path '*/bin/*' -not -path '*/obj/*' | wc -l` — PASS (11 lock files, one per project).
-  - TRX no-skip guard (`python3 scripts/verify_trx_results.py TestResults`) after a PostgreSQL-backed backend run — PASS (5 TRX files, 72 results, 0 skipped).
-  - Hosted CI for T2-08 persistence PR #24 — PASS: backend [47718498576](https://github.com/acamposve/bp-laboral/actions/runs/47718498576) (114/114, 0 skipped) and web/accessibility [47718498636](https://github.com/acamposve/bp-laboral/actions/runs/47718498636) (axe 1/1; web 48/49).
-  - Hosted CI for T2-08 PR #21 — PASS: backend [47714003064](https://github.com/acamposve/bp-laboral/actions/runs/47714003064) (111/111, 0 skipped) and web/accessibility [47714003009](https://github.com/acamposve/bp-laboral/actions/runs/47714003009) (axe 1/1; web 48/49).
-  - Hosted CI for T0-14 PR #20 — PASS: backend [47711446221](https://github.com/acamposve/bp-laboral/actions/runs/47711446221) (105/105, 0 skipped; backup/restore drill step) and web/accessibility [47711446255](https://github.com/acamposve/bp-laboral/actions/runs/47711446255) (axe 1/1; web 48/49). Artifacts expire 2026-12-20.
-  - Hosted CI for T0-12 PR #19 — PASS: backend [47710034560](https://github.com/acamposve/bp-laboral/actions/runs/47710034560) (102/102, 0 skipped) and web/accessibility [47710034558](https://github.com/acamposve/bp-laboral/actions/runs/47710034558) (axe 1/1; web 48/49). Artifacts expire 2026-12-20.
-  - Hosted CI for PR #16 — PASS: backend run [47702533286](https://github.com/acamposve/bp-laboral/actions/runs/47702533286) (72/72, 0 skipped, T0-09 gates) and web/accessibility run [47702533227](https://github.com/acamposve/bp-laboral/actions/runs/47702533227) (axe 1/1; web 22 passed, 1 readiness skip without PostgreSQL). T0-11b added nine startup-validation cases; runs [47704224045](https://github.com/acamposve/bp-laboral/actions/runs/47704224045) (81/81, 0 skipped) and [47704224033](https://github.com/acamposve/bp-laboral/actions/runs/47704224033) (axe 1/1; web 31/32). T0-13b runs [47707694117](https://github.com/acamposve/bp-laboral/actions/runs/47707694117) (87/87, 0 skipped) and [47707694101](https://github.com/acamposve/bp-laboral/actions/runs/47707694101) (axe 1/1; web 33/34). Artifacts expire 2026-12-20.
-  - Python Markdown table, local-link, and task/status validators — PASS (0 table/link errors; 84 tasks; status counts match the board).
-  - Secret/PII scan over solution/config/docs — PASS (no real secrets, connection strings, keys, emails, or production rows).
-  - `git status --short` — reviewed; only the intended harness, workflow, CSS, and documentation changes are present; no `Legacy/` file is staged.
-  - `dotnet run --project src/Bplaboral.AppHost/Bplaboral.AppHost.csproj --no-build --launch-profile http` — PASS: AppHost dashboard started, `postgres:18.6` reached `Up`, Web listened on `http://127.0.0.1:5186`, `/health` returned `200 {"status":"ready"}`, and `/alive` returned `200 {"status":"alive"}`.
-  - Health/observability tests — PASS (`/alive` liveness independent of a failing readiness check, `/health` 200/503 without detail leakage, correlation ID propagation/validation, PII redaction/control-character safety, route inventory 100-row contract).
-  - `dotnet` implementation checks — PASS for scaffold/health/observability baseline; no business schema, migration, or production feature was implemented.
+  - `~/.dotnet/dotnet build BPlaboral.slnx -warnaserror` — **PASS** (0 warnings, 0 errors)
+  - Ephemeral PostgreSQL 18.6 + `BPLABORAL_REQUIRE_POSTGRES=1 ~/.dotnet/dotnet test BPlaboral.slnx --filter "Category!=Accessibility"` — **PASS** (152 passed, 0 failed, 0 skipped: Unit 40, TestHarness 24, Integration 30, Web 58)
+  - `~/.dotnet/dotnet format BPlaboral.slnx --verify-no-changes --no-restore` — **PASS**
+  - `python3 scripts/scan_secrets.py` / `scan_pii.py` — **PASS** (169 paths each)
+  - `python3 scripts/check_table_dispositions.py` — **PASS** (74 tables; keep=41, dead/archive=33)
+  - `python3 scripts/reconcile_legacy_evidence.py --check` — **PASS** (74 tables, 19,078 rows, all `UNRESOLVED`; resolved from the documented alias)
+  - `python3 scripts/audit_d02_metrics.py` — **PASS** (142/298 and 41/72 grade-copy agreement; 131/323 and 45/84 score agreement; 277/73 all-zero)
+  - Markdown link check — **PASS** (0 broken links)
+  - **Not executed:** Playwright/axe, Aspire AppHost runtime, Release build, production deployment/migration/backup, ETL, fresh production dump.
 - Unverified assumptions:
-  - The pinned toolchain is SDK `11.0.100` on target framework `net10.0` and runtime `10.0.15` (ADR 0002). SDK 11 compiles `net10.0` through the installed 10.0.15 targeting packs; verified locally and by the latest hosted `main` quality runs.
-  - The repository dump is the owner-directed working snapshot (SHA-256 `aaf49d3610966f10fc2e65b3656331a4a021cdb8240352b0af00f9eaeaac301a`); it is not a fresh production dump and has not been revalidated against production.
-  - The 74 legacy tables remain `UNRESOLVED`; the 36/11/27 per-table dispositions are still pending owner sign-off.
-  - D-06/D-07 are **open with no signed decision**; the full tenant `83`/`0` policy and the 22+8 permission mapping remain undefined (amendment A-002).
-  - D-02–D-05 and D-08 remain open; no formula, rounding, score/grade, hosting, retention, RPO/RTO, or cutover policy was decided.
-  - No business code, business schema/migration, or production configuration was created; the EF baseline is empty, CI has PostgreSQL/axe jobs, and AppHost/ServiceDefaults run locally.
-  - Builds/tests were run in the current workspace and hosted CI; full clean-clone reproducibility, secret/PII scans, dependency audit, migration drift, and merge-blocking retention remain T0-09.
-  - The 66 harness cases cover architecture, health/correlation, redaction, PostgreSQL persistence/readiness, route inventory, golden-master/ETL/security structure, and accessibility; they do not verify business behavior.
-  - AppHost dashboard/Web startup succeeded with `Aspire:UsePostgres=true`; `postgres:18.6`, `/health`, and `/alive` were verified. Long-running soak/restart behaviour was not exercised.
-  - D-08 remains open for production telemetry exporter, retention, sampling, hosting, and health-endpoint exposure; `/health` is Development/`Health:ExposeReadiness` only.
+  - The 2024-04-26 snapshot remains provisional; no fresh production data.
+  - The 2026-12-08 owner decisions are recorded in this plan and A-003; production actions remain unauthorized.
+  - Slice 1 acceptance requires its own tests and owner sign-off; this plan does not declare it complete.
 - Open decision gates blocking completion:
-  - `G-NET` — **resolved** (ADR 0001 Accepted; SDK pin superseded by ADR 0002 — SDK `11.0.100`, target framework `net10.0`, runtime `10.0.15`).
-  - `G-FRESH` — **anchored** to the repository dump SHA-256; a fresh production dump remains preferred for D-01 final sign-off.
-  - `G-EVID` — **open**; the per-table map and migration reports are still missing; ADR 0001 exists.
-  - `D-01` — **open for sign-off**; all 74 table dispositions remain `UNRESOLVED`; blocks production schema/ETL and any drop/merge.
-  - `D-02` — **open**; blocks canonical score/grade and direct/missing-detail handling.
-  - `D-03` — **open**; blocks re-derive vs manual grade policy.
-  - `D-04` — **open**; blocks bands, percentiles, indicators, benefits, performance, historical-period formulas, and rounding.
-  - `D-05` — **open**; blocks monthly-vs-annual and salary-frequency semantics.
-  - `D-06` — **open, no signed decision**; blocks full tenant `83`/`0` and shared-catalog policy.
-  - `D-07` — **open, no signed decision**; blocks exact 22+8 permission mapping and trial/registration behavior.
-  - `D-08` — **open**; blocks production hosting, deployment, retention, RPO/RTO, and cutover.
+  - **D-04** — payroll/bands/percentiles/indicators/benefits/performance formulas and rounding.
+  - **D-05** — monthly vs annual and salary-frequency/currency semantics.
+  - **D-08** — production hosting, RPO/RTO, retention, deployment.
+  - **G-EVID** — migration reports absent; blocks production ETL, not Slice 1.
+  - **Administrative:** T0-15 acceptance and T0-06b data conventions; neither blocks Slice 1.
+  - **Resolved:** D-01, D-02, D-03, D-06, D-07; G-NET; G-FRESH anchored.
