@@ -82,6 +82,7 @@ internal sealed class TestAuthenticationHandler : AuthenticationHandler<Authenti
         claims.Add(new Claim(TenantClaimTypes.Permission, AuthorizationPolicies.CompaniesCreate));
         claims.Add(new Claim(TenantClaimTypes.Permission, AuthorizationPolicies.CompaniesRead));
         claims.Add(new Claim(TenantClaimTypes.Permission, AuthorizationPolicies.CompaniesUpdate));
+        claims.Add(new Claim(TenantClaimTypes.Permission, AuthorizationPolicies.DepartmentsRead));
         claims.Add(new Claim(TenantClaimTypes.Permission, AuthorizationPolicies.UsersRead));
         claims.Add(new Claim(TenantClaimTypes.Permission, AuthorizationPolicies.SharedCatalogRead));
         claims.Add(new Claim(TenantClaimTypes.Permission, AuthorizationPolicies.DocumentsRead));

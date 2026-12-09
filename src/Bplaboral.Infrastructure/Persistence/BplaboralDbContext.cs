@@ -1,5 +1,6 @@
 using Bplaboral.Application.Tenancy;
 using Bplaboral.Domain.Companies;
+using Bplaboral.Domain.Departments;
 using Bplaboral.Domain.Identity;
 using Bplaboral.Domain.Tenancy;
 
@@ -61,6 +62,10 @@ public sealed class BplaboralDbContext : DbContext
     public DbSet<SalaryScaleBand> SalaryScaleBands => this.Set<SalaryScaleBand>();
 
     public DbSet<CompanyProfileAudit> CompanyProfileAudits => this.Set<CompanyProfileAudit>();
+
+    public DbSet<Department> Departments => this.Set<Department>();
+
+    public DbSet<UserDepartmentAccess> UserDepartmentAccesses => this.Set<UserDepartmentAccess>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -127,6 +132,7 @@ public sealed class BplaboralDbContext : DbContext
         user.Property(entity => entity.LockoutEndUtc).HasColumnType("timestamptz");
         user.Property(entity => entity.LastLoginAtUtc).HasColumnType("timestamptz");
         user.HasIndex(entity => entity.NormalizedEmail).IsUnique();
+        user.HasAlternateKey(entity => new { entity.TenantId, entity.Id });
         user.HasIndex(entity => new { entity.TenantId, entity.Status });
         user.HasOne<Tenant>()
             .WithMany()
@@ -230,6 +236,43 @@ public sealed class BplaboralDbContext : DbContext
             .WithMany()
             .HasForeignKey(entity => entity.ActorUserId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        var department = modelBuilder.Entity<Department>();
+        department.ToTable("departments");
+        department.HasKey(entity => entity.Id);
+        department.HasAlternateKey(entity => new { entity.TenantId, entity.Id });
+        department.Property(entity => entity.Name).HasMaxLength(200).IsRequired();
+        department.Property(entity => entity.CreatedAt).HasColumnType("timestamptz");
+        department.HasIndex(entity => new { entity.TenantId, entity.Name }).IsUnique();
+        department.HasOne<Tenant>()
+            .WithMany()
+            .HasForeignKey(entity => entity.TenantId)
+            .OnDelete(DeleteBehavior.Restrict);
+        department.HasQueryFilter(entity =>
+            this.isPlatformAdmin
+            || (this.isAuthenticated
+                && this.tenantKind == TenantKind.Customer
+                && entity.TenantId == this.tenantId));
+
+        var access = modelBuilder.Entity<UserDepartmentAccess>();
+        access.ToTable("user_department_access");
+        access.HasKey(entity => entity.Id);
+        access.HasIndex(entity => new { entity.TenantId, entity.UserId, entity.DepartmentId }).IsUnique();
+        access.HasOne<AppUser>()
+            .WithMany()
+            .HasForeignKey(entity => new { entity.TenantId, entity.UserId })
+            .HasPrincipalKey(entity => new { entity.TenantId, entity.Id })
+            .OnDelete(DeleteBehavior.Cascade);
+        access.HasOne<Department>()
+            .WithMany()
+            .HasForeignKey(entity => new { entity.TenantId, entity.DepartmentId })
+            .HasPrincipalKey(entity => new { entity.TenantId, entity.Id })
+            .OnDelete(DeleteBehavior.Cascade);
+        access.HasQueryFilter(entity =>
+            this.isPlatformAdmin
+            || (this.isAuthenticated
+                && this.tenantKind == TenantKind.Customer
+                && entity.TenantId == this.tenantId));
 
         // Customer users are visible only inside their tenant; the platform admin may inspect
         // reference/test users. Login uses IgnoreQueryFilters because no tenant is resolved yet.

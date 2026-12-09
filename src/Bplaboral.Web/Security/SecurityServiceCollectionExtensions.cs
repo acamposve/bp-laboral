@@ -32,6 +32,7 @@ public static class SecurityServiceCollectionExtensions
 
         services.AddHttpContextAccessor();
         services.AddScoped<ITenantContextAccessor, HttpTenantContextAccessor>();
+        services.AddScoped<Bplaboral.Application.Departments.ICurrentUserAccessor, HttpCurrentUserAccessor>();
         services.AddSingleton<IAuthorizationHandler, PermissionAuthorizationHandler>();
 
         services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
