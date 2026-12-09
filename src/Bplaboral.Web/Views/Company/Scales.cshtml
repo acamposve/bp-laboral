@@ -1,0 +1,36 @@
+@model IReadOnlyList<Bplaboral.Application.Companies.ScaleSummary>
+@{
+    ViewData["Title"] = "Escalas salariales";
+}
+
+<h1>Escalas salariales</h1>
+<p>Las bandas deben comenzar en 0, ser contiguas y no solaparse. Formato: <code>desde-hasta;salario</code>, una por línea.</p>
+
+@if (TempData["ProfileMessage"] is string message)
+{
+    <p role="status">@message</p>
+}
+
+@if (Model.Count > 0)
+{
+    <ul>
+        @foreach (var scale in Model)
+        {
+            <li>@scale.Category: @scale.BandCount banda(s), rango @scale.FromPoints - @scale.ToPoints</li>
+        }
+    </ul>
+}
+
+@foreach (var category in new[] { Bplaboral.Domain.Companies.ScaleCategory.Administrative, Bplaboral.Domain.Companies.ScaleCategory.Plant })
+{
+    <h2>@category</h2>
+    <form asp-action="Scales" asp-route-category="@category" method="post">
+        <div class="mb-3">
+            <label for="bands-@category" class="form-label">Bandas</label>
+            <textarea id="bands-@category" name="Bands" class="form-control" rows="4" placeholder="0-100;1500.00"></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary">Guardar escala</button>
+    </form>
+}
+
+<a asp-action="Profile">Volver al perfil</a>

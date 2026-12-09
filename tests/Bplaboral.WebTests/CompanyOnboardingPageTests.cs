@@ -37,6 +37,17 @@ public sealed class CompanyOnboardingPageTests
         Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
     }
 
+    [Fact]
+    public async Task Profile_and_scales_fail_closed_without_database()
+    {
+        using WebApplicationFactory<Program> factory = CreateFactory();
+        using HttpClient client = factory.CreateClient();
+        client.DefaultRequestHeaders.Add(TestAuthenticationHandler.PrincipalHeader, "customer-a");
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, (await client.GetAsync("/empresa/perfil")).StatusCode);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, (await client.GetAsync("/empresa/escalas")).StatusCode);
+    }
+
     private static WebApplicationFactory<Program> CreateFactory()
     {
         return new WebApplicationFactory<Program>()

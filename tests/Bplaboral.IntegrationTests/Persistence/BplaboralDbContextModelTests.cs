@@ -50,7 +50,7 @@ public sealed class BplaboralDbContextModelTests
                 && property.PropertyType.GetGenericTypeDefinition() == typeof(DbSet<>))
             .ToArray();
 
-        Assert.Equal(8, dbSets.Length);
+        Assert.Equal(11, dbSets.Length);
         Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.ValuationScoreSnapshots));
         Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.Tenants));
         Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.CatalogItems));
@@ -59,6 +59,9 @@ public sealed class BplaboralDbContextModelTests
         Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.CompanySectors));
         Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.CompanyProductServices));
         Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.CompanyMatrices));
+        Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.SalaryScales));
+        Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.SalaryScaleBands));
+        Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.CompanyProfileAudits));
     }
 
     [Fact]
@@ -78,7 +81,10 @@ public sealed class BplaboralDbContextModelTests
                 nameof(Company),
                 nameof(CompanyMatrix),
                 nameof(CompanyProductService),
+                nameof(CompanyProfileAudit),
                 nameof(CompanySector),
+                nameof(SalaryScale),
+                nameof(SalaryScaleBand),
                 nameof(Tenant),
                 nameof(ValuationScoreSnapshot),
             ],

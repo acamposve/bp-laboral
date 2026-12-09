@@ -35,6 +35,17 @@ public sealed class Company
 
     public DateTimeOffset UpdatedAt { get; private set; }
 
+    public void UpdateName(string name, DateTimeOffset now)
+    {
+        if (string.IsNullOrWhiteSpace(name) || name.Trim().Length > 200)
+        {
+            throw new ArgumentException("A company name is required and must be at most 200 characters.", nameof(name));
+        }
+
+        this.Name = name.Trim();
+        this.UpdatedAt = now;
+    }
+
     public static Company Create(
         long tenantId,
         long adminUserId,

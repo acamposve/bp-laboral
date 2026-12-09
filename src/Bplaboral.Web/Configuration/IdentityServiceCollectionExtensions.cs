@@ -30,6 +30,7 @@ public static class IdentityServiceCollectionExtensions
         services.AddScoped<IUserAuthenticationService, AuthenticationService>();
         services.AddScoped<IRegistrationService, RegistrationService>();
         services.AddScoped<ICompanyOnboardingService, CompanyOnboardingService>();
+        services.AddScoped<ICompanyProfileService, CompanyProfileService>();
         return services;
     }
 }
