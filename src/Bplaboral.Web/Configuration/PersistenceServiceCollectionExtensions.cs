@@ -1,7 +1,9 @@
+using Bplaboral.Application.Tenancy;
 using Bplaboral.Infrastructure.Persistence;
 using Bplaboral.ServiceDefaults;
 
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 
 namespace Bplaboral.Web.Configuration;
@@ -65,6 +67,7 @@ public static class PersistenceServiceCollectionExtensions
             return services;
         }
 
+        services.TryAddScoped<ITenantContextAccessor, UnresolvedTenantContextAccessor>();
         services.AddScoped<ValuationScoreSnapshotStore>();
         services.AddDbContext<BplaboralDbContext>((provider, builder) =>
         {

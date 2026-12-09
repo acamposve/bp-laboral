@@ -92,7 +92,7 @@ public static class Extensions
         {
             context.Response.Headers.CacheControl = "no-store";
             return Results.Json(new { status = "alive" });
-        }).ExcludeFromDescription();
+        }).AllowAnonymous().ExcludeFromDescription();
 
         bool exposeReadiness = app.Environment.IsDevelopment()
             || app.Configuration.GetValue("Health:ExposeReadiness", false);
@@ -110,7 +110,7 @@ public static class Extensions
                     [HealthStatus.Degraded] = StatusCodes.Status503ServiceUnavailable,
                     [HealthStatus.Unhealthy] = StatusCodes.Status503ServiceUnavailable
                 }
-            });
+            }).AllowAnonymous();
         }
 
         return app;

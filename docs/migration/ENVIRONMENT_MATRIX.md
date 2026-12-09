@@ -37,6 +37,7 @@
 ### 2.1 Local (Aspire)
 
 - Compose AppHost, Web, ServiceDefaults, and a local PostgreSQL resource.
+- The **pinned SDK `11.0.100`** must be the SDK resolved by the `dotnet` command. Where it is installed user-locally under `$HOME/.dotnet`, put that directory first on `PATH` (`export PATH="$HOME/.dotnet:$PATH"`) and verify `dotnet --version` → `11.0.100`; the repository `global.json` is authoritative and must not be edited or downgraded. CI installs `11.0.x` explicitly (`.github/workflows/backend-quality.yml`).
 - Use synthetic fixtures only (`SYNTHETIC_FIXTURES_SPEC.md`); never copy the 2024 dump or `uploads/`.
 - Secrets come from developer user-secrets or process environment; `.env` files and committed appsettings values are prohibited.
 - The legacy password bridge is **disabled by default**, even locally; enable only for a synthetic bridge test with a placeholder key reference.

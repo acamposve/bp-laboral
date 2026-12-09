@@ -1,3 +1,6 @@
+using Bplaboral.Application.Tenancy;
+using Bplaboral.Domain.Tenancy;
+
 using Microsoft.EntityFrameworkCore;
 
 namespace Bplaboral.Infrastructure.Persistence;
@@ -18,12 +21,28 @@ namespace Bplaboral.Infrastructure.Persistence;
 /// </remarks>
 public sealed class BplaboralDbContext : DbContext
 {
-    public BplaboralDbContext(DbContextOptions<BplaboralDbContext> options)
+    private readonly bool isAuthenticated;
+    private readonly bool isPlatformAdmin;
+    private readonly long tenantId;
+    private readonly TenantKind? tenantKind;
+
+    public BplaboralDbContext(
+        DbContextOptions<BplaboralDbContext> options,
+        ITenantContextAccessor? tenantContextAccessor = null)
         : base(options)
     {
+        ITenantContext current = tenantContextAccessor?.Current ?? TenantContext.Anonymous;
+        this.isAuthenticated = current.IsAuthenticated;
+        this.isPlatformAdmin = current.IsPlatformAdmin;
+        this.tenantId = current.TenantId ?? 0;
+        this.tenantKind = current.Kind;
     }
 
     public DbSet<ValuationScoreSnapshot> ValuationScoreSnapshots => this.Set<ValuationScoreSnapshot>();
+
+    public DbSet<Tenant> Tenants => this.Set<Tenant>();
+
+    public DbSet<CatalogItem> CatalogItems => this.Set<CatalogItem>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -35,6 +54,46 @@ public sealed class BplaboralDbContext : DbContext
         snapshot.Property(entity => entity.Status).HasMaxLength(32).IsRequired();
         snapshot.Property(entity => entity.ReasonCode).HasMaxLength(64);
         snapshot.Property(entity => entity.FactorsJson).HasColumnType("jsonb");
+
+        var tenant = modelBuilder.Entity<Tenant>();
+        tenant.ToTable("tenants");
+        tenant.HasKey(entity => entity.Id);
+        tenant.Property(entity => entity.Id).ValueGeneratedNever();
+        tenant.Property(entity => entity.Name).HasMaxLength(200).IsRequired();
+        tenant.Property(entity => entity.Kind).HasConversion<int>();
+        tenant.Property(entity => entity.CreatedAt).HasColumnType("timestamptz");
+        tenant.HasIndex(entity => entity.Kind);
+
+        // Customers see only their own tenant; the platform admin sees all reference/test rows.
+        tenant.HasQueryFilter(entity =>
+            this.isPlatformAdmin
+            || (this.isAuthenticated
+                && this.tenantKind == TenantKind.Customer
+                && entity.Id == this.tenantId));
+
+        var catalog = modelBuilder.Entity<CatalogItem>();
+        catalog.ToTable("catalog_items");
+        catalog.HasKey(entity => entity.Id);
+        catalog.Property(entity => entity.Name).HasMaxLength(200).IsRequired();
+        catalog.Property(entity => entity.CatalogType).HasConversion<int>();
+        catalog.Property(entity => entity.CreatedAt).HasColumnType("timestamptz");
+        catalog.HasIndex(entity => new { entity.TenantId, entity.CatalogType });
+        catalog.HasIndex(entity => entity.IsShared);
+        catalog.HasOne<Tenant>()
+            .WithMany()
+            .HasForeignKey(entity => entity.TenantId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // Customer rows are own-tenant only; shared rows are the four approved catalogs owned
+        // by a reference tenant. Reference/test operational rows are visible only to the
+        // platform reference administrator.
+        catalog.HasQueryFilter(entity =>
+            this.isPlatformAdmin
+            || (this.isAuthenticated
+                && entity.IsActive
+                && (entity.IsShared
+                    || (this.tenantKind == TenantKind.Customer
+                        && entity.TenantId == this.tenantId))));
 
         base.OnModelCreating(modelBuilder);
     }

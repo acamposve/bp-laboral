@@ -1,0 +1,42 @@
+namespace Bplaboral.Application.Authorization;
+
+/// <summary>
+/// Canonical policy names. Controllers, menu entries and tests reference these constants;
+/// no string literal is an authorization decision.
+/// </summary>
+public static class AuthorizationPolicies
+{
+    public const string Authenticated = "Authenticated";
+    public const string CustomerTenant = "Tenant.Customer";
+
+    public const string CompaniesRead = "Companies.Read";
+    public const string CompaniesUpdate = "Companies.Update";
+
+    public const string UsersRead = "Users.Read";
+    public const string UsersCreate = "Users.Create";
+    public const string UsersUpdate = "Users.Update";
+    public const string UsersDelete = "Users.Delete";
+
+    public const string RolesRead = "Roles.Read";
+    public const string RolesManage = "Roles.Manage";
+
+    public const string PermissionsRead = "Permissions.Read";
+    public const string PermissionsManage = "Permissions.Manage";
+
+    public const string SharedCatalogRead = "SharedCatalog.Read";
+    public const string ReferenceDataRead = "ReferenceData.Read";
+
+    public const string DocumentsRead = "Documents.Read";
+    public const string DocumentsUpdate = "Documents.Update";
+
+    public const string LinksRead = "Links.Read";
+    public const string LinksUpdate = "Links.Update";
+
+    public const string GlossaryRead = "Glossary.Read";
+    public const string GlossaryUpdate = "Glossary.Update";
+
+    public const string ProfileRead = "Profile.Read";
+    public const string ProfileUpdate = "Profile.Update";
+
+    public const string PlatformManage = "Platform.Manage";
+}

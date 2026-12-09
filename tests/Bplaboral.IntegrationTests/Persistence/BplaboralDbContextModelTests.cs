@@ -1,5 +1,6 @@
 using System.Reflection;
 
+using Bplaboral.Domain.Tenancy;
 using Bplaboral.Infrastructure.Persistence;
 
 using Microsoft.EntityFrameworkCore;
@@ -11,9 +12,8 @@ using Npgsql;
 namespace Bplaboral.IntegrationTests.Persistence;
 
 /// <summary>
-/// Model-shape and configuration assertions for the T0-06a baseline. These need no database:
-/// they prove the persistence model contains no business entities and that the provider is
-/// configured defensively.
+/// Model-shape and configuration assertions for the persistence baseline plus the Slice 1
+/// tenant foundation. These need no database and use only synthetic model metadata.
 /// </summary>
 /// <remarks>
 /// Assigned to <see cref="EnvironmentMutationCollection"/> because the design-time factory test
@@ -40,7 +40,7 @@ public sealed class BplaboralDbContextModelTests
     }
 
     [Fact]
-    public void Context_declares_only_the_canonical_valuation_entity_set()
+    public void Context_declares_the_valuation_and_tenant_entity_sets()
     {
         PropertyInfo[] dbSets = typeof(BplaboralDbContext)
             .GetProperties(BindingFlags.Public | BindingFlags.Instance)
@@ -48,19 +48,25 @@ public sealed class BplaboralDbContextModelTests
                 && property.PropertyType.GetGenericTypeDefinition() == typeof(DbSet<>))
             .ToArray();
 
-        Assert.Single(dbSets);
-        Assert.Equal(nameof(BplaboralDbContext.ValuationScoreSnapshots), dbSets[0].Name);
+        Assert.Equal(3, dbSets.Length);
+        Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.ValuationScoreSnapshots));
+        Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.Tenants));
+        Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.CatalogItems));
     }
 
     [Fact]
-    public void Model_contains_only_the_canonical_valuation_entity()
+    public void Model_contains_the_valuation_and_tenant_entities()
     {
         using BplaboralDbContext context = CreateContext();
 
-        Assert.Single(context.Model.GetEntityTypes());
+        string[] entities = context.Model.GetEntityTypes()
+            .Select(entity => entity.ClrType.Name)
+            .OrderBy(name => name, StringComparer.Ordinal)
+            .ToArray();
+
         Assert.Equal(
-            nameof(ValuationScoreSnapshot),
-            context.Model.GetEntityTypes().Single().ClrType.Name);
+            [nameof(CatalogItem), nameof(Tenant), nameof(ValuationScoreSnapshot)],
+            entities);
     }
 
     [Fact]

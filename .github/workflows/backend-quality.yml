@@ -77,10 +77,11 @@ jobs:
         env:
           CI: true
 
-      - name: Verify scanner tests
+      - name: Verify scanner and evidence-tool tests
         run: |
           mkdir -p artifacts/security
           python3 scripts/test_scanners.py > artifacts/security/scanner-tests.log 2>&1
+          python3 scripts/test_reconcile_evidence.py > artifacts/security/reconcile-evidence-tests.log 2>&1
 
       - name: Secret scan
         run: |

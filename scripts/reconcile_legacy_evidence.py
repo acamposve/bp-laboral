@@ -18,6 +18,14 @@ Usage:
         --dump 'Legacy/BPlaboral_database_dump.sql' \
         --out-dir docs/migration
 
+Dump resolution order: an explicit ``--dump`` path wins, then the
+``BPLABORAL_LEGACY_DUMP`` environment variable, then the canonical evidence
+name, then the documented phpMyAdmin export alias that some workstations still
+have on disk. Only those names are accepted by default; any other file must be
+selected explicitly. The generated template always records the canonical
+evidence name and the content SHA-256, so the checked-in template stays stable
+whichever alias supplied the bytes.
+
 ``--check`` regenerates in memory and exits 1 if either checked-in template
 differs. It does not write files.
 
@@ -33,14 +41,19 @@ import argparse
 import csv
 import hashlib
 import io
+import os
 import re
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
-SCRIPT_VERSION = "1.0.0"
+SCRIPT_VERSION = "1.1.0"
 DEFAULT_DUMP = Path("Legacy/BPlaboral_database_dump.sql")
+# The dump was exported by phpMyAdmin with this name and some workstations still
+# hold it under the export name. Contents are identical (same SHA-256).
+LEGACY_DUMP_ALIASES = (Path("Legacy/u790948797_sidecoms (2).sql"),)
+DUMP_ENV_VAR = "BPLABORAL_LEGACY_DUMP"
 DEFAULT_OUT_DIR = Path("docs/migration")
 DEFAULT_PHP_ROOT = Path("Legacy/app")
 
@@ -682,9 +695,41 @@ def check_outputs(
     return ok
 
 
+def resolve_dump_path(explicit: Optional[Path]) -> Path:
+    """Resolve the dump path: explicit wins, then env var, then known names."""
+    if explicit is not None:
+        return explicit
+    from_env = os.environ.get(DUMP_ENV_VAR)
+    if from_env:
+        return Path(from_env)
+    for candidate in (DEFAULT_DUMP, *LEGACY_DUMP_ALIASES):
+        if candidate.is_file():
+            return candidate
+    return DEFAULT_DUMP
+
+
+def canonical_evidence_label(path: Path) -> Path:
+    """Record the canonical evidence name for documented aliases.
+
+    The SHA-256 identifies the content; the label must not change just because a
+    workstation still holds the dump under its phpMyAdmin export name.
+    """
+    if path == DEFAULT_DUMP or path in LEGACY_DUMP_ALIASES:
+        return DEFAULT_DUMP
+    return path
+
+
 def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--dump", type=Path, default=DEFAULT_DUMP)
+    parser.add_argument(
+        "--dump",
+        type=Path,
+        default=None,
+        help=(
+            "MySQL dump path. Defaults to BPLABORAL_LEGACY_DUMP when set, then "
+            "Legacy/BPlaboral_database_dump.sql, then the documented export alias."
+        ),
+    )
     parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR)
     parser.add_argument("--php-root", type=Path, default=DEFAULT_PHP_ROOT)
     parser.add_argument(
@@ -694,10 +739,16 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     )
     args = parser.parse_args(argv)
 
-    if not args.dump.is_file():
-        print(f"ERROR: dump not found: {args.dump}", file=sys.stderr)
+    dump_path = resolve_dump_path(args.dump)
+    if not dump_path.is_file():
+        tried = ", ".join(str(path) for path in (DEFAULT_DUMP, *LEGACY_DUMP_ALIASES))
+        print(
+            f"ERROR: dump not found: {dump_path} "
+            f"(tried {tried}; set {DUMP_ENV_VAR} or pass --dump)",
+            file=sys.stderr,
+        )
         return 2
-    records, digest, total_rows = build_rows(args.dump, args.php_root)
+    records, digest, total_rows = build_rows(dump_path, args.php_root)
     if len(records) != 74:
         print(
             f"WARNING: expected 74 parseable tables, found {len(records)}",
@@ -707,19 +758,21 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         print("ERROR: generator attempted a non-UNRESOLVED disposition", file=sys.stderr)
         return 2
 
+    evidence_label = canonical_evidence_label(dump_path)
     if args.check:
-        ok = check_outputs(records, args.dump, digest, total_rows, args.out_dir)
+        ok = check_outputs(records, evidence_label, digest, total_rows, args.out_dir)
         if ok:
             print(
                 f"OK: templates match generation ({len(records)} tables, "
-                f"{total_rows} rows, all UNRESOLVED)"
+                f"{total_rows} rows, all UNRESOLVED; dump resolved from {dump_path})"
             )
         return 0 if ok else 1
 
-    write_outputs(records, args.dump, digest, total_rows, args.out_dir)
+    write_outputs(records, evidence_label, digest, total_rows, args.out_dir)
     print(
         f"Wrote {args.out_dir / CSV_NAME} and {args.out_dir / MD_NAME} "
-        f"({len(records)} tables, {total_rows} rows, all UNRESOLVED)"
+        f"({len(records)} tables, {total_rows} rows, all UNRESOLVED; "
+        f"dump resolved from {dump_path})"
     )
     print(f"Dump SHA-256: {digest}")
     return 0
