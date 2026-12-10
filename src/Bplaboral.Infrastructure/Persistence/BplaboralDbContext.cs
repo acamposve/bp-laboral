@@ -69,6 +69,10 @@ public sealed class BplaboralDbContext : DbContext
 
     public DbSet<JobRole> JobRoles => this.Set<JobRole>();
 
+    public DbSet<JobDescription> JobDescriptions => this.Set<JobDescription>();
+
+    public DbSet<JobDescriptionItem> JobDescriptionItems => this.Set<JobDescriptionItem>();
+
     public DbSet<UserDepartmentAccess> UserDepartmentAccesses => this.Set<UserDepartmentAccess>();
 
     public DbSet<UserManagementAudit> UserManagementAudits => this.Set<UserManagementAudit>();
@@ -335,6 +339,56 @@ public sealed class BplaboralDbContext : DbContext
             .HasForeignKey(entity => entity.TenantId)
             .OnDelete(DeleteBehavior.Restrict);
         jobRole.HasQueryFilter(entity =>
+            this.isPlatformAdmin
+            || (this.isAuthenticated
+                && this.tenantKind == TenantKind.Customer
+                && entity.TenantId == this.tenantId));
+
+        var jobDescription = modelBuilder.Entity<JobDescription>();
+        jobDescription.ToTable("job_descriptions");
+        jobDescription.HasKey(entity => entity.Id);
+        // M-3: optimistic concurrency via the PostgreSQL system column.
+        jobDescription.Property<uint>("xmin").IsRowVersion();
+        jobDescription.HasAlternateKey(entity => new { entity.TenantId, entity.Id });
+        // T2-06: one description per job, composite by tenant.
+        jobDescription.HasIndex(entity => new { entity.TenantId, entity.JobRoleId }).IsUnique();
+        jobDescription.Property(entity => entity.Status).HasConversion<int>();
+        jobDescription.Property(entity => entity.Category).HasConversion<int>();
+        jobDescription.Property(entity => entity.CreatedAt).HasColumnType("timestamptz");
+        jobDescription.Property(entity => entity.UpdatedAt).HasColumnType("timestamptz");
+        jobDescription.HasMany(entity => entity.Items)
+            .WithOne()
+            .HasForeignKey(entity => new { entity.TenantId, entity.DescriptionId })
+            .HasPrincipalKey(entity => new { entity.TenantId, entity.Id })
+            .OnDelete(DeleteBehavior.Cascade);
+        jobDescription.HasOne<JobRole>()
+            .WithMany()
+            .HasForeignKey(entity => new { entity.TenantId, entity.JobRoleId })
+            .HasPrincipalKey(entity => new { entity.TenantId, entity.Id })
+            .OnDelete(DeleteBehavior.Cascade);
+        jobDescription.HasOne<Tenant>()
+            .WithMany()
+            .HasForeignKey(entity => entity.TenantId)
+            .OnDelete(DeleteBehavior.Restrict);
+        jobDescription.HasQueryFilter(entity =>
+            this.isPlatformAdmin
+            || (this.isAuthenticated
+                && this.tenantKind == TenantKind.Customer
+                && entity.TenantId == this.tenantId));
+
+        var jobDescriptionItem = modelBuilder.Entity<JobDescriptionItem>();
+        jobDescriptionItem.ToTable("job_description_items");
+        jobDescriptionItem.HasKey(entity => entity.Id);
+        jobDescriptionItem.Property(entity => entity.Section).HasConversion<int>();
+        jobDescriptionItem.Property(entity => entity.Text).HasMaxLength(JobDescriptionItem.MaxTextLength).IsRequired();
+        // T2-06: order inside a section is explicit and preserved.
+        jobDescriptionItem.HasIndex(entity => new { entity.DescriptionId, entity.Section, entity.Position }).IsUnique();
+        jobDescriptionItem.HasOne<JobDescription>()
+            .WithMany(entity => entity.Items)
+            .HasForeignKey(entity => new { entity.TenantId, entity.DescriptionId })
+            .HasPrincipalKey(entity => new { entity.TenantId, entity.Id })
+            .OnDelete(DeleteBehavior.Cascade);
+        jobDescriptionItem.HasQueryFilter(entity =>
             this.isPlatformAdmin
             || (this.isAuthenticated
                 && this.tenantKind == TenantKind.Customer

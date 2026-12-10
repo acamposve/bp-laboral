@@ -745,7 +745,7 @@ A **task unit** is one top-level task or one child task: 84 + 6 = **90 units**. 
 
 - **Layer:** `Bplaboral.Domain`, `Bplaboral.Infrastructure`
 - **Depends on:** T2-05 · **Parallel:** yes
-- **Status:** Blocked (T2-05 dependency; D-01 resolved)
+- **Status:** **Delivered (2026-12-10, model)** — `JobDescription`/`JobDescriptionItem` with 8 structured sections replacing the 109/111 flat columns, ordered collections preserving legacy order, single-value sections capped at 1 item, plain text only (legacy rich-text generation quarantined, not merged); flat→structured ETL mapping belongs to the ETL slice.
 - **Evidence:** `descripcion_cargos_admin` (109 columns; 260 rows), `descripcion_cargos_taller` (111 columns; 77 rows); `descripcion_cargos_admin`/`_taller` current code (`cargos/class.crud.php:551-583`, `:684`, `:995`); old `descripcioncargos*` all rows on one `id_cargo`; 23/12 orphans.
 - **Gates:** T2-05 prerequisite; D-01 resolved.
 - **Tests:** D — section/field rules; PG — persistence; W — n/a; GM — n/a; ETL — flat→structured mapping; SEC — tenant; A11Y — n/a.
@@ -759,7 +759,7 @@ A **task unit** is one top-level task or one child task: 84 + 6 = **90 units**. 
 
 - **Layer:** `Bplaboral.Web`, `Bplaboral.Application`
 - **Depends on:** T2-06 · **Parallel:** yes
-- **Status:** Blocked (T2-06 dependency; D-07 for authorization; D-01 resolved)
+- **Status:** **Delivered (2026-12-10)** — Razor editor in Spanish rendering only category-relevant sections, transactional per-section save, explicit draft/complete state with server-side required-section enforcement, Jobs.Read/Jobs.Manage policies with antiforgery, WCAG 2.2 AA labels; audit trail deferred to the observability slice.
 - **Evidence:** `cargos/descripcion-cargo-administrativo.php` (3,709 lines), `descripcion-cargo-taller.php` (3,353 lines); `savedescripcion.php:4`, `savedescripciontaller.php:4` (generic `p_descripcion`).
 - **Gates:** D-07, T2-06 prerequisite; D-01 resolved.
 - **Tests:** D — n/a; PG — save/load round-trip; W — form/validation/authz; GM — n/a; ETL — n/a; SEC — tenant/category permission; A11Y — labels/keyboard/errors.

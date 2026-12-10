@@ -443,6 +443,81 @@ namespace Bplaboral.Infrastructure.Migrations
                     b.ToTable("departments", (string)null);
                 });
 
+            modelBuilder.Entity("Bplaboral.Domain.Departments.JobDescription", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("Category")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamptz");
+
+                    b.Property<long>("JobRoleId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<long>("TenantId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamptz");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "JobRoleId")
+                        .IsUnique();
+
+                    b.ToTable("job_descriptions", (string)null);
+                });
+
+            modelBuilder.Entity("Bplaboral.Domain.Departments.JobDescriptionItem", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("DescriptionId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Section")
+                        .HasColumnType("integer");
+
+                    b.Property<long>("TenantId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "DescriptionId");
+
+                    b.HasIndex("DescriptionId", "Section", "Position")
+                        .IsUnique();
+
+                    b.ToTable("job_description_items", (string)null);
+                });
+
             modelBuilder.Entity("Bplaboral.Domain.Departments.JobRole", b =>
                 {
                     b.Property<long>("Id")
@@ -493,8 +568,6 @@ namespace Bplaboral.Infrastructure.Migrations
                         .HasColumnName("xmin");
 
                     b.HasKey("Id");
-
-                    b.HasAlternateKey("TenantId", "Id");
 
                     b.HasIndex("TenantId", "DepartmentId", "Category", "NormalizedName")
                         .IsUnique();
@@ -1070,6 +1143,32 @@ namespace Bplaboral.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Bplaboral.Domain.Departments.JobDescription", b =>
+                {
+                    b.HasOne("Bplaboral.Domain.Tenancy.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Bplaboral.Domain.Departments.JobRole", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "JobRoleId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Bplaboral.Domain.Departments.JobDescriptionItem", b =>
+                {
+                    b.HasOne("Bplaboral.Domain.Departments.JobDescription", null)
+                        .WithMany("Items")
+                        .HasForeignKey("TenantId", "DescriptionId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Bplaboral.Domain.Departments.JobRole", b =>
                 {
                     b.HasOne("Bplaboral.Domain.Tenancy.Tenant", null)
@@ -1163,6 +1262,11 @@ namespace Bplaboral.Infrastructure.Migrations
                         .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Bplaboral.Domain.Departments.JobDescription", b =>
+                {
+                    b.Navigation("Items");
                 });
 #pragma warning restore 612, 618
         }
