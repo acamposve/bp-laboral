@@ -792,7 +792,7 @@ These decisions are binding for implementation and are recorded here as the plan
 | **OD-6** | **Registration/trial:** 30 days, least-privilege defaults (never all permissions), server-side status/trial/verification, session rotation, antiforgery, safe errors, legacy-password migration to modern hash. | T1-05/T1-06; no reversible storage; forced rehash/reset; trial smoke tests. |
 | **OD-1/OD-2/OD-3** | **Tenant 83 operational data and tenants 0/1 are test/reference data** visible only to an authorized platform administrator; never in customer flows. `83` shared catalogs are controlled read-only to customers; incomplete/pending `83` accounts get no broad access. | T1-01/T1-02/T1-11: `Customer`/`ReferenceTest`, catalog registry, admin policy, cross-tenant matrix, quarantine. |
 | **D-02** | **Canonical score/grade:** server-computed score; grade from cargo company+category scale; explicit direct/incomplete provenance; legacy copies audit-only. | T2-08/T2-09/T2-10/T2-11; §3.9. |
-| **D-04/D-05/D-08** | **Still open:** payroll/bands/benefits/performance formulas, frequency/currency, production hosting/RPO-RTO. | S3–S5 formula work and production deployment remain blocked; schema/capture allowed. |
+| **D-04/D-05/D-08/G-EVID** | **Still open — proposals pending signature (2026-12-10).** The single source of truth is `constitution.md` §12 (43 D-04 sub-decisions, FRE-1…6, OPS-1…10, GE-1…6); do not restate them here. | S3–S5 formula work and production deployment remain blocked; schema/capture allowed. |
 
 ## 7. Risks and mitigations
 

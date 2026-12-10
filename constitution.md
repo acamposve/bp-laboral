@@ -185,11 +185,12 @@ Do not make irreversible choices on these unresolved areas without owner approva
 | D-01 | Fresh production schema/data and final disposition of the 11 owner-confirmation tables | **Approved 2026-12-06** — final map 41 keep / 0 owner-confirmation / 33 dead/archive; snapshot accepted; T0-04 is only an optional operational refresh | Alex Campos Velazquez | 2026-12-06 |
 | D-02 | Canonical score/grade when legacy copies disagree; handling of direct-format and missing-detail valuations | **Approved 2026-12-08** — server-recomputed canonical score; grade from the cargo company/category scale; explicit direct/incomplete provenance; legacy copies audit-only | Alex Campos Velazquez | 2026-12-08 |
 | D-03 | Whether grade is always re-derived after scale changes or may be manually assigned | **Approved 2026-12-06** — Option A derived-only; direct score provenance; explicit gap/overlap states | Alex Campos Velazquez | 2026-12-06 |
-| D-04 | Salary-band, percentile, indicator/regression, benefits, performance, and historical-period formulas and rounding | **Partially approved for T2-08** — integer/no-rounding and max-1000 only; other formulas open | Alex Campos Velazquez | 2026-12-06 |
-| D-05 | Meaning of monthly income versus annual package and any salary-frequency conversions | Open | — | — |
+| D-04 | Salary-band, percentile, indicator/regression, benefits, performance, and historical-period formulas and rounding | **Partially approved for T2-08** — integer/no-rounding and max-1000 only. **Remaining formulas: proposed 2026-12-10, pending signature** — 43 sub-decisions in §12.2 (NOM/BAN/RES/BEN/DES/PER) | Alex Campos Velazquez (T2-08 part) | 2026-12-06 |
+| D-05 | Meaning of monthly income versus annual package and any salary-frequency conversions | **Proposed 2026-12-10, pending signature** — §12.3 (FRE-1…FRE-6) | — | — |
 | D-06 | Shared catalog visibility and mutation rules for tenant 83; classification and disposition of tenant 0 records | **Approved 2026-12-08** — 83 operational rows and 0/1 are admin-only reference/test data; four shared catalogs read-only to customers; incomplete 83 accounts restricted | Alex Campos Velazquez | 2026-12-08 |
 | D-07 | Exact legacy permission-to-policy mapping and trial/registration behavior | **Approved 2026-12-08** — resource/action default deny replaces the 30-flag model; 30 flags are mapping input; trial least-privilege/server-enforced; modern password migration | Alex Campos Velazquez | 2026-12-08 |
-| D-08 | Production hosting, deployment, queue/session/cache services, retention, recovery-point, and recovery-time objectives | Open | — | — |
+| D-08 | Production hosting, deployment, queue/session/cache services, retention, recovery-point, and recovery-time objectives | **Proposed 2026-12-10, pending signature** — §12.4 (OPS-1…OPS-10); budget, provider, jurisdiction and operator are owner inputs | — | — |
+| G-EVID | Missing migration reports (schema inventory, counts/checksums, zero dates, encoding, orphans, sequences) | **Reports produced 2026-12-10; closure proposed, pending signature** — §12.5 (GE-1…GE-6) | — | — |
 
 Existing documentation was written for a Laravel target in places. This constitution supersedes Laravel-specific technology decisions, but does not erase useful legacy findings, domain evidence, security findings, fixtures, or data-migration gates. Update conflicting plans/ADRs as part of the relevant migration work and record new decisions rather than silently treating old Laravel choices as .NET requirements.
 
@@ -211,3 +212,143 @@ Amendments are appended here; the amended text above is the governing text from 
 
 - §1 refers to "the current Laravel project under `platform/`". No `platform/` directory exists in the repository as of 2026-12-06. The retention instruction still stands; the disposition of the reference itself is pending an owner decision.
 - **Superseded 2026-12-08 by A-003:** D-06 and D-07 are Approved; the D-02/D-06/D-07 decisions are recorded in `MIGRATION_PLAN.md` §6.5 and A-003. The 2026-12-06 note above is retained as history.
+
+## 12. Decision register — D-04, D-05, D-08, G-EVID (proposed 2026-12-10)
+
+**This section is the single source of truth for these decisions.** Every row below is **Proposed** and is **not binding** until its *Status* reads `Approved <date>`, with the owner's name recorded in §10 or in an amendment in §11. Until then, an implementation agent must treat the matching gate as **open**, exactly as §4 and §9 rule 7 require, and must not implement a proposed option as if it were approved. When a row is signed, change its status here; do not copy the decision into another document. `MIGRATION_PLAN.md` and `TASK_BACKLOG.md` should link to this section instead of restating it.
+
+Approving the recommendation: write `Approved YYYY-MM-DD` in *Status*. Choosing another option: write `Approved YYYY-MM-DD — option X`.
+
+### 12.1 Evidence
+
+- **Source:** `Legacy/app` (131 PHP files) and `Legacy/BPlaboral_database_dump.sql`, SHA-256 `aaf49d3610966f10fc2e65b3656331a4a021cdb8240352b0af00f9eaeaac301a` (the signed 2024-04-26 snapshot). Both are git-ignored (A-002).
+- **Evidence reports:**
+  - `docs/migration/evidence/G-EVID_MIGRATION_REPORT_2026-12-10.md`
+  - `docs/migration/evidence/D-04A_D-05_EVIDENCE_2026-12-10.md`
+  - `docs/migration/evidence/D-04B_EVIDENCE_2026-12-10.md`
+- **Content and checks:** the reports contain aggregates, schema facts and `file:line` citations only. `scripts/scan_pii.py` and `scripts/scan_secrets.py` both PASS.
+- **Parity principle for these modules (from A-003):** the **stored** legacy values for payroll factors, bands, results, benefit totals and performance scores are corrupted by confirmed defects:
+  - comma-decimal truncation (0 of 315 factors keep decimals);
+  - two contradictory band algorithms;
+  - benefit totals never written (42 of 42 are 0);
+  - performance scores computed by the client and stored as sent (2 of 10 are stale).
+
+  The stored values are therefore **audit reference only**. Golden-master parity is measured against the **corrected formula applied to the legacy inputs**. Every difference from a stored value is recorded as a corrected legacy defect.
+
+### 12.2 D-04 — Formulas (proposed)
+
+Key legacy formulas:
+
+| Area | Formula | Where |
+|---|---|---|
+| Payroll factor | `annual_package / monthly_salary` | `matriz-nomina/class.crud.php:1233`, `nomina.js:1332-1380` |
+| Bands | Per grade: `mid = min×(1+p)`, `max = mid×(1+p)`, `next_min = min×(1+g)`. Defaults: `M = company minimum × 0.8`, `g = 50 %`, `p = 90 %` | `matriz-jerarquizacion` |
+| Benefits | `total = amount × headcount × frequency` (an annual figure); `difference = budget − total` | `matriz-beneficios/index.php:564-572` |
+| Performance | Objective weights sum to 200; `task_weight = objective_weight / task_count`; `result = task_weight × quality (1–5)`; scale 0–1000; categories at 801/601/401/201 | `evaluacion_desempeno/class.crud.php:225-236`, `matriz-desempeno/index.php:861-893` |
+
+The *Recommended* column is the proposed option.
+
+| ID | Question | Options | Recommended | Status |
+|---|---|---|---|---|
+| NOM-1 | Persist the payroll factor? | A: server-derived `decimal(9,2)`, recomputed when the amounts change · B: compute on read | A | Proposed |
+| NOM-2 | Factor rounding | A: half-up, 2 dp · B: banker's · C: 4 dp internally | A | Proposed |
+| NOM-3 | Monthly salary = 0 | A: reject · B: accept with a null factor, flagged incomplete | A for new input; B for imported rows only | Proposed |
+| NOM-4 | `base ≤ monthly ≤ annual` | A: hard reject · B: warn and quarantine | A for new input; B for the 44 legacy rows | Proposed |
+| NOM-5 | Truncated legacy values in ETL | A: import as-is with `precision_lost = true` · B: recompute | A (the cents cannot be recovered) | Proposed |
+| NOM-6 | Regression and grade averages | A: server-side report with an explicit empty or degenerate result · B: drop the regression | A | Proposed |
+| NOM-7 | Payroll period semantics | A: monthly snapshot with history · B: a single current snapshot | A, using PER-1 | Proposed |
+| BAN-1 | Grade indexing for compounding | A: grade ordinal of the scale, including empty grades · B: populated grades only (the legacy defect) | A | Proposed |
+| BAN-2 | Band shape | A: `max = min×(1+p)²` (legacy) · B: symmetric band | A | Proposed |
+| BAN-3 | Rounding | A: round at each step · B: exact values, rounded only for display and persistence | B | Proposed |
+| BAN-4 | Defaults (−20 % / 50 % / 90 %) | A: stored explicitly per tenant · B: owner must configure · C: other values | A | Proposed |
+| BAN-5 | `por_defecto` flag | A: one flag per category · B: remove the flag and always store parameters | B | Proposed |
+| BAN-6 | Annual bands | A: independent annual parameters · B: monthly band × factor · C: monthly only | A | Proposed |
+| BAN-7 | Population for the default minimum | A: whole company category · B: the viewer's permitted departments | A (results must not depend on who is viewing) | Proposed |
+| RES-1 | "Percentiles" | A: true statistical percentiles · B: keep the fraction-of-maximum buckets, relabelled "Rango respecto al máximo" | B now; A later | Proposed |
+| RES-2 | Bucket edges | A: legacy (top bucket closed) · B: uniformly half-open | B | Proposed |
+| RES-3 | Actual-vs-band metric | A: absolute difference · B: compa-ratio · C: both | C | Proposed |
+| RES-4 | Band source for results | A: the same band service as BAN · B: per-screen logic | A | Proposed |
+| RES-5 | Sales comparison | A: `sales − total` and `diff/sales` · B: payroll cost as % of sales | A | Proposed |
+| RES-6 | Tenure | A: whole years · B: fractional years | A | Proposed |
+| RES-7 | Zero or empty budget or sales | A: show "n/d" · B: treat as 0 | A | Proposed |
+| BEN-1 | Persist total and difference? | A: compute and persist · B: always derive (legacy zeros are not migrated) | B | Proposed |
+| BEN-2 | Money precision | A: `numeric(18,2)` · B: integers | A | Proposed |
+| BEN-3 | Frequency unit | A: closed set {1,2,3,4,6,12,24,365}, the 8 off-set rows quarantined · B: free integer 1–366 | A | Proposed |
+| BEN-4 | Headcount | A: manual (legacy) · B: derived from payroll | A | Proposed |
+| BEN-5 | Default period | A: latest start date · B: `MAX(id)` | A | Proposed |
+| BEN-6 | Fixed vs occasional | A: closed enum · B: anything that is not "Ocasional" counts as fixed | A | Proposed |
+| BEN-7 | Orphan rows | A: quarantine · B: archive | A | Proposed |
+| BEN-8 | Old `matriz_beneficios_empresa*` model | A: archive only · B: import as history (no tenant map exists) | A | Proposed |
+| DES-1 | Performance score authority | A: server recomputes on finalize and locks the evaluation · B: recompute on every read | A | Proposed |
+| DES-2 | Unrated tasks | A: block finalize · B: count as 0 · C: exclude from the divisor | A | Proposed |
+| DES-3 | Score precision | A: `numeric(7,2)` · B: integer | A | Proposed |
+| DES-4 | Category edges | A: 801/601/… on an integer score · B: half-open ranges, reject > 1000 | B | Proposed |
+| DES-5 | **Competency scoring** (no legacy rule exists) | A: ship Slice 5 with objectives only; competencies captured without a score · B: block Slice 5 until a rule is signed | A. **The owner must still define the scale, the formula and how it combines with objectives** | Proposed |
+| DES-6 | Salary-increase base | A: snapshot the base at evaluation time, 2 dp, computed server-side; applied to payroll as a manual step · B: use the current base | A | Proposed |
+| DES-7 | Evaluation cycle | A: explicit period, one evaluation per employee per period · B: free | A | Proposed |
+| DES-8 | Revisions | A: normalized child table · B: 3 fixed columns | A | Proposed |
+| DES-9 | Orphan or misparented performance data | A: quarantine · B: archive | A | Proposed |
+| PER-1 | Period model | A: one tenant-scoped `Period` (type payroll, benefit or evaluation; status Open or Closed) · B: separate models | A | Proposed |
+| PER-2 | Closing | A: explicit close; reopen by an admin only, audited · B: always open | A | Proposed |
+| PER-3 | Copy-forward | A: explicit, audited action · B: start empty | A | Proposed |
+| PER-4 | Overlaps and duplicates | A: reject, and quarantine the 5 overlaps and 2 duplicate names · B: allow | A | Proposed |
+| PER-5 | Payroll rows with `periodo = 0` (163) | A: import with no period · B: assign a period before import | A | Proposed |
+
+Before parity tests, an isolated capture (never against production) must confirm how MariaDB in non-strict mode coerces comma-decimal input into integer and FLOAT columns.
+
+### 12.3 D-05 — Salary frequency (proposed)
+
+Evidence summary:
+- Frequency exists only per company (`empresas.id_frecuenciasalarial`) and no calculation uses it. There is no ×12/×13/×14 conversion anywhere in the code.
+- 56 companies have no frequency set; no payroll row belongs to a company that has one.
+- 204 of 315 factors are about 14.
+- Foreign-currency pay is a separate monthly amount and is never converted.
+
+| ID | Question | Options | Recommended | Status |
+|---|---|---|---|---|
+| FRE-1 | Meaning of "sueldo mensual" | A: always a monthly amount · B: an amount per pay period, converted | A | Proposed |
+| FRE-2 | Frequency scope | A: drop it · B: informational, per company · C: per worker or contract, with a multiplier | B | Proposed |
+| FRE-3 | Annual package | A: independent input, validated `≥ monthly`, with a warning when the factor is outside [12, 18] · B: derived · C: sum of components | A | Proposed |
+| FRE-4 | Annual bands | Same as BAN-6 | A | Proposed |
+| FRE-5 | Foreign-currency pay | A: separate component, excluded from local totals · B: converted at an audited per-period rate · C: included in the monthly amount | A | Proposed |
+| FRE-6 | Frequency catalog | A: renumber and add `periods_per_year` · B: keep the ids and add the multiplier | B | Proposed |
+
+### 12.4 D-08 — Production (proposed)
+
+Legacy baseline: PHP and MariaDB 10.11 on CloudLinux shared hosting, with a 3.8 MB database (about 19k rows) and 36 MB of uploads in 22 files. A single application instance is enough.
+
+| ID | Question | Recommended | Alternatives | Status |
+|---|---|---|---|---|
+| OPS-1 | Hosting | Azure App Service (Linux) | AWS App Runner or ECS; a VPS with Docker (lowest cost, highest operational load) | Proposed |
+| OPS-2 | Database | Azure Database for PostgreSQL Flexible Server (Burstable), with PITR | RDS PostgreSQL; self-managed in a container | Proposed |
+| OPS-3 | Document storage | Private Blob Storage, through a new `IDocumentFileStore` adapter | S3; a local volume with an off-site copy | Proposed |
+| OPS-4 | Secrets and Data Protection keys | Key Vault; key ring persisted to Blob and protected with Key Vault (fixes audit finding H-2) | Secrets Manager with KMS; a protected file | Proposed |
+| OPS-5 | Session, cache and queue | None for now (cookie authentication, single instance) | Redis if the app scales out | Proposed |
+| OPS-6 | RPO / RTO | **RPO ≤ 15 min, RTO ≤ 4 h** | — | Proposed |
+| OPS-7 | Backup retention | 35-day PITR plus one monthly backup kept 12 months | — | Proposed |
+| OPS-8 | Data retention | Documents: soft-delete for 30 days, then physical deletion after **N days (owner or legal)**. Audit records ≥ 5 years (confirm with legal). Logs 30–90 days, no PII | — | Proposed |
+| OPS-9 | Deployment | GitHub Actions: automatic to staging, manual approval to production | — | Proposed |
+| OPS-10 | **Owner inputs (cannot be proposed)** | Monthly budget, cloud provider or contract, data-protection jurisdiction (which sets region and retention), production operator and break-glass access | — | Open |
+
+### 12.5 G-EVID — Migration reports (proposed closure)
+
+The reports now exist in `docs/migration/evidence/G-EVID_MIGRATION_REPORT_2026-12-10.md`:
+- 74 tables, 1,111 columns and 19,078 rows, matching `MIGRATION_PLAN.md` §2.2.
+- 124 INSERT statements, 0 rejected tuples and 0 invalid UTF-8 bytes.
+- Dispositions of 41 keep / 33 archive, matching the signed map.
+- 0 mojibake cases.
+- 544 zero-date rows across 7 columns.
+- Orphans in 27 of the 76 inferred foreign keys.
+- 65 float/double columns, including salaries.
+- 1,138 rows on tenant 0, 507 on tenant 83 and 6 on tenant 1.
+
+**Proposed: G-EVID is resolved.** The follow-ups below do not block Slice 2.
+
+| ID | Follow-up | Recommended | Status |
+|---|---|---|---|
+| GE-1 | Review the 76 inferred foreign keys | Sign them. Confirm that `matriz_beneficios_empresa_detalle.idnivel` references `beneficios_niveles` (100 % match), not `nivel_organizativo` | Proposed |
+| GE-2 | `codempresa` in the kept tables `auditoria` and `leyes` cannot be linked to `empresas` | A: import as tenant-less, read-only history · B: move to archive. **Owner decision** | Open |
+| GE-3 | Zero dates | `NULL` plus `legacy_zero_date = true`, with every substitution logged (§4) | Proposed |
+| GE-4 | `table_reconciliation.owner.csv` records PKs as `NONE_DECLARED` | Correct the evidence field (the PKs are declared in the dump's trailing `ALTER TABLE` block); no disposition changes | Proposed |
+| GE-5 | 4 archive tables are still queried by the PHP (`calculos_beneficios`, `relaciones_externas`, `tipo_escala_trabajadores_copy`, `menu_sub_level_2`), and the keep table `menu_sub_level_3` has 0 rows | Owner confirms or corrects these dispositions | Open |
+| GE-6 | Target types | Money as `numeric(18,2)` (never float); char(1) mapped to boolean or enum through a signed map; HTML entities decoded in the ETL | Proposed |

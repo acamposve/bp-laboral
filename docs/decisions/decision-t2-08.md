@@ -21,3 +21,5 @@ Persistencia PostgreSQL y gates D-02 / D-03 / D-04:
 - Quedan abiertos/diferidos para cierre completo de persistencia: fuente canónica final en BD vs recálculo (`D-02`), tratamiento persistido de direct/missing-detail (`D-02`), derivación de grado (`D-03`) y pesos/fórmulas/redondeo especiales (`D-04`).
 - Autorizado implementar primero el servicio puro de dominio y su suite de tests unitarios con estas reglas.
 Firma: Alex Campos Velazquez
+
+> **Nota posterior (2026-12-10):** `D-02` (2026-12-08) y `D-03` (2026-12-06) quedaron aprobados después de esta decisión; ver `constitution.md` §10. Las fórmulas `D-04` restantes están propuestas en `constitution.md` §12. El texto firmado de arriba se conserva sin cambios como historial.

@@ -552,6 +552,9 @@ namespace Bplaboral.Infrastructure.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<long?>("ParentJobRoleId")
+                        .HasColumnType("bigint");
+
                     b.Property<int?>("Score")
                         .HasColumnType("integer");
 
@@ -568,6 +571,8 @@ namespace Bplaboral.Infrastructure.Migrations
                         .HasColumnName("xmin");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "ParentJobRoleId");
 
                     b.HasIndex("TenantId", "DepartmentId", "Category", "NormalizedName")
                         .IsUnique();
@@ -1183,6 +1188,12 @@ namespace Bplaboral.Infrastructure.Migrations
                         .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("Bplaboral.Domain.Departments.JobRole", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ParentJobRoleId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("Bplaboral.Domain.Departments.UserDepartmentAccess", b =>

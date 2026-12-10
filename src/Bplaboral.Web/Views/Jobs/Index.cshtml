@@ -63,6 +63,8 @@ else
                     <td>@(string.IsNullOrWhiteSpace(job.Grade) ? "—" : job.Grade)</td>
                     <td>@(job.IsActive ? "Activo" : "Inactivo")</td>
                     <td>
+                        <a asp-controller="JobDescriptions" asp-action="Edit" asp-route-jobId="@job.Id" class="btn btn-sm btn-outline-secondary">Descripción</a>
+                        <a asp-controller="JobHierarchy" asp-action="Edit" asp-route-jobId="@job.Id" class="btn btn-sm btn-outline-secondary">Jerarquía</a>
                         <form asp-action="Deactivate" asp-route-jobId="@job.Id" method="post" class="d-inline">
                             <button type="submit" class="btn btn-sm btn-outline-danger">Desactivar</button>
                         </form>
