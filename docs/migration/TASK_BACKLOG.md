@@ -656,7 +656,7 @@ A **task unit** is one top-level task or one child task: 84 + 6 = **90 units**. 
 
 - **Layer:** all
 - **Depends on:** T1-01…T1-15 · **Parallel:** no
-- **Status:** **Blocked (prerequisites)** — depends on T1-01…T1-15; D-01/D-06/D-07 resolved.
+- **Status:** **Delivered (2026-12-10)** — end-to-end acceptance review of T1-01…T1-15: all 11 exit criteria pass (see `docs/migration/SLICE1_CLOSURE_2026-12-10.md`). Residual fixes applied: atomic document replace with compensating file cleanup (T-5) and upload limit bound to `UploadPolicy.DefaultMaxFileSizeBytes` (T-6). Open items: T-3 glossary/D-06 owner decision; retention deferred to D-08. Gates D-04/D-05/D-08/G-EVID remain open.
 - **Evidence:** plan §4.2 exit criteria; `constitution.md:137`, `:144`.
 - **Gates:** **D-01, D-06, D-07**; T1-15 prerequisite.
 - **Tests:** D — full unit suite; PG — full integration suite; W — full web suite; GM — n/a; ETL — import report; SEC — full tenancy/security suite; A11Y — full scans.

@@ -63,7 +63,7 @@
 | Benefits calculations | D-04 | `total`/`diferencia` are computed only on screen; old/new models conflict | Level/period/catalog model; no calculation |
 | Performance scoring/categories/increases | D-04 | Categories are placeholders; 42/43 competency scores are null; weights/increase rules unresolved | Competency/objective/task model; no scoring or increase workflow |
 | Production deployment/cutover | D-08 | Hosting, RPO/RTO, retention, queue/session/cache undecided | Local/CI/staging only; no production access |
-| **Slice 1 — company, identity/session, authorization, tenancy, catalogs** | **None** | D-01/D-06/D-07 resolved; scope fixed in §4.2 | **Authorized to start** |
+| **Slice 1 — company, identity/session, authorization, tenancy, catalogs** | **None** | D-01/D-06/D-07 resolved; scope fixed in §4.2 | **Delivered 2026-12-10 (T1-01…T1-16; closure evidence `docs/migration/SLICE1_CLOSURE_2026-12-10.md`); open: T-3 glossary/D-06 owner decision, retention deferred to D-08** |
 | **Slice 2 — departments/scales/jobs/valuation** | None for score/grade; D-04 only for bands/consumers | D-02/D-03/D-06 resolved; canonical correction fixed in §3.9 | Start after Slice 1; score/grade/provenance work is authorized |
 
 D-06/D-07 no longer gate tenant, permission or catalog work. D-02 no longer gates canonical score/grade: the correction rule is fixed. Only later-module formulas remain gated.

@@ -177,7 +177,7 @@ public sealed class ContentController : Controller
     [HttpPost("documentos")]
     [Authorize(Policy = AuthorizationPolicies.DocumentsUpdate)]
     [ValidateAntiForgeryToken]
-    [RequestSizeLimit(10 * 1024 * 1024)]
+    [RequestSizeLimit(UploadPolicy.DefaultMaxFileSizeBytes)]
     public async Task<IActionResult> UploadDocument(
         DocumentsScreenModel model,
         CancellationToken cancellationToken)
