@@ -16,6 +16,7 @@ public enum AuthorizationResource
     Platform = 11,
     Department = 12,
     Job = 13,
+    Payroll = 14,
 }
 
 /// <summary>Generic actions; resource-specific policies may restrict the action set.</summary>

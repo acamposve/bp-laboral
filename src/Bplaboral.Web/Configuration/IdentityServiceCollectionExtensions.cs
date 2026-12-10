@@ -7,6 +7,7 @@ using Bplaboral.Infrastructure.Content;
 using Bplaboral.Infrastructure.Departments;
 using Bplaboral.Infrastructure.Identity;
 using Bplaboral.Infrastructure.Jobs;
+using Bplaboral.Infrastructure.Payroll;
 using Bplaboral.Infrastructure.Users;
 
 namespace Bplaboral.Web.Configuration;
@@ -43,6 +44,8 @@ public static class IdentityServiceCollectionExtensions
         services.AddScoped<Bplaboral.Application.Jobs.IJobDescriptionService, JobDescriptionService>();
         services.AddScoped<Bplaboral.Application.Jobs.IJobHierarchyService, JobHierarchyService>();
         services.AddScoped<Bplaboral.Application.Departments.IOrganizationChartService, OrganizationChartService>();
+        services.AddScoped<Bplaboral.Application.Payroll.IPeriodService, PeriodService>();
+        services.AddScoped<Bplaboral.Application.Payroll.IPayrollService, PayrollService>();
         services.AddScoped<Bplaboral.Application.Users.IUserAdministrationService, UserAdministrationService>();
         services.AddScoped<Bplaboral.Application.Catalogs.ISharedCatalogService, SharedCatalogService>();
         services.AddScoped<Bplaboral.Application.Catalogs.IReferenceCatalogAdminService, ReferenceCatalogAdminService>();
