@@ -1,6 +1,7 @@
 using Bplaboral.Application.Companies;
 using Bplaboral.Application.Identity;
 using Bplaboral.Infrastructure.Companies;
+using Bplaboral.Infrastructure.Departments;
 using Bplaboral.Infrastructure.Identity;
 
 namespace Bplaboral.Web.Configuration;
@@ -31,6 +32,7 @@ public static class IdentityServiceCollectionExtensions
         services.AddScoped<IRegistrationService, RegistrationService>();
         services.AddScoped<ICompanyOnboardingService, CompanyOnboardingService>();
         services.AddScoped<ICompanyProfileService, CompanyProfileService>();
+        services.AddScoped<Bplaboral.Application.Departments.IDepartmentScopeService, DepartmentScopeService>();
         return services;
     }
 }
