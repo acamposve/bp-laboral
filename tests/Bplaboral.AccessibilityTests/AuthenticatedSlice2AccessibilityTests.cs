@@ -32,12 +32,15 @@ public sealed class AuthenticatedSlice2AccessibilityTests
         using IPlaywright playwright = await Playwright.CreateAsync();
         await using IBrowser browser = await playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions { Headless = true });
         IPage page = await browser.NewPageAsync();
-        await page.GotoAsync(baseUrl.TrimEnd('/') + "/cuenta/iniciar-sesion", new PageGotoOptions { WaitUntil = WaitUntilState.NetworkIdle });
+        await page.GotoAsync(baseUrl.TrimEnd('/') + "/cuenta/iniciar-sesion", new PageGotoOptions { WaitUntil = WaitUntilState.DOMContentLoaded });
         await page.FillAsync("input[name='Email']", email);
         await page.FillAsync("input[name='Password']", syntheticCredential);
         await page.ClickAsync("button[type='submit']");
-        await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
-        await page.GotoAsync(baseUrl.TrimEnd('/') + path, new PageGotoOptions { WaitUntil = WaitUntilState.NetworkIdle });
+        await page.WaitForURLAsync(
+            url => !url.Contains("/cuenta/iniciar-sesion", StringComparison.OrdinalIgnoreCase),
+            new PageWaitForURLOptions { Timeout = 15_000 });
+        await page.WaitForLoadStateAsync(LoadState.DOMContentLoaded);
+        await page.GotoAsync(baseUrl.TrimEnd('/') + path, new PageGotoOptions { WaitUntil = WaitUntilState.DOMContentLoaded });
 
         AxeResult results = await page.RunAxe(new AxeRunOptions
         {

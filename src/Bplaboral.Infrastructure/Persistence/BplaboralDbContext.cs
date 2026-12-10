@@ -1,4 +1,5 @@
 using Bplaboral.Application.Tenancy;
+using Bplaboral.Domain.Benefits;
 using Bplaboral.Domain.Companies;
 using Bplaboral.Domain.Content;
 using Bplaboral.Domain.Departments;
@@ -80,6 +81,8 @@ public sealed class BplaboralDbContext : DbContext
     public DbSet<PayrollEntry> PayrollEntries => this.Set<PayrollEntry>();
 
     public DbSet<CompensationPeriodInput> CompensationPeriodInputs => this.Set<CompensationPeriodInput>();
+
+    public DbSet<BenefitItem> Benefits => this.Set<BenefitItem>();
 
     public DbSet<JobValuation> JobValuations => this.Set<JobValuation>();
 
@@ -533,6 +536,29 @@ public sealed class BplaboralDbContext : DbContext
             .HasForeignKey(entity => entity.TenantId)
             .OnDelete(DeleteBehavior.Restrict);
         bandParameter.HasQueryFilter(entity =>
+            this.isPlatformAdmin
+            || (this.isAuthenticated
+                && this.tenantKind == TenantKind.Customer
+                && entity.TenantId == this.tenantId));
+
+        var benefit = modelBuilder.Entity<BenefitItem>();
+        benefit.ToTable("benefits");
+        benefit.HasKey(entity => entity.Id);
+        benefit.Property<uint>("xmin").IsRowVersion();
+        benefit.Property(entity => entity.Name).HasMaxLength(BenefitItem.MaxNameLength).IsRequired();
+        benefit.Property(entity => entity.Amount).HasPrecision(18, 2);
+        benefit.Property(entity => entity.Budget).HasPrecision(18, 2);
+        benefit.Property(entity => entity.Frequency).HasConversion<int>();
+        benefit.Property(entity => entity.Kind).HasConversion<int>();
+        benefit.Property(entity => entity.CreatedAt).HasColumnType("timestamptz");
+        benefit.Property(entity => entity.UpdatedAt).HasColumnType("timestamptz");
+        benefit.HasIndex(entity => new { entity.TenantId, entity.PeriodId, entity.Name });
+        benefit.HasOne<Period>()
+            .WithMany()
+            .HasForeignKey(entity => new { entity.TenantId, entity.PeriodId })
+            .HasPrincipalKey(entity => new { entity.TenantId, entity.Id })
+            .OnDelete(DeleteBehavior.Restrict);
+        benefit.HasQueryFilter(entity =>
             this.isPlatformAdmin
             || (this.isAuthenticated
                 && this.tenantKind == TenantKind.Customer

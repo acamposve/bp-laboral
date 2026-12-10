@@ -18,6 +18,7 @@ public enum AuthorizationResource
     Valuation = 15,
     SalaryBands = 16,
     Results = 17,
+    Benefit = 18,
     Job = 13,
     Payroll = 14,
 }

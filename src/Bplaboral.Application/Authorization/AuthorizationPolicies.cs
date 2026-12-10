@@ -36,6 +36,8 @@ public static class AuthorizationPolicies
     public const string SalaryBandsManage = "SalaryBands.Manage";
     public const string ResultsRead = "Results.Read";
     public const string ResultsManage = "Results.Manage";
+    public const string BenefitsRead = "Benefits.Read";
+    public const string BenefitsManage = "Benefits.Manage";
     public const string SharedCatalogRead = "SharedCatalog.Read";
     public const string ReferenceDataRead = "ReferenceData.Read";
     public const string ReferenceDataManage = "ReferenceData.Manage";

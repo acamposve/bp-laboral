@@ -1,0 +1,67 @@
+@using Bplaboral.Domain.Benefits
+@model IReadOnlyList<Bplaboral.Application.Benefits.BenefitView>
+@{
+    ViewData["Title"] = "Beneficios";
+    long? periodId = ViewBag.PeriodId;
+}
+
+<h1>Matriz de beneficios</h1>
+<p>Periodo de beneficios más reciente por fecha de inicio. Totales y diferencias se calculan en servidor.</p>
+
+@if (TempData["BenefitsMessage"] is string message)
+{
+    <p role="status">@message</p>
+}
+
+@if (periodId is null)
+{
+    <p role="status">No hay periodos de beneficios. Cree uno en Periodos antes de registrar beneficios.</p>
+}
+else
+{
+    <h2>Nuevo beneficio</h2>
+    <form asp-action="Create" method="post" class="mb-4">
+        <input type="hidden" name="periodId" value="@periodId" />
+        <div class="mb-2"><label for="name" class="form-label">Nombre</label><input id="name" name="name" class="form-control" maxlength="200" required /></div>
+        <div class="mb-2"><label for="amount" class="form-label">Monto unitario</label><input id="amount" name="amount" type="number" min="0" step="0.01" class="form-control" required /></div>
+        <div class="mb-2"><label for="headcount" class="form-label">Cantidad de personas</label><input id="headcount" name="headcount" type="number" min="1" step="1" class="form-control" required /></div>
+        <div class="mb-2">
+            <label for="frequency" class="form-label">Frecuencia anual</label>
+            <select id="frequency" name="frequency" class="form-select">
+                @foreach (var frequency in Enum.GetValues<BenefitFrequency>())
+                {
+                    <option value="@frequency">@((int)frequency) veces/año</option>
+                }
+            </select>
+        </div>
+        <div class="mb-2">
+            <label for="kind" class="form-label">Clasificación</label>
+            <select id="kind" name="kind" class="form-select">
+                <option value="Fixed">Fijo</option>
+                <option value="Occasional">Ocasional</option>
+            </select>
+        </div>
+        <div class="mb-2"><label for="budget" class="form-label">Presupuesto</label><input id="budget" name="budget" type="number" min="0" step="0.01" class="form-control" required /></div>
+        <button type="submit" class="btn btn-primary">Guardar beneficio</button>
+    </form>
+}
+
+<table class="table">
+    <caption>Beneficios del periodo; el total y la diferencia se derivan en servidor.</caption>
+    <thead><tr><th scope="col">Nombre</th><th scope="col">Monto</th><th scope="col">Personas</th><th scope="col">Frecuencia</th><th scope="col">Tipo</th><th scope="col">Presupuesto</th><th scope="col">Total</th><th scope="col">Diferencia</th></tr></thead>
+    <tbody>
+        @foreach (var item in Model)
+        {
+            <tr>
+                <th scope="row">@item.Name</th>
+                <td>@item.Amount.ToString("N2")</td>
+                <td>@item.Headcount</td>
+                <td>@((int)item.Frequency)</td>
+                <td>@(item.Kind == BenefitKind.Fixed ? "Fijo" : "Ocasional")</td>
+                <td>@item.Budget.ToString("N2")</td>
+                <td>@item.Total.ToString("N2")</td>
+                <td>@item.Difference.ToString("N2")</td>
+            </tr>
+        }
+    </tbody>
+</table>
