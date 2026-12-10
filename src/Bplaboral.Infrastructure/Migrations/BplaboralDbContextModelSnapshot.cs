@@ -909,6 +909,126 @@ namespace Bplaboral.Infrastructure.Migrations
                     b.ToTable("user_management_audits", (string)null);
                 });
 
+            modelBuilder.Entity("Bplaboral.Domain.Payroll.PayrollEntry", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<decimal>("AnnualPackage")
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamptz");
+
+                    b.Property<long>("DepartmentId")
+                        .HasColumnType("bigint");
+
+                    b.Property<decimal>("Factor")
+                        .HasColumnType("numeric(9,2)");
+
+                    b.Property<bool>("FactorOutOfRange")
+                        .HasColumnType("boolean");
+
+                    b.Property<decimal>("ForeignCurrencyMonthly")
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<long>("JobRoleId")
+                        .HasColumnType("bigint");
+
+                    b.Property<decimal>("MonthlySalary")
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<long>("PeriodId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("TenantId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamptz");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("TenantId", "Id");
+
+                    b.HasIndex("DepartmentId");
+
+                    b.HasIndex("JobRoleId");
+
+                    b.HasIndex("PeriodId");
+
+                    b.HasIndex("TenantId", "DepartmentId");
+
+                    b.HasIndex("TenantId", "JobRoleId");
+
+                    b.HasIndex("TenantId", "PeriodId", "JobRoleId")
+                        .IsUnique();
+
+                    b.ToTable("payroll_entries", (string)null);
+                });
+
+            modelBuilder.Entity("Bplaboral.Domain.Payroll.Period", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamptz");
+
+                    b.Property<DateOnly>("EndDate")
+                        .HasColumnType("date");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("NormalizedName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateOnly>("StartDate")
+                        .HasColumnType("date");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<long>("TenantId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamptz");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "Kind", "NormalizedName")
+                        .IsUnique();
+
+                    b.ToTable("periods", (string)null);
+                });
+
             modelBuilder.Entity("Bplaboral.Domain.Tenancy.CatalogItem", b =>
                 {
                     b.Property<long>("Id")
@@ -1262,6 +1382,69 @@ namespace Bplaboral.Infrastructure.Migrations
                         .WithMany()
                         .HasForeignKey("TenantId", "TargetUserId")
                         .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Bplaboral.Domain.Payroll.PayrollEntry", b =>
+                {
+                    b.HasOne("Bplaboral.Domain.Departments.Department", "Department")
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Bplaboral.Domain.Departments.JobRole", "JobRole")
+                        .WithMany()
+                        .HasForeignKey("JobRoleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Bplaboral.Domain.Payroll.Period", "Period")
+                        .WithMany()
+                        .HasForeignKey("PeriodId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Bplaboral.Domain.Tenancy.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Bplaboral.Domain.Departments.Department", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "DepartmentId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Bplaboral.Domain.Departments.JobRole", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "JobRoleId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Bplaboral.Domain.Payroll.Period", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "PeriodId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Department");
+
+                    b.Navigation("JobRole");
+
+                    b.Navigation("Period");
+                });
+
+            modelBuilder.Entity("Bplaboral.Domain.Payroll.Period", b =>
+                {
+                    b.HasOne("Bplaboral.Domain.Tenancy.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

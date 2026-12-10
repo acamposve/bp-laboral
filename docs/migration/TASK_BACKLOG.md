@@ -791,7 +791,7 @@ A **task unit** is one top-level task or one child task: 84 + 6 = **90 units**. 
 
 - **Layer:** `Bplaboral.Application`, `Bplaboral.Infrastructure`, `Bplaboral.Web`
 - **Depends on:** T2-08 · **Parallel:** no
-- **Status:** **Ready (2026-12-10)** — dependency T2-08 Done; D-02 resolved 2026-12-08. Not gated by D-04 (NOM-* are Slice 3 payroll decisions).
+- **Status:** **Delivered (2026-12-10, payroll base)** — `Period` (PER-1…PER-4: tenant-scoped kinds, explicit Open/Closed, overlap/duplicate rejection) and `PayrollEntry` (NOM-1/NOM-2 server-derived factor half-up 2 dp, NOM-3/NOM-4 amount validation, FRE-3 out-of-range warning, FRE-5 separate foreign-currency component, GE-6 numeric(18,2)) with composite tenant FKs, xmin, unique entry per job per period, Razor screens in Spanish, Payroll.Read/Payroll.Manage policies and antiforgery. Valuation detail save (factors/grade provenance) remains for the next cycle.
 - **Evidence:** `cargos/class.crud.php:253-347` (detail adm), `:376-463` (detail taller); `formatodetallado=1`; only 9/409 cargos detailed; 277/73 all-zero factor rows.
 - **Gates:** D-02 (resolved 2026-12-08).
 - **Tests:** D — provenance state; PG — atomic factor+score+grade save; W — form/authz; GM — detailed score/grade; ETL — n/a; SEC — tenant; A11Y — form.

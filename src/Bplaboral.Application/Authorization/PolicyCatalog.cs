@@ -30,6 +30,8 @@ public static class PolicyCatalog
         new(AuthorizationPolicies.DepartmentsManage, AuthorizationResource.Department, AuthorizationAction.Manage),
         new(AuthorizationPolicies.JobsRead, AuthorizationResource.Job, AuthorizationAction.Read),
         new(AuthorizationPolicies.JobsManage, AuthorizationResource.Job, AuthorizationAction.Manage),
+        new(AuthorizationPolicies.PayrollRead, AuthorizationResource.Payroll, AuthorizationAction.Read),
+        new(AuthorizationPolicies.PayrollManage, AuthorizationResource.Payroll, AuthorizationAction.Manage),
         new(AuthorizationPolicies.SharedCatalogRead, AuthorizationResource.SharedCatalog, AuthorizationAction.Read),
         new(AuthorizationPolicies.ReferenceDataRead, AuthorizationResource.ReferenceData, AuthorizationAction.Read, PlatformAdminOnly: true),
         new(AuthorizationPolicies.ReferenceDataManage, AuthorizationResource.ReferenceData, AuthorizationAction.Manage, PlatformAdminOnly: true),

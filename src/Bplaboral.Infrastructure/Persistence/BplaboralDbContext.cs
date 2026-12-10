@@ -4,6 +4,7 @@ using Bplaboral.Domain.Content;
 using Bplaboral.Domain.Departments;
 using Bplaboral.Domain.Etl;
 using Bplaboral.Domain.Identity;
+using Bplaboral.Domain.Payroll;
 using Bplaboral.Domain.Tenancy;
 
 using Microsoft.EntityFrameworkCore;
@@ -72,6 +73,10 @@ public sealed class BplaboralDbContext : DbContext
     public DbSet<JobDescription> JobDescriptions => this.Set<JobDescription>();
 
     public DbSet<JobDescriptionItem> JobDescriptionItems => this.Set<JobDescriptionItem>();
+
+    public DbSet<Period> Periods => this.Set<Period>();
+
+    public DbSet<PayrollEntry> PayrollEntries => this.Set<PayrollEntry>();
 
     public DbSet<UserDepartmentAccess> UserDepartmentAccesses => this.Set<UserDepartmentAccess>();
 
@@ -395,6 +400,69 @@ public sealed class BplaboralDbContext : DbContext
             .HasPrincipalKey(entity => new { entity.TenantId, entity.Id })
             .OnDelete(DeleteBehavior.Cascade);
         jobDescriptionItem.HasQueryFilter(entity =>
+            this.isPlatformAdmin
+            || (this.isAuthenticated
+                && this.tenantKind == TenantKind.Customer
+                && entity.TenantId == this.tenantId));
+
+        var period = modelBuilder.Entity<Period>();
+        period.ToTable("periods");
+        period.HasKey(entity => entity.Id);
+        // M-3: optimistic concurrency via the PostgreSQL system column.
+        period.Property<uint>("xmin").IsRowVersion();
+        period.HasAlternateKey(entity => new { entity.TenantId, entity.Id });
+        period.Property(entity => entity.Kind).HasConversion<int>();
+        period.Property(entity => entity.Status).HasConversion<int>();
+        period.Property(entity => entity.Name).HasMaxLength(Period.MaxNameLength).IsRequired();
+        period.Property(entity => entity.NormalizedName).HasMaxLength(Period.MaxNameLength).IsRequired();
+        // PER-4: one period name per tenant and kind.
+        period.HasIndex(entity => new { entity.TenantId, entity.Kind, entity.NormalizedName }).IsUnique();
+        period.Property(entity => entity.CreatedAt).HasColumnType("timestamptz");
+        period.Property(entity => entity.UpdatedAt).HasColumnType("timestamptz");
+        period.HasOne<Tenant>()
+            .WithMany()
+            .HasForeignKey(entity => entity.TenantId)
+            .OnDelete(DeleteBehavior.Restrict);
+        period.HasQueryFilter(entity =>
+            this.isPlatformAdmin
+            || (this.isAuthenticated
+                && this.tenantKind == TenantKind.Customer
+                && entity.TenantId == this.tenantId));
+
+        var payrollEntry = modelBuilder.Entity<PayrollEntry>();
+        payrollEntry.ToTable("payroll_entries");
+        payrollEntry.HasKey(entity => entity.Id);
+        payrollEntry.Property<uint>("xmin").IsRowVersion();
+        payrollEntry.HasAlternateKey(entity => new { entity.TenantId, entity.Id });
+        // GE-6: money is numeric(18,2), never float.
+        payrollEntry.Property(entity => entity.MonthlySalary).HasColumnType("numeric(18,2)");
+        payrollEntry.Property(entity => entity.AnnualPackage).HasColumnType("numeric(18,2)");
+        payrollEntry.Property(entity => entity.ForeignCurrencyMonthly).HasColumnType("numeric(18,2)");
+        payrollEntry.Property(entity => entity.Factor).HasColumnType("numeric(9,2)");
+        payrollEntry.Property(entity => entity.CreatedAt).HasColumnType("timestamptz");
+        payrollEntry.Property(entity => entity.UpdatedAt).HasColumnType("timestamptz");
+        // One payroll entry per job per period (NOM-7: monthly snapshot with history).
+        payrollEntry.HasIndex(entity => new { entity.TenantId, entity.PeriodId, entity.JobRoleId }).IsUnique();
+        payrollEntry.HasOne<Period>()
+            .WithMany()
+            .HasForeignKey(entity => new { entity.TenantId, entity.PeriodId })
+            .HasPrincipalKey(entity => new { entity.TenantId, entity.Id })
+            .OnDelete(DeleteBehavior.Restrict);
+        payrollEntry.HasOne<Department>()
+            .WithMany()
+            .HasForeignKey(entity => new { entity.TenantId, entity.DepartmentId })
+            .HasPrincipalKey(entity => new { entity.TenantId, entity.Id })
+            .OnDelete(DeleteBehavior.Restrict);
+        payrollEntry.HasOne<JobRole>()
+            .WithMany()
+            .HasForeignKey(entity => new { entity.TenantId, entity.JobRoleId })
+            .HasPrincipalKey(entity => new { entity.TenantId, entity.Id })
+            .OnDelete(DeleteBehavior.Restrict);
+        payrollEntry.HasOne<Tenant>()
+            .WithMany()
+            .HasForeignKey(entity => entity.TenantId)
+            .OnDelete(DeleteBehavior.Restrict);
+        payrollEntry.HasQueryFilter(entity =>
             this.isPlatformAdmin
             || (this.isAuthenticated
                 && this.tenantKind == TenantKind.Customer
