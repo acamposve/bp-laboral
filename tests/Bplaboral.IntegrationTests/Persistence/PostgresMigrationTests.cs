@@ -1,5 +1,6 @@
 using Bplaboral.Domain.Companies;
 using Bplaboral.Domain.Departments;
+using Bplaboral.Domain.Etl;
 using Bplaboral.Domain.Identity;
 using Bplaboral.Domain.Payroll;
 using Bplaboral.Domain.Tenancy;
@@ -39,7 +40,7 @@ public sealed class PostgresMigrationTests
         await context.Database.MigrateAsync();
 
         string[] applied = (await context.Database.GetAppliedMigrationsAsync()).ToArray();
-        Assert.Equal(21, applied.Length);
+        Assert.Equal(22, applied.Length);
         Assert.Contains(applied, name => name.Contains("InitialInfrastructureBaseline", StringComparison.Ordinal));
         Assert.Contains(applied, name => name.Contains("AddValuationScoreSnapshots", StringComparison.Ordinal));
         Assert.Contains(applied, name => name.Contains("AddTenantFoundation", StringComparison.Ordinal));
@@ -53,9 +54,10 @@ public sealed class PostgresMigrationTests
         Assert.Contains(applied, name => name.Contains("AddAnnualBandParameters", StringComparison.Ordinal));
         Assert.Contains(applied, name => name.Contains("AddValuationScaleVersion", StringComparison.Ordinal));
         Assert.Contains(applied, name => name.Contains("AddCompensationResults", StringComparison.Ordinal));
+        Assert.Contains(applied, name => name.Contains("AddSlice2Import", StringComparison.Ordinal));
 
         IReadOnlyList<string> tables = await database.GetTableNamesAsync();
-        Assert.Equal(["__EFMigrationsHistory", "app_users", "catalog_items", "companies", "company_matrices", "company_product_services", "company_profile_audits", "company_salary_scale_bands", "company_salary_scales", "company_sectors", "compensation_period_inputs", "departments", "glossary_entries", "interest_links", "job_description_items", "job_descriptions", "job_roles", "job_valuations", "legacy_import_batches", "legacy_import_staging_rows", "legacy_import_targets", "legacy_quarantine_records", "payroll_entries", "periods", "salary_band_parameters", "stored_documents", "tenants", "user_department_access", "user_management_audits", "valuation_score_snapshots"], tables);
+        Assert.Equal(["__EFMigrationsHistory", "app_users", "catalog_items", "companies", "company_matrices", "company_product_services", "company_profile_audits", "company_salary_scale_bands", "company_salary_scales", "company_sectors", "compensation_period_inputs", "departments", "glossary_entries", "imported_valuations", "interest_links", "job_description_items", "job_descriptions", "job_roles", "job_valuations", "legacy_import_batches", "legacy_import_staging_rows", "legacy_import_targets", "legacy_quarantine_records", "payroll_entries", "periods", "salary_band_parameters", "slice2_import_quarantine", "slice2_import_staging_rows", "stored_documents", "tenants", "user_department_access", "user_management_audits", "valuation_score_snapshots"], tables);
     }
 
     [SkippableFact]
@@ -89,8 +91,8 @@ public sealed class PostgresMigrationTests
         await context.Database.GetService<IMigrator>().MigrateAsync("0");
         await context.Database.MigrateAsync();
 
-        Assert.Equal(21, (await context.Database.GetAppliedMigrationsAsync()).Count());
-        Assert.Equal(["__EFMigrationsHistory", "app_users", "catalog_items", "companies", "company_matrices", "company_product_services", "company_profile_audits", "company_salary_scale_bands", "company_salary_scales", "company_sectors", "compensation_period_inputs", "departments", "glossary_entries", "interest_links", "job_description_items", "job_descriptions", "job_roles", "job_valuations", "legacy_import_batches", "legacy_import_staging_rows", "legacy_import_targets", "legacy_quarantine_records", "payroll_entries", "periods", "salary_band_parameters", "stored_documents", "tenants", "user_department_access", "user_management_audits", "valuation_score_snapshots"], await database.GetTableNamesAsync());
+        Assert.Equal(22, (await context.Database.GetAppliedMigrationsAsync()).Count());
+        Assert.Equal(["__EFMigrationsHistory", "app_users", "catalog_items", "companies", "company_matrices", "company_product_services", "company_profile_audits", "company_salary_scale_bands", "company_salary_scales", "company_sectors", "compensation_period_inputs", "departments", "glossary_entries", "imported_valuations", "interest_links", "job_description_items", "job_descriptions", "job_roles", "job_valuations", "legacy_import_batches", "legacy_import_staging_rows", "legacy_import_targets", "legacy_quarantine_records", "payroll_entries", "periods", "salary_band_parameters", "slice2_import_quarantine", "slice2_import_staging_rows", "stored_documents", "tenants", "user_department_access", "user_management_audits", "valuation_score_snapshots"], await database.GetTableNamesAsync());
     }
 
     [SkippableFact]
@@ -110,8 +112,8 @@ public sealed class PostgresMigrationTests
         await context.Database.ExecuteSqlRawAsync(script);
         await context.Database.ExecuteSqlRawAsync(script);
 
-        Assert.Equal(21, (await context.Database.GetAppliedMigrationsAsync()).Count());
-        Assert.Equal(["__EFMigrationsHistory", "app_users", "catalog_items", "companies", "company_matrices", "company_product_services", "company_profile_audits", "company_salary_scale_bands", "company_salary_scales", "company_sectors", "compensation_period_inputs", "departments", "glossary_entries", "interest_links", "job_description_items", "job_descriptions", "job_roles", "job_valuations", "legacy_import_batches", "legacy_import_staging_rows", "legacy_import_targets", "legacy_quarantine_records", "payroll_entries", "periods", "salary_band_parameters", "stored_documents", "tenants", "user_department_access", "user_management_audits", "valuation_score_snapshots"], await database.GetTableNamesAsync());
+        Assert.Equal(22, (await context.Database.GetAppliedMigrationsAsync()).Count());
+        Assert.Equal(["__EFMigrationsHistory", "app_users", "catalog_items", "companies", "company_matrices", "company_product_services", "company_profile_audits", "company_salary_scale_bands", "company_salary_scales", "company_sectors", "compensation_period_inputs", "departments", "glossary_entries", "imported_valuations", "interest_links", "job_description_items", "job_descriptions", "job_roles", "job_valuations", "legacy_import_batches", "legacy_import_staging_rows", "legacy_import_targets", "legacy_quarantine_records", "payroll_entries", "periods", "salary_band_parameters", "slice2_import_quarantine", "slice2_import_staging_rows", "stored_documents", "tenants", "user_department_access", "user_management_audits", "valuation_score_snapshots"], await database.GetTableNamesAsync());
     }
 
     [SkippableFact]
@@ -126,7 +128,7 @@ public sealed class PostgresMigrationTests
 
         IReadOnlyList<string> tables = await database.GetTableNamesAsync();
 
-        Assert.Equal(29, context.Model.GetEntityTypes().Count());
+        Assert.Equal(32, context.Model.GetEntityTypes().Count());
         Assert.Contains(context.Model.GetEntityTypes(), entity => entity.ClrType.Name == nameof(ValuationScoreSnapshot));
         Assert.Contains(context.Model.GetEntityTypes(), entity => entity.ClrType.Name == nameof(Tenant));
         Assert.Contains(context.Model.GetEntityTypes(), entity => entity.ClrType.Name == nameof(CatalogItem));
@@ -140,10 +142,12 @@ public sealed class PostgresMigrationTests
         Assert.Contains(context.Model.GetEntityTypes(), entity => entity.ClrType.Name == nameof(JobValuation));
         Assert.Contains(context.Model.GetEntityTypes(), entity => entity.ClrType.Name == nameof(SalaryBandParameter));
         Assert.Contains(context.Model.GetEntityTypes(), entity => entity.ClrType.Name == nameof(CompensationPeriodInput));
+        Assert.Contains(context.Model.GetEntityTypes(), entity => entity.ClrType.Name == nameof(ImportedValuation));
+        Assert.Contains(context.Model.GetEntityTypes(), entity => entity.ClrType.Name == nameof(Slice2ImportStagingRow));
         Assert.DoesNotContain(tables, name => LegacyTableNames.Contains(name, StringComparer.OrdinalIgnoreCase));
 
         // The only objects are EF Core's journal, the canonical score table and the Slice 1 tenant foundation.
-        Assert.Equal(["__EFMigrationsHistory", "app_users", "catalog_items", "companies", "company_matrices", "company_product_services", "company_profile_audits", "company_salary_scale_bands", "company_salary_scales", "company_sectors", "compensation_period_inputs", "departments", "glossary_entries", "interest_links", "job_description_items", "job_descriptions", "job_roles", "job_valuations", "legacy_import_batches", "legacy_import_staging_rows", "legacy_import_targets", "legacy_quarantine_records", "payroll_entries", "periods", "salary_band_parameters", "stored_documents", "tenants", "user_department_access", "user_management_audits", "valuation_score_snapshots"], tables);
+        Assert.Equal(["__EFMigrationsHistory", "app_users", "catalog_items", "companies", "company_matrices", "company_product_services", "company_profile_audits", "company_salary_scale_bands", "company_salary_scales", "company_sectors", "compensation_period_inputs", "departments", "glossary_entries", "imported_valuations", "interest_links", "job_description_items", "job_descriptions", "job_roles", "job_valuations", "legacy_import_batches", "legacy_import_staging_rows", "legacy_import_targets", "legacy_quarantine_records", "payroll_entries", "periods", "salary_band_parameters", "slice2_import_quarantine", "slice2_import_staging_rows", "stored_documents", "tenants", "user_department_access", "user_management_audits", "valuation_score_snapshots"], tables);
     }
 
     [SkippableFact]
@@ -157,7 +161,7 @@ public sealed class PostgresMigrationTests
         await context.Database.MigrateAsync();
         await context.Database.MigrateAsync();
 
-        Assert.Equal(21, (await context.Database.GetAppliedMigrationsAsync()).Count());
-        Assert.Equal(["__EFMigrationsHistory", "app_users", "catalog_items", "companies", "company_matrices", "company_product_services", "company_profile_audits", "company_salary_scale_bands", "company_salary_scales", "company_sectors", "compensation_period_inputs", "departments", "glossary_entries", "interest_links", "job_description_items", "job_descriptions", "job_roles", "job_valuations", "legacy_import_batches", "legacy_import_staging_rows", "legacy_import_targets", "legacy_quarantine_records", "payroll_entries", "periods", "salary_band_parameters", "stored_documents", "tenants", "user_department_access", "user_management_audits", "valuation_score_snapshots"], await database.GetTableNamesAsync());
+        Assert.Equal(22, (await context.Database.GetAppliedMigrationsAsync()).Count());
+        Assert.Equal(["__EFMigrationsHistory", "app_users", "catalog_items", "companies", "company_matrices", "company_product_services", "company_profile_audits", "company_salary_scale_bands", "company_salary_scales", "company_sectors", "compensation_period_inputs", "departments", "glossary_entries", "imported_valuations", "interest_links", "job_description_items", "job_descriptions", "job_roles", "job_valuations", "legacy_import_batches", "legacy_import_staging_rows", "legacy_import_targets", "legacy_quarantine_records", "payroll_entries", "periods", "salary_band_parameters", "slice2_import_quarantine", "slice2_import_staging_rows", "stored_documents", "tenants", "user_department_access", "user_management_audits", "valuation_score_snapshots"], await database.GetTableNamesAsync());
     }
 }

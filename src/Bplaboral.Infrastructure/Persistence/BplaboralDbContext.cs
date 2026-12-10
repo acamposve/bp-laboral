@@ -103,6 +103,12 @@ public sealed class BplaboralDbContext : DbContext
 
     public DbSet<LegacyImportTarget> LegacyImportTargets => this.Set<LegacyImportTarget>();
 
+    public DbSet<Slice2ImportStagingRow> Slice2ImportStagingRows => this.Set<Slice2ImportStagingRow>();
+
+    public DbSet<Slice2QuarantineRecord> Slice2ImportQuarantineRecords => this.Set<Slice2QuarantineRecord>();
+
+    public DbSet<ImportedValuation> ImportedValuations => this.Set<ImportedValuation>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         var snapshot = modelBuilder.Entity<ValuationScoreSnapshot>();
@@ -655,6 +661,45 @@ public sealed class BplaboralDbContext : DbContext
         legacyImportBatch.Property(entity => entity.CompletedAtUtc).HasColumnType("timestamptz");
         legacyImportBatch.HasIndex(entity => new { entity.SourceTable, entity.InputSha256, entity.Status });
         legacyImportBatch.HasIndex(entity => entity.BatchId).IsUnique();
+
+        var slice2Staging = modelBuilder.Entity<Slice2ImportStagingRow>();
+        slice2Staging.ToTable("slice2_import_staging_rows");
+        slice2Staging.HasKey(entity => entity.Id);
+        slice2Staging.Property(entity => entity.EntityType).HasConversion<int>();
+        slice2Staging.Property(entity => entity.LegacyRowId).HasMaxLength(100).IsRequired();
+        slice2Staging.Property(entity => entity.ParentLegacyRowId).HasMaxLength(100);
+        slice2Staging.Property(entity => entity.Name).HasMaxLength(200).IsRequired();
+        slice2Staging.Property(entity => entity.Grade).HasMaxLength(20);
+        slice2Staging.HasIndex(entity => new { entity.BatchId, entity.EntityType, entity.LegacyRowId }).IsUnique();
+        slice2Staging.HasOne<LegacyImportBatch>()
+            .WithMany()
+            .HasForeignKey(entity => entity.BatchId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        var slice2Quarantine = modelBuilder.Entity<Slice2QuarantineRecord>();
+        slice2Quarantine.ToTable("slice2_import_quarantine");
+        slice2Quarantine.HasKey(entity => entity.Id);
+        slice2Quarantine.Property(entity => entity.EntityType).HasConversion<int>();
+        slice2Quarantine.Property(entity => entity.LegacyRowId).HasMaxLength(100);
+        slice2Quarantine.Property(entity => entity.Reason).HasConversion<int>();
+        slice2Quarantine.Property(entity => entity.RawPayload).HasMaxLength(4000).IsRequired();
+        slice2Quarantine.HasIndex(entity => new { entity.BatchId, entity.RowNumber });
+        slice2Quarantine.HasOne<LegacyImportBatch>()
+            .WithMany()
+            .HasForeignKey(entity => entity.BatchId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        var importedValuation = modelBuilder.Entity<ImportedValuation>();
+        importedValuation.ToTable("imported_valuations");
+        importedValuation.HasKey(entity => entity.Id);
+        importedValuation.Property(entity => entity.LegacyGrade).HasMaxLength(20);
+        importedValuation.Property(entity => entity.ImportedAtUtc).HasColumnType("timestamptz");
+        importedValuation.HasIndex(entity => new { entity.TenantId, entity.JobRoleId, entity.SourceBatchId }).IsUnique();
+        importedValuation.HasOne<JobRole>()
+            .WithMany()
+            .HasForeignKey(entity => new { entity.TenantId, entity.JobRoleId })
+            .HasPrincipalKey(entity => new { entity.TenantId, entity.Id })
+            .OnDelete(DeleteBehavior.Restrict);
 
         var legacyImportStagingRow = modelBuilder.Entity<LegacyImportStagingRow>();
         legacyImportStagingRow.ToTable("legacy_import_staging_rows");

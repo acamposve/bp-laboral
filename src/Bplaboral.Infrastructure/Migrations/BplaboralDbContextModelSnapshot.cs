@@ -610,6 +610,44 @@ namespace Bplaboral.Infrastructure.Migrations
                     b.ToTable("user_department_access", (string)null);
                 });
 
+            modelBuilder.Entity("Bplaboral.Domain.Etl.ImportedValuation", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<bool>("Acreditacion")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTimeOffset>("ImportedAtUtc")
+                        .HasColumnType("timestamptz");
+
+                    b.Property<long>("JobRoleId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("LegacyGrade")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<int>("LegacyScore")
+                        .HasColumnType("integer");
+
+                    b.Property<long>("SourceBatchId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("TenantId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "JobRoleId", "SourceBatchId")
+                        .IsUnique();
+
+                    b.ToTable("imported_valuations", (string)null);
+                });
+
             modelBuilder.Entity("Bplaboral.Domain.Etl.LegacyImportBatch", b =>
                 {
                     b.Property<long>("Id")
@@ -786,6 +824,97 @@ namespace Bplaboral.Infrastructure.Migrations
                     b.HasIndex("BatchId", "RowNumber");
 
                     b.ToTable("legacy_quarantine_records", (string)null);
+                });
+
+            modelBuilder.Entity("Bplaboral.Domain.Etl.Slice2ImportStagingRow", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<bool>("Acreditacion")
+                        .HasColumnType("boolean");
+
+                    b.Property<long>("BatchId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("Category")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("EntityType")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Grade")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("LegacyRowId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("ParentLegacyRowId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int>("RowNumber")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("Score")
+                        .HasColumnType("integer");
+
+                    b.Property<long>("TenantId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BatchId", "EntityType", "LegacyRowId")
+                        .IsUnique();
+
+                    b.ToTable("slice2_import_staging_rows", (string)null);
+                });
+
+            modelBuilder.Entity("Bplaboral.Domain.Etl.Slice2QuarantineRecord", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("BatchId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("EntityType")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("LegacyRowId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("RawPayload")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
+                    b.Property<int>("Reason")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("RowNumber")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BatchId", "RowNumber");
+
+                    b.ToTable("slice2_import_quarantine", (string)null);
                 });
 
             modelBuilder.Entity("Bplaboral.Domain.Identity.AppUser", b =>
@@ -1505,6 +1634,16 @@ namespace Bplaboral.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Bplaboral.Domain.Etl.ImportedValuation", b =>
+                {
+                    b.HasOne("Bplaboral.Domain.Departments.JobRole", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "JobRoleId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Bplaboral.Domain.Etl.LegacyImportStagingRow", b =>
                 {
                     b.HasOne("Bplaboral.Domain.Etl.LegacyImportBatch", null)
@@ -1529,6 +1668,24 @@ namespace Bplaboral.Infrastructure.Migrations
                         .WithMany()
                         .HasForeignKey("BatchId")
                         .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Bplaboral.Domain.Etl.Slice2ImportStagingRow", b =>
+                {
+                    b.HasOne("Bplaboral.Domain.Etl.LegacyImportBatch", null)
+                        .WithMany()
+                        .HasForeignKey("BatchId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Bplaboral.Domain.Etl.Slice2QuarantineRecord", b =>
+                {
+                    b.HasOne("Bplaboral.Domain.Etl.LegacyImportBatch", null)
+                        .WithMany()
+                        .HasForeignKey("BatchId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 

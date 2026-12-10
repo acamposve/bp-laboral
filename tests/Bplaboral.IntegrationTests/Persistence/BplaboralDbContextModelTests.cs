@@ -2,6 +2,7 @@ using System.Reflection;
 
 using Bplaboral.Domain.Companies;
 using Bplaboral.Domain.Departments;
+using Bplaboral.Domain.Etl;
 using Bplaboral.Domain.Identity;
 using Bplaboral.Domain.Payroll;
 using Bplaboral.Domain.Tenancy;
@@ -53,7 +54,7 @@ public sealed class BplaboralDbContextModelTests
                 && property.PropertyType.GetGenericTypeDefinition() == typeof(DbSet<>))
             .ToArray();
 
-        Assert.Equal(29, dbSets.Length);
+        Assert.Equal(32, dbSets.Length);
         Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.ValuationScoreSnapshots));
         Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.Tenants));
         Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.CatalogItems));
@@ -71,6 +72,9 @@ public sealed class BplaboralDbContextModelTests
         Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.JobValuations));
         Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.SalaryBandParameters));
         Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.CompensationPeriodInputs));
+        Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.Slice2ImportStagingRows));
+        Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.Slice2ImportQuarantineRecords));
+        Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.ImportedValuations));
         Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.GlossaryEntries));
         Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.InterestLinks));
         Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.StoredDocuments));
@@ -98,6 +102,7 @@ public sealed class BplaboralDbContextModelTests
                 nameof(CompensationPeriodInput),
                 nameof(Department),
                 nameof(Bplaboral.Domain.Content.GlossaryEntry),
+                nameof(ImportedValuation),
                 nameof(Bplaboral.Domain.Content.InterestLink),
                 nameof(Bplaboral.Domain.Departments.JobDescription),
                 nameof(Bplaboral.Domain.Departments.JobDescriptionItem),
@@ -112,6 +117,8 @@ public sealed class BplaboralDbContextModelTests
                 nameof(SalaryBandParameter),
                 nameof(SalaryScale),
                 nameof(SalaryScaleBand),
+                nameof(Slice2ImportStagingRow),
+                nameof(Slice2QuarantineRecord),
                 nameof(Bplaboral.Domain.Content.StoredDocument),
                 nameof(Tenant),
                 nameof(UserDepartmentAccess),

@@ -1,0 +1,16 @@
+@{
+    ViewData["Title"] = "Importación Slice 2";
+}
+<h1>Importación de estructura y valoraciones</h1>
+<p>Archivo CSV sintético con cabecera: <code>entity,rowId,tenantId,parentId,name,category,score,grade,acreditacion</code>.</p>
+@if (TempData["ImportMessage"] is string message)
+{
+    <p role="status">@message</p>
+}
+<form asp-action="Import" method="post" enctype="multipart/form-data">
+    <div class="mb-3">
+        <label for="file" class="form-label">Archivo CSV</label>
+        <input id="file" name="file" type="file" accept=".csv,text/csv" class="form-control" required />
+    </div>
+    <button type="submit" class="btn btn-primary">Importar</button>
+</form>
