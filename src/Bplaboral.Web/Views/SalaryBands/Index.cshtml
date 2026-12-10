@@ -1,0 +1,85 @@
+@model Bplaboral.Web.Models.SalaryBandPageViewModel
+@{
+    ViewData["Title"] = "Bandas salariales";
+}
+
+<h1>Bandas salariales</h1>
+<nav aria-label="Categorías">
+    <a asp-action="Show" asp-route-category="Administrative">Administrativo</a> |
+    <a asp-action="Show" asp-route-category="Plant">Planta</a>
+</nav>
+
+@if (TempData["BandsMessage"] is string message)
+{
+    <p role="status">@message</p>
+}
+
+<h2>@(Model.Category == Bplaboral.Domain.Valuation.ValuationCategory.Administrative ? "Administrativo" : "Planta")</h2>
+
+@if (Model.Result.Outcome == Bplaboral.Application.Valuation.SalaryBandOutcome.NotFound)
+{
+    <p>No hay parámetros explícitos para esta categoría. Configure el salario mínimo y los porcentajes.</p>
+}
+else if (Model.Result.Outcome == Bplaboral.Application.Valuation.SalaryBandOutcome.ScaleMissing)
+{
+    <p>La escala de la categoría no tiene grados configurados.</p>
+}
+
+<form asp-action="Save" asp-route-category="@Model.Category" method="post" class="mb-4">
+    <div class="mb-3">
+        <label for="minimum-salary" class="form-label">Salario mínimo</label>
+        <input id="minimum-salary" name="minimumSalary" type="number" min="0.01" step="0.01" class="form-control" value="@(Model.Result.Parameters?.MinimumSalary.ToString(System.Globalization.CultureInfo.InvariantCulture))" required />
+    </div>
+    <div class="mb-3">
+        <label for="growth-percent" class="form-label">Crecimiento entre grados (%)</label>
+        <input id="growth-percent" name="growthPercent" type="number" min="0" step="0.01" class="form-control" value="@(Model.Result.Parameters is null ? "" : (Model.Result.Parameters.GrowthRate * 100m).ToString(System.Globalization.CultureInfo.InvariantCulture))" required />
+    </div>
+    <div class="mb-3">
+        <label for="progression-percent" class="form-label">Progresión dentro del grado (%)</label>
+        <input id="progression-percent" name="progressionPercent" type="number" min="0" step="0.01" class="form-control" value="@(Model.Result.Parameters is null ? "" : (Model.Result.Parameters.ProgressionRate * 100m).ToString(System.Globalization.CultureInfo.InvariantCulture))" required />
+    </div>
+    <div class="mb-3">
+        <label for="annual-minimum-salary" class="form-label">Salario mínimo anual</label>
+        <input id="annual-minimum-salary" name="annualMinimumSalary" type="number" min="0.01" step="0.01" class="form-control" value="@(Model.Result.Parameters?.AnnualMinimumSalary.ToString(System.Globalization.CultureInfo.InvariantCulture))" required />
+    </div>
+    <div class="mb-3">
+        <label for="annual-growth-percent" class="form-label">Crecimiento anual entre grados (%)</label>
+        <input id="annual-growth-percent" name="annualGrowthPercent" type="number" min="0" step="0.01" class="form-control" value="@(Model.Result.Parameters is null ? "" : (Model.Result.Parameters.AnnualGrowthRate * 100m).ToString(System.Globalization.CultureInfo.InvariantCulture))" required />
+    </div>
+    <div class="mb-3">
+        <label for="annual-progression-percent" class="form-label">Progresión anual dentro del grado (%)</label>
+        <input id="annual-progression-percent" name="annualProgressionPercent" type="number" min="0" step="0.01" class="form-control" value="@(Model.Result.Parameters is null ? "" : (Model.Result.Parameters.AnnualProgressionRate * 100m).ToString(System.Globalization.CultureInfo.InvariantCulture))" required />
+    </div>
+    <button type="submit" class="btn btn-primary">Guardar parámetros</button>
+</form>
+
+@if (Model.Result.Calculation is not null)
+{
+    <p>Población de la categoría en la empresa: @Model.Result.Calculation.Population</p>
+    <table class="table">
+        <caption>Bandas mensuales y anuales exactas; el redondeo es solo de presentación.</caption>
+        <thead>
+            <tr>
+                <th scope="col">Grado</th>
+                <th scope="col">Mínimo mensual</th>
+                <th scope="col">Medio mensual</th>
+                <th scope="col">Máximo mensual</th>
+                <th scope="col">Mínimo anual</th>
+                <th scope="col">Máximo anual</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var row in Model.Result.Calculation.Rows)
+            {
+                <tr>
+                    <th scope="row">@row.GradeOrdinal</th>
+                    <td>@row.MonthlyMinimum</td>
+                    <td>@row.MonthlyMidpoint</td>
+                    <td>@row.MonthlyMaximum</td>
+                    <td>@row.AnnualMinimum</td>
+                    <td>@row.AnnualMaximum</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

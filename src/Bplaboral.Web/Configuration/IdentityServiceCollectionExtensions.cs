@@ -9,6 +9,7 @@ using Bplaboral.Infrastructure.Identity;
 using Bplaboral.Infrastructure.Jobs;
 using Bplaboral.Infrastructure.Payroll;
 using Bplaboral.Infrastructure.Users;
+using Bplaboral.Infrastructure.Valuation;
 
 namespace Bplaboral.Web.Configuration;
 
@@ -49,6 +50,8 @@ public static class IdentityServiceCollectionExtensions
         services.AddScoped<Bplaboral.Application.Users.IUserAdministrationService, UserAdministrationService>();
         services.AddScoped<Bplaboral.Application.Catalogs.ISharedCatalogService, SharedCatalogService>();
         services.AddScoped<Bplaboral.Application.Catalogs.IReferenceCatalogAdminService, ReferenceCatalogAdminService>();
+        services.AddScoped<Bplaboral.Application.Valuation.IValuationDetailService, ValuationDetailService>();
+        services.AddScoped<Bplaboral.Application.Valuation.ISalaryBandService, SalaryBandService>();
         services.AddBplaboralContent(configuration);
         return services;
     }
