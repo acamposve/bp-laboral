@@ -6,6 +6,7 @@ using Bplaboral.Domain.Etl;
 using Bplaboral.Domain.Identity;
 using Bplaboral.Domain.Payroll;
 using Bplaboral.Domain.Tenancy;
+using Bplaboral.Domain.Valuation;
 
 using Microsoft.EntityFrameworkCore;
 
@@ -77,6 +78,10 @@ public sealed class BplaboralDbContext : DbContext
     public DbSet<Period> Periods => this.Set<Period>();
 
     public DbSet<PayrollEntry> PayrollEntries => this.Set<PayrollEntry>();
+
+    public DbSet<JobValuation> JobValuations => this.Set<JobValuation>();
+
+    public DbSet<SalaryBandParameter> SalaryBandParameters => this.Set<SalaryBandParameter>();
 
     public DbSet<UserDepartmentAccess> UserDepartmentAccesses => this.Set<UserDepartmentAccess>();
 
@@ -463,6 +468,61 @@ public sealed class BplaboralDbContext : DbContext
             .HasForeignKey(entity => entity.TenantId)
             .OnDelete(DeleteBehavior.Restrict);
         payrollEntry.HasQueryFilter(entity =>
+            this.isPlatformAdmin
+            || (this.isAuthenticated
+                && this.tenantKind == TenantKind.Customer
+                && entity.TenantId == this.tenantId));
+
+        var jobValuation = modelBuilder.Entity<JobValuation>();
+        jobValuation.ToTable("job_valuations");
+        jobValuation.HasKey(entity => entity.Id);
+        jobValuation.Property(entity => entity.Category).HasConversion<int>();
+        jobValuation.Property(entity => entity.Provenance).HasConversion<int>();
+        jobValuation.Property(entity => entity.GradeStatus).HasConversion<int>();
+        jobValuation.Property(entity => entity.Grade).HasMaxLength(20);
+        jobValuation.Property(entity => entity.FactorsJson).HasColumnType("jsonb");
+        jobValuation.Property(entity => entity.ReasonCode).HasMaxLength(64);
+        jobValuation.Property(entity => entity.CreatedAt).HasColumnType("timestamptz");
+        jobValuation.HasIndex(entity => new { entity.TenantId, entity.JobRoleId, entity.CreatedAt });
+        jobValuation.HasOne<JobRole>()
+            .WithMany()
+            .HasForeignKey(entity => new { entity.TenantId, entity.JobRoleId })
+            .HasPrincipalKey(entity => new { entity.TenantId, entity.Id })
+            .OnDelete(DeleteBehavior.Restrict);
+        jobValuation.HasOne<Company>()
+            .WithMany()
+            .HasForeignKey(entity => entity.CompanyId)
+            .OnDelete(DeleteBehavior.Restrict);
+        jobValuation.HasOne<AppUser>()
+            .WithMany()
+            .HasForeignKey(entity => new { entity.TenantId, entity.ActorUserId })
+            .HasPrincipalKey(entity => new { entity.TenantId, entity.Id })
+            .OnDelete(DeleteBehavior.Restrict);
+        jobValuation.HasQueryFilter(entity =>
+            this.isPlatformAdmin
+            || (this.isAuthenticated
+                && this.tenantKind == TenantKind.Customer
+                && entity.TenantId == this.tenantId));
+
+        var bandParameter = modelBuilder.Entity<SalaryBandParameter>();
+        bandParameter.ToTable("salary_band_parameters");
+        bandParameter.HasKey(entity => entity.Id);
+        bandParameter.Property<uint>("xmin").IsRowVersion();
+        bandParameter.Property(entity => entity.Category).HasConversion<int>();
+        bandParameter.Property(entity => entity.MinimumSalary).HasPrecision(18, 2);
+        bandParameter.Property(entity => entity.GrowthRate).HasPrecision(18, 4);
+        bandParameter.Property(entity => entity.ProgressionRate).HasPrecision(18, 4);
+        bandParameter.Property(entity => entity.AnnualMinimumSalary).HasPrecision(18, 2);
+        bandParameter.Property(entity => entity.AnnualGrowthRate).HasPrecision(18, 4);
+        bandParameter.Property(entity => entity.AnnualProgressionRate).HasPrecision(18, 4);
+        bandParameter.Property(entity => entity.CreatedAt).HasColumnType("timestamptz");
+        bandParameter.Property(entity => entity.UpdatedAt).HasColumnType("timestamptz");
+        bandParameter.HasIndex(entity => new { entity.TenantId, entity.Category }).IsUnique();
+        bandParameter.HasOne<Tenant>()
+            .WithMany()
+            .HasForeignKey(entity => entity.TenantId)
+            .OnDelete(DeleteBehavior.Restrict);
+        bandParameter.HasQueryFilter(entity =>
             this.isPlatformAdmin
             || (this.isAuthenticated
                 && this.tenantKind == TenantKind.Customer

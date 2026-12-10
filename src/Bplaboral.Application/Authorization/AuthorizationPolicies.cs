@@ -30,6 +30,10 @@ public static class AuthorizationPolicies
     public const string JobsManage = "Jobs.Manage";
     public const string PayrollRead = "Payroll.Read";
     public const string PayrollManage = "Payroll.Manage";
+    public const string ValuationRead = "Valuation.Read";
+    public const string ValuationManage = "Valuation.Manage";
+    public const string SalaryBandsRead = "SalaryBands.Read";
+    public const string SalaryBandsManage = "SalaryBands.Manage";
     public const string SharedCatalogRead = "SharedCatalog.Read";
     public const string ReferenceDataRead = "ReferenceData.Read";
     public const string ReferenceDataManage = "ReferenceData.Manage";

@@ -15,6 +15,8 @@ public enum AuthorizationResource
     Profile = 10,
     Platform = 11,
     Department = 12,
+    Valuation = 15,
+    SalaryBands = 16,
     Job = 13,
     Payroll = 14,
 }

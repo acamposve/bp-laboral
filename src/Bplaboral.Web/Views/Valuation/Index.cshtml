@@ -1,0 +1,37 @@
+@model IReadOnlyList<Bplaboral.Application.Jobs.JobAdminView>
+@{
+    ViewData["Title"] = "Valoración de cargos";
+}
+
+<h1>Valoración de cargos</h1>
+<p>Seleccione un cargo para registrar una valoración detallada o directa.</p>
+
+@if (Model.Count == 0)
+{
+    <p>No hay cargos registrados.</p>
+}
+else
+{
+    <table class="table">
+        <caption>Cargos disponibles para valoración.</caption>
+        <thead>
+            <tr>
+                <th scope="col">Cargo</th>
+                <th scope="col">Departamento</th>
+                <th scope="col">Categoría</th>
+                <th scope="col">Acción</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var job in Model)
+            {
+                <tr>
+                    <th scope="row">@job.Name</th>
+                    <td>@job.DepartmentName</td>
+                    <td>@(job.Category == Bplaboral.Domain.Departments.DepartmentCategory.Administrative ? "Administrativo" : "Taller")</td>
+                    <td><a asp-action="Edit" asp-route-jobRoleId="@job.Id">Valorar</a></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

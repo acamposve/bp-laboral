@@ -4,6 +4,7 @@ using Bplaboral.Domain.Companies;
 using Bplaboral.Domain.Departments;
 using Bplaboral.Domain.Identity;
 using Bplaboral.Domain.Tenancy;
+using Bplaboral.Domain.Valuation;
 using Bplaboral.Infrastructure.Persistence;
 
 using Microsoft.EntityFrameworkCore;
@@ -51,7 +52,7 @@ public sealed class BplaboralDbContextModelTests
                 && property.PropertyType.GetGenericTypeDefinition() == typeof(DbSet<>))
             .ToArray();
 
-        Assert.Equal(26, dbSets.Length);
+        Assert.Equal(28, dbSets.Length);
         Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.ValuationScoreSnapshots));
         Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.Tenants));
         Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.CatalogItems));
@@ -66,6 +67,8 @@ public sealed class BplaboralDbContextModelTests
         Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.Departments));
         Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.UserDepartmentAccesses));
         Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.UserManagementAudits));
+        Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.JobValuations));
+        Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.SalaryBandParameters));
         Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.GlossaryEntries));
         Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.InterestLinks));
         Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.StoredDocuments));
@@ -96,12 +99,14 @@ public sealed class BplaboralDbContextModelTests
                 nameof(Bplaboral.Domain.Departments.JobDescription),
                 nameof(Bplaboral.Domain.Departments.JobDescriptionItem),
                 nameof(Bplaboral.Domain.Departments.JobRole),
+                nameof(JobValuation),
                 nameof(Bplaboral.Domain.Etl.LegacyImportBatch),
                 nameof(Bplaboral.Domain.Etl.LegacyImportStagingRow),
                 nameof(Bplaboral.Domain.Etl.LegacyImportTarget),
                 nameof(Bplaboral.Domain.Etl.LegacyQuarantineRecord),
                 nameof(Bplaboral.Domain.Payroll.PayrollEntry),
                 nameof(Bplaboral.Domain.Payroll.Period),
+                nameof(SalaryBandParameter),
                 nameof(SalaryScale),
                 nameof(SalaryScaleBand),
                 nameof(Bplaboral.Domain.Content.StoredDocument),
