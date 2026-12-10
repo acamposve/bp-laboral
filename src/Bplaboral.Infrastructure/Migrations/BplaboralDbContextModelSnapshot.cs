@@ -909,6 +909,48 @@ namespace Bplaboral.Infrastructure.Migrations
                     b.ToTable("user_management_audits", (string)null);
                 });
 
+            modelBuilder.Entity("Bplaboral.Domain.Payroll.CompensationPeriodInput", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<decimal>("Budget")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamptz");
+
+                    b.Property<long>("PeriodId")
+                        .HasColumnType("bigint");
+
+                    b.Property<decimal>("Sales")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<long>("TenantId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamptz");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "PeriodId")
+                        .IsUnique();
+
+                    b.ToTable("compensation_period_inputs", (string)null);
+                });
+
             modelBuilder.Entity("Bplaboral.Domain.Payroll.PayrollEntry", b =>
                 {
                     b.Property<long>("Id")
@@ -946,6 +988,9 @@ namespace Bplaboral.Infrastructure.Migrations
 
                     b.Property<long>("TenantId")
                         .HasColumnType("bigint");
+
+                    b.Property<int?>("TenureYears")
+                        .HasColumnType("integer");
 
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("timestamptz");
@@ -1148,6 +1193,12 @@ namespace Bplaboral.Infrastructure.Migrations
                     b.Property<string>("ReasonCode")
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
+
+                    b.Property<long?>("RecalculatedFromId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("ScaleVersion")
+                        .HasColumnType("bigint");
 
                     b.Property<long>("TenantId")
                         .HasColumnType("bigint");
@@ -1504,6 +1555,16 @@ namespace Bplaboral.Infrastructure.Migrations
                         .HasForeignKey("TenantId", "TargetUserId")
                         .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Bplaboral.Domain.Payroll.CompensationPeriodInput", b =>
+                {
+                    b.HasOne("Bplaboral.Domain.Payroll.Period", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "PeriodId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 

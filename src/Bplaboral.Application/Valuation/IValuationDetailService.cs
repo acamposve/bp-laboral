@@ -14,7 +14,11 @@ public sealed record JobValuationView(
     bool Acreditacion,
     string? FactorsJson,
     string? ReasonCode,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt,
+    uint ScaleVersion,
+    bool IsStale,
+    bool GradeChanged,
+    long? RecalculatedFromId);
 
 public enum ValuationSaveOutcome
 {
@@ -55,6 +59,11 @@ public interface IValuationDetailService
     Task<ValuationSaveResult> SaveIncompleteAsync(
         long jobRoleId,
         string reasonCode,
+        long actorUserId,
+        CancellationToken cancellationToken = default);
+
+    Task<ValuationSaveResult> RecalculateGradeAsync(
+        long valuationId,
         long actorUserId,
         CancellationToken cancellationToken = default);
 }

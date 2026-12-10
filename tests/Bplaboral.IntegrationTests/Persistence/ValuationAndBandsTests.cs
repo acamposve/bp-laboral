@@ -43,6 +43,42 @@ public sealed class ValuationAndBandsTests
     }
 
     [SkippableFact]
+    public async Task Scale_change_marks_grade_stale_and_recalculation_creates_an_audited_record()
+    {
+        await using PostgresTestDatabase database = await CreateMigratedAsync();
+        await using BplaboralDbContext context = database.CreateContext();
+        (Tenant tenant, AppUser actor, JobRole job) = await SeedAsync(context);
+        var service = CreateValuationService(context, tenant.Id);
+        Dictionary<string, int?> factors = ValuationFactorCatalog.For(ValuationCategory.Administrative)
+            .ToDictionary(name => name, _ => (int?)10, StringComparer.Ordinal);
+        ValuationSaveResult original = await service.SaveDetailedAsync(job.Id, factors, false, actor.Id);
+        Assert.False(original.Valuation!.IsStale);
+
+        SalaryScale scale = await context.SalaryScales.IgnoreQueryFilters().SingleAsync();
+        SalaryScaleBand[] oldBands = await context.SalaryScaleBands.IgnoreQueryFilters()
+            .Where(band => band.SalaryScaleId == scale.Id)
+            .ToArrayAsync();
+        context.SalaryScaleBands.RemoveRange(oldBands);
+        context.SalaryScaleBands.Add(SalaryScaleBand.Create(scale.Id, new SalaryBand(0, 300, 2000m)));
+        scale.Touch(Now.AddDays(1));
+        await context.SaveChangesAsync();
+
+        JobValuationView? stale = await service.GetLatestAsync(job.Id);
+        Assert.True(stale!.IsStale);
+        Assert.Equal("2", stale.Grade);
+
+        ValuationSaveResult recalculated = await service.RecalculateGradeAsync(stale.Id, actor.Id);
+        Assert.Equal(ValuationSaveOutcome.Success, recalculated.Outcome);
+        Assert.Equal(stale.Id, recalculated.Valuation!.RecalculatedFromId);
+        Assert.Equal("1", recalculated.Valuation.Grade);
+        Assert.False(recalculated.Valuation.IsStale);
+
+        JobValuationView? latest = await service.GetLatestAsync(job.Id);
+        Assert.False(latest!.IsStale);
+        Assert.Equal(2, await context.JobValuations.IgnoreQueryFilters().CountAsync());
+    }
+
+    [SkippableFact]
     public async Task Direct_valuation_stores_explicit_provenance_and_no_factor_breakdown()
     {
         await using PostgresTestDatabase database = await CreateMigratedAsync();

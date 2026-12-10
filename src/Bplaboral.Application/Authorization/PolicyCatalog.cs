@@ -36,6 +36,8 @@ public static class PolicyCatalog
         new(AuthorizationPolicies.ValuationManage, AuthorizationResource.Valuation, AuthorizationAction.Manage),
         new(AuthorizationPolicies.SalaryBandsRead, AuthorizationResource.SalaryBands, AuthorizationAction.Read),
         new(AuthorizationPolicies.SalaryBandsManage, AuthorizationResource.SalaryBands, AuthorizationAction.Manage),
+        new(AuthorizationPolicies.ResultsRead, AuthorizationResource.Results, AuthorizationAction.Read),
+        new(AuthorizationPolicies.ResultsManage, AuthorizationResource.Results, AuthorizationAction.Manage),
         new(AuthorizationPolicies.SharedCatalogRead, AuthorizationResource.SharedCatalog, AuthorizationAction.Read),
         new(AuthorizationPolicies.ReferenceDataRead, AuthorizationResource.ReferenceData, AuthorizationAction.Read, PlatformAdminOnly: true),
         new(AuthorizationPolicies.ReferenceDataManage, AuthorizationResource.ReferenceData, AuthorizationAction.Manage, PlatformAdminOnly: true),

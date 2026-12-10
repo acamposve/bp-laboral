@@ -21,6 +21,7 @@ public static class NavigationCatalog
         new("Datos de referencia", "/admin/referencia", AuthorizationPolicies.ReferenceDataRead),
         new("Valoración", "/valoracion", AuthorizationPolicies.ValuationRead),
         new("Bandas salariales", "/bandas", AuthorizationPolicies.SalaryBandsRead),
+        new("Resultados", "/resultados", AuthorizationPolicies.ResultsRead),
         new("Mi perfil", "/cuenta/perfil", AuthorizationPolicies.ProfileRead),
     ];
 

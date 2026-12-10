@@ -27,6 +27,7 @@ public sealed class PayrollEntry
         decimal foreignCurrencyMonthly,
         decimal factor,
         bool factorOutOfRange,
+        int? tenureYears,
         DateTimeOffset createdAt)
     {
         this.TenantId = tenantId;
@@ -38,6 +39,7 @@ public sealed class PayrollEntry
         this.ForeignCurrencyMonthly = foreignCurrencyMonthly;
         this.Factor = factor;
         this.FactorOutOfRange = factorOutOfRange;
+        this.TenureYears = tenureYears;
         this.CreatedAt = createdAt;
         this.UpdatedAt = createdAt;
     }
@@ -72,6 +74,9 @@ public sealed class PayrollEntry
 
     /// <summary>FRE-3: warning flag when the factor falls outside [12, 18].</summary>
     public bool FactorOutOfRange { get; private set; }
+
+    /// <summary>RES-6: whole years; null means not captured ("n/d").</summary>
+    public int? TenureYears { get; private set; }
 
     public DateTimeOffset CreatedAt { get; private set; }
 
@@ -138,7 +143,8 @@ public sealed class PayrollEntry
         decimal monthlySalary,
         decimal annualPackage,
         decimal foreignCurrencyMonthly = 0m,
-        DateTimeOffset? createdAt = null)
+        DateTimeOffset? createdAt = null,
+        int? tenureYears = null)
     {
         if (tenantId <= 0 || periodId <= 0 || departmentId <= 0 || jobRoleId <= 0)
         {
@@ -146,7 +152,7 @@ public sealed class PayrollEntry
         }
 
         DateTimeOffset now = createdAt ?? DateTimeOffset.UtcNow;
-        var entry = new PayrollEntry(tenantId, periodId, departmentId, jobRoleId, 0m, 0m, 0m, 0m, 0m, false, now);
+        var entry = new PayrollEntry(tenantId, periodId, departmentId, jobRoleId, 0m, 0m, 0m, 0m, 0m, false, tenureYears, now);
         entry.UpdateAmounts(monthlySalary, annualPackage, foreignCurrencyMonthly);
         return entry;
     }

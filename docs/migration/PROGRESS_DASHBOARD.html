@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Progreso de migración BPlaboral</title>
+<style>
+  :root { color-scheme: light dark; --bg:#f6f8fb; --surface:#ffffff; --ink:#172033; --muted:#526079; --accent:#1769aa; --accent-2:#0f8a6a; --warn:#a35f00; --border:#d8e0ea; --track:#e5ebf2; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0f1725; --surface:#182337; --ink:#eef4ff; --muted:#b7c4d8; --accent:#6cb6ff; --accent-2:#50d2ac; --warn:#ffc46b; --border:#2d3d57; --track:#26364e; } }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:2rem 1rem; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width:1100px; margin:0 auto; }
+  h1 { margin:0 0 .25rem; font-size:clamp(1.7rem, 4vw, 2.5rem); }
+  h2 { margin:2.2rem 0 .8rem; font-size:1.25rem; }
+  p { margin:.4rem 0 1rem; color:var(--muted); max-width:75ch; }
+  .grid { display:grid; gap:1rem; }
+  .two { grid-template-columns:repeat(auto-fit, minmax(280px,1fr)); }
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:1.1rem 1.2rem; box-shadow:0 8px 22px rgb(20 35 55 / .06); }
+  .metric { font-size:clamp(1.8rem,4vw,2.6rem); font-weight:750; letter-spacing:-.03em; }
+  .label { color:var(--muted); font-size:.92rem; }
+  .donut { width:min(100%,300px); height:auto; display:block; margin:0 auto; }
+  .donut .done { stroke:var(--accent-2); }
+  .donut .left { stroke:var(--track); }
+  .donut text { fill:var(--ink); font-weight:750; }
+  .donut .small { fill:var(--muted); font-weight:500; font-size:13px; }
+  .bar { height:14px; background:var(--track); border-radius:999px; overflow:hidden; margin:.5rem 0 .2rem; }
+  .bar > span { display:block; height:100%; background:linear-gradient(90deg,var(--accent),var(--accent-2)); border-radius:999px; }
+  .row { display:grid; grid-template-columns:minmax(150px,1.1fr) minmax(160px,2fr) auto; gap:.7rem; align-items:center; padding:.65rem 0; border-bottom:1px solid var(--border); }
+  .row:last-child { border-bottom:0; }
+  .row .name { font-weight:650; }
+  .row .pct { font-variant-numeric:tabular-nums; color:var(--muted); text-align:right; white-space:nowrap; }
+  .gates { display:grid; grid-template-columns:repeat(auto-fit,minmax(145px,1fr)); gap:.6rem; }
+  .gate { border:1px solid var(--border); border-radius:10px; padding:.7rem .8rem; background:var(--surface); }
+  .gate strong { display:block; }
+  .pill { display:inline-block; margin-top:.35rem; font-size:.8rem; padding:.15rem .5rem; border-radius:999px; border:1px solid currentColor; }
+  .ok { color:var(--accent-2); }
+  .partial { color:var(--warn); }
+  .todo { color:var(--muted); }
+  table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+  caption { text-align:left; color:var(--muted); padding-bottom:.5rem; }
+  th, td { text-align:left; padding:.55rem .6rem; border-bottom:1px solid var(--border); }
+  th { font-size:.9rem; }
+  .note { font-size:.88rem; color:var(--muted); margin-top:1.4rem; }
+  a { color:var(--accent); }
+  :focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Progreso de migración BPlaboral</h1>
+    <p>Estado consolidado de unidades entregadas frente a pendientes. Fuente: <code>docs/migration/TASK_BACKLOG.md</code>, plan de migración y registro <code>constitution.md</code> §12. Datos sintéticos y agregados; sin PII.</p>
+  </header>
+
+  <section aria-labelledby="global-title" class="grid two">
+    <div class="card">
+      <h2 id="global-title">Progreso global</h2>
+      <svg class="donut" viewBox="0 0 220 220" role="img" aria-labelledby="donut-title donut-desc">
+        <title id="donut-title">Progreso global: 35 de 90 unidades, 38,9 %</title>
+        <desc id="donut-desc">Anillo de progreso: 38,9 % completado y 61,1 % pendiente.</desc>
+        <circle cx="110" cy="110" r="70" fill="none" class="left" stroke-width="24" />
+        <circle cx="110" cy="110" r="70" fill="none" class="done" stroke-width="24"
+                stroke-linecap="round" stroke-dasharray="171 269" transform="rotate(-90 110 110)" />
+        <text x="110" y="106" text-anchor="middle" font-size="34">38,9 %</text>
+        <text x="110" y="130" text-anchor="middle" class="small">completado</text>
+      </svg>
+      <p><strong>35 entregadas</strong> · <strong>55 pendientes</strong> · 90 unidades totales.</p>
+    </div>
+    <div class="card">
+      <h2>Resumen</h2>
+      <p class="metric">35 / 90</p>
+      <p class="label">unidades de trabajo entregadas</p>
+      <div class="bar" role="img" aria-label="38,9 % completado"><span style="width:38.9%"></span></div>
+      <p class="label">61,1 % pendiente</p>
+      <p>El avance refleja las filas marcadas <strong>Done</strong> en el backlog versionado. Las tareas bloqueadas por gates no se cuentan como entregadas.</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="slices-title">
+    <h2 id="slices-title">Desglose por Slice</h2>
+    <div class="card">
+      <div class="row"><span class="name">Slice 0 · Fundación</span><div class="bar" role="img" aria-label="18 de 21, 85,7 %"><span style="width:85.7%"></span></div><span class="pct">18/21 · 85,7 %</span></div>
+      <div class="row"><span class="name">Slice 1 · Core, seguridad y catálogos</span><div class="bar" role="img" aria-label="12 de 16, 75 %"><span style="width:75%"></span></div><span class="pct">12/16 · 75,0 %</span></div>
+      <div class="row"><span class="name">Slice 2 · Estructura, nómina, valoración, bandas y resultados</span><div class="bar" role="img" aria-label="5 de 16, 31,3 %"><span style="width:31.25%"></span></div><span class="pct">5/16 · 31,3 %</span></div>
+      <div class="row"><span class="name">Slice 3 · Beneficios</span><div class="bar" role="img" aria-label="0 de 16, 0 %"><span style="width:0%"></span></div><span class="pct">0/16 · 0 %</span></div>
+      <div class="row"><span class="name">Slice 4 · Desempeño</span><div class="bar" role="img" aria-label="0 de 9, 0 %"><span style="width:0%"></span></div><span class="pct">0/9 · 0 %</span></div>
+      <div class="row"><span class="name">Slice 5 · ETL y cutover</span><div class="bar" role="img" aria-label="0 de 12, 0 %"><span style="width:0%"></span></div><span class="pct">0/12 · 0 %</span></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="gates-title">
+    <h2 id="gates-title">Gates de gobernanza</h2>
+    <div class="gates">
+      <div class="gate"><strong>D-01</strong><span class="pill ok">Aprobado</span></div>
+      <div class="gate"><strong>D-02</strong><span class="pill ok">Aprobado</span></div>
+      <div class="gate"><strong>D-03</strong><span class="pill ok">Aprobado</span></div>
+      <div class="gate"><strong>D-04</strong><span class="pill ok">Aprobado 2026-12-10</span></div>
+      <div class="gate"><strong>D-05</strong><span class="pill ok">Aprobado 2026-12-10</span></div>
+      <div class="gate"><strong>D-06</strong><span class="pill ok">Aprobado</span></div>
+      <div class="gate"><strong>D-07</strong><span class="pill ok">Aprobado</span></div>
+      <div class="gate"><strong>D-08</strong><span class="pill partial">Parcial · OPS-10</span></div>
+      <div class="gate"><strong>G-EVID</strong><span class="pill ok">Aprobado 2026-12-10</span></div>
+    </div>
+    <p class="label">D-08 conserva pendiente la jurisdicción/techo presupuestario/operador de guardia según §12. La producción no está autorizada.</p>
+  </section>
+
+  <section aria-labelledby="metrics-title">
+    <h2 id="metrics-title">Métricas técnicas actuales</h2>
+    <div class="grid two">
+      <div class="card"><p class="metric">21</p><p class="label">migraciones EF Core aplicadas en PostgreSQL de pruebas/CI</p></div>
+      <div class="card"><p class="metric">441</p><p class="label">tests backend: 160 unitarios · 24 harness · 114 integración · 143 web</p></div>
+      <div class="card"><p class="metric">PASS</p><p class="label">scanners de secretos/PII · <code>git diff --check</code></p></div>
+      <div class="card"><p class="metric">1/1</p><p class="label">escaneo axe/Playwright existente</p></div>
+    </div>
+    <table class="card" style="margin-top:1rem">
+      <caption>Detalle de pruebas y calidad</caption>
+      <thead><tr><th scope="col">Área</th><th scope="col">Resultado</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Unitarias</th><td>160 passed</td></tr>
+        <tr><th scope="row">TestHarness</th><td>24 passed</td></tr>
+        <tr><th scope="row">Integración PostgreSQL</th><td>114 passed</td></tr>
+        <tr><th scope="row">Web/seguridad</th><td>143 passed</td></tr>
+        <tr><th scope="row">Build</th><td>0 warnings · 0 errors</td></tr>
+        <tr><th scope="row">Formato</th><td><code>dotnet format --verify-no-changes</code> PASS</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <p class="note">Última actualización: 2026-12-10. El dashboard es autocontenido, sin dependencias externas ni datos personales. Los porcentajes se calculan sobre las 90 unidades del backlog; las cifras de pruebas son las de la verificación local con PostgreSQL 18.6.</p>
+</main>
+</body>
+</html>

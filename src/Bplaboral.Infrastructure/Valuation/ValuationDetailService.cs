@@ -49,7 +49,28 @@ public sealed class ValuationDetailService : IValuationDetailService
             .OrderByDescending(row => row.CreatedAt)
             .ThenByDescending(row => row.Id)
             .FirstOrDefaultAsync(cancellationToken);
-        return valuation is null ? null : ToView(valuation);
+        if (valuation is null)
+        {
+            return null;
+        }
+
+        ScaleContext? currentScale = await this.LoadScaleContextAsync(valuation.CompanyId, valuation.Category, cancellationToken);
+        bool gradeChanged = false;
+        if (currentScale is not null)
+        {
+            int? score = valuation.CanonicalScore ?? valuation.DirectScore;
+            GradeDerivationResult currentGrade = GradeDerivationService.Derive(
+                score,
+                valuation.Category,
+                currentScale.Scale,
+                valuation.CanonicalScore is not null ? GradeScoreSource.CanonicalScore : GradeScoreSource.DirectScore);
+            gradeChanged = !string.Equals(valuation.Grade, currentGrade.Grade, StringComparison.Ordinal);
+        }
+
+        bool isStale = currentScale is null
+            || currentScale.Version != valuation.ScaleVersion
+            || gradeChanged;
+        return ToView(valuation, isStale, gradeChanged);
     }
 
     public async Task<ValuationSaveResult> SaveDetailedAsync(
@@ -84,12 +105,13 @@ public sealed class ValuationDetailService : IValuationDetailService
         }
 
         ValuationCategory category = ToValuationCategory(job.Category);
-        GradeScale? scale = await this.LoadScaleAsync(company.Id, category, cancellationToken);
-        if (scale is null)
+        ScaleContext? scaleContext = await this.LoadScaleContextAsync(company.Id, category, cancellationToken);
+        if (scaleContext is null)
         {
             return new ValuationSaveResult(ValuationSaveOutcome.ScaleMissing);
         }
 
+        GradeScale scale = scaleContext.Scale;
         ValuationScoreResult score = ValuationScoreService.Calculate(category, factors);
         if (!score.IsValid || score.Score is null)
         {
@@ -115,7 +137,8 @@ public sealed class ValuationDetailService : IValuationDetailService
             factorsJson,
             acreditacion,
             actor.Id,
-            this.timeProvider.GetUtcNow());
+            this.timeProvider.GetUtcNow(),
+            scaleContext.Version);
         this.context.JobValuations.Add(valuation);
         await this.context.SaveChangesAsync(cancellationToken);
         return new ValuationSaveResult(ValuationSaveOutcome.Success, ToView(valuation));
@@ -158,12 +181,13 @@ public sealed class ValuationDetailService : IValuationDetailService
         }
 
         ValuationCategory category = ToValuationCategory(job.Category);
-        GradeScale? scale = await this.LoadScaleAsync(company.Id, category, cancellationToken);
-        if (scale is null)
+        ScaleContext? scaleContext = await this.LoadScaleContextAsync(company.Id, category, cancellationToken);
+        if (scaleContext is null)
         {
             return new ValuationSaveResult(ValuationSaveOutcome.ScaleMissing);
         }
 
+        GradeScale scale = scaleContext.Scale;
         GradeDerivationResult grade = GradeDerivationService.Derive(
             directScore,
             category,
@@ -179,10 +203,87 @@ public sealed class ValuationDetailService : IValuationDetailService
             grade.Status,
             acreditacion,
             actor.Id,
-            this.timeProvider.GetUtcNow());
+            this.timeProvider.GetUtcNow(),
+            scaleContext.Version);
         this.context.JobValuations.Add(valuation);
         await this.context.SaveChangesAsync(cancellationToken);
         return new ValuationSaveResult(ValuationSaveOutcome.Success, ToView(valuation));
+    }
+
+    public async Task<ValuationSaveResult> RecalculateGradeAsync(
+        long valuationId,
+        long actorUserId,
+        CancellationToken cancellationToken = default)
+    {
+        (long? tenantId, ValuationSaveResult? error) = this.Resolve();
+        if (error is not null || tenantId is null)
+        {
+            return error ?? new ValuationSaveResult(ValuationSaveOutcome.NotAuthenticated);
+        }
+
+        JobValuation? previous = await this.context.JobValuations
+            .IgnoreQueryFilters()
+            .SingleOrDefaultAsync(
+                candidate => candidate.Id == valuationId && candidate.TenantId == tenantId,
+                cancellationToken);
+        if (previous is null)
+        {
+            return new ValuationSaveResult(ValuationSaveOutcome.JobNotFound);
+        }
+
+        AppUser? actor = await this.LoadActorAsync(actorUserId, tenantId.Value, cancellationToken);
+        if (actor is null)
+        {
+            return new ValuationSaveResult(ValuationSaveOutcome.InvalidActor);
+        }
+
+        int? score = previous.CanonicalScore ?? previous.DirectScore;
+        if (score is null)
+        {
+            return new ValuationSaveResult(ValuationSaveOutcome.InvalidScore);
+        }
+
+        ScaleContext? scaleContext = await this.LoadScaleContextAsync(previous.CompanyId, previous.Category, cancellationToken);
+        if (scaleContext is null)
+        {
+            return new ValuationSaveResult(ValuationSaveOutcome.ScaleMissing);
+        }
+
+        GradeScoreSource source = previous.CanonicalScore is not null
+            ? GradeScoreSource.CanonicalScore
+            : GradeScoreSource.DirectScore;
+        GradeDerivationResult grade = GradeDerivationService.Derive(score, previous.Category, scaleContext.Scale, source);
+        JobValuation recalculated = previous.Provenance == ValuationProvenance.Detailed
+            ? JobValuation.CreateDetailed(
+                previous.TenantId,
+                previous.CompanyId,
+                previous.JobRoleId,
+                previous.Category,
+                score.Value,
+                grade.Grade,
+                grade.Status,
+                previous.FactorsJson ?? "{}",
+                previous.Acreditacion,
+                actor.Id,
+                this.timeProvider.GetUtcNow(),
+                scaleContext.Version,
+                previous.Id)
+            : JobValuation.CreateDirect(
+                previous.TenantId,
+                previous.CompanyId,
+                previous.JobRoleId,
+                previous.Category,
+                score.Value,
+                grade.Grade,
+                grade.Status,
+                previous.Acreditacion,
+                actor.Id,
+                this.timeProvider.GetUtcNow(),
+                scaleContext.Version,
+                previous.Id);
+        this.context.JobValuations.Add(recalculated);
+        await this.context.SaveChangesAsync(cancellationToken);
+        return new ValuationSaveResult(ValuationSaveOutcome.Success, ToView(recalculated, isStale: false, gradeChanged: false));
     }
 
     public async Task<ValuationSaveResult> SaveIncompleteAsync(
@@ -272,7 +373,9 @@ public sealed class ValuationDetailService : IValuationDetailService
             .SingleOrDefaultAsync(company => company.TenantId == tenantId, cancellationToken);
     }
 
-    private async Task<GradeScale?> LoadScaleAsync(long companyId, ValuationCategory category, CancellationToken cancellationToken)
+    private sealed record ScaleContext(GradeScale Scale, uint Version);
+
+    private async Task<ScaleContext?> LoadScaleContextAsync(long companyId, ValuationCategory category, CancellationToken cancellationToken)
     {
         ScaleCategory scaleCategory = category == ValuationCategory.Administrative
             ? ScaleCategory.Administrative
@@ -303,7 +406,8 @@ public sealed class ValuationDetailService : IValuationDetailService
                 band.FromPoints,
                 band.ToPoints))
             .ToArray();
-        return new GradeScale(category, gradeBands);
+        uint version = this.context.Entry(scale).Property<uint>("xmin").CurrentValue;
+        return new ScaleContext(new GradeScale(category, gradeBands), version);
     }
 
     private static ValuationCategory ToValuationCategory(DepartmentCategory category)
@@ -313,7 +417,7 @@ public sealed class ValuationDetailService : IValuationDetailService
             : ValuationCategory.Workshop;
     }
 
-    private static JobValuationView ToView(JobValuation valuation)
+    private static JobValuationView ToView(JobValuation valuation, bool isStale = false, bool gradeChanged = false)
     {
         return new JobValuationView(
             valuation.Id,
@@ -327,6 +431,10 @@ public sealed class ValuationDetailService : IValuationDetailService
             valuation.Acreditacion,
             valuation.FactorsJson,
             valuation.ReasonCode,
-            valuation.CreatedAt);
+            valuation.CreatedAt,
+            valuation.ScaleVersion,
+            isStale,
+            gradeChanged,
+            valuation.RecalculatedFromId);
     }
 }
