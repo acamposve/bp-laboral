@@ -626,7 +626,7 @@ A **task unit** is one top-level task or one child task: 84 + 6 = **90 units**. 
 
 - **Layer:** `Bplaboral.Web` (MVC/Razor), `Bplaboral.Application`
 - **Depends on:** T1-03…T1-13 · **Parallel:** no
-- **Status:** **Blocked (prerequisites)** — depends on T1-03…T1-13; D-06/D-07 resolved.
+- **Status:** **Delivered (2026-12-10)** — Slice 1 MVC screens (glossary, links, documents, shared catalogs, users, reference data, profile) with policy-derived navigation, antiforgery on all forms, Spanish UI, `lang="es"`, skip link with 44px target, semantic tables with captions/scopes, loading/empty/success/error states, and axe WCAG 2.2 AA scan passing. Legacy Slice 1 routes redirect per T0-12.
 - **Evidence:** `constitution.md:116-122` (task workflows, Spanish, WCAG 2.2 AA); legacy `layouts/` presentation not to be copied.
 - **Gates:** **D-06, D-07**; prerequisites T1-03…T1-13.
 - **Tests:** D — n/a; PG — n/a; W — auth/company/user/catalog flows; GM — n/a; ETL — n/a; SEC — authz/antiforgery; A11Y — full scans.

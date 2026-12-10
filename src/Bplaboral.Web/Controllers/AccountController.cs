@@ -135,4 +135,17 @@ public sealed class AccountController : Controller
     {
         return this.View();
     }
+
+    [HttpGet("perfil")]
+    [Authorize(Policy = AuthorizationPolicies.ProfileRead)]
+    public IActionResult Profile()
+    {
+        return this.View(new ProfileViewModel
+        {
+            Email = this.User.FindFirstValue(ClaimTypes.Email) ?? string.Empty,
+            Role = this.User.FindFirstValue(ClaimTypes.Role) ?? string.Empty,
+            TenantName = this.User.FindFirstValue("tenant_name") ?? string.Empty,
+            TenantKind = this.User.FindFirstValue("tenant_kind") ?? string.Empty,
+        });
+    }
 }

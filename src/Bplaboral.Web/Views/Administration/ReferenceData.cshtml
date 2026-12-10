@@ -1,0 +1,38 @@
+@model System.Collections.Generic.IReadOnlyList<Bplaboral.Application.Catalogs.ReferenceCatalogItemView>
+@{
+    ViewData["Title"] = "Datos de referencia";
+}
+
+<h1 id="main-content">Datos de referencia</h1>
+
+<p>Catálogos de referencia administrados por la plataforma (solo lectura en esta pantalla).</p>
+
+@if (Model.Count == 0)
+{
+    <p>No hay elementos de datos de referencia.</p>
+}
+else
+{
+    <table class="table table-striped">
+        <caption>Elementos de datos de referencia</caption>
+        <thead>
+            <tr>
+                <th scope="col">Nombre</th>
+                <th scope="col">Tipo</th>
+                <th scope="col">Compartido</th>
+                <th scope="col">Estado</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in Model)
+            {
+                <tr>
+                    <th scope="row">@item.Name</th>
+                    <td>@item.CatalogType</td>
+                    <td>@(item.IsShared ? "Sí" : "No")</td>
+                    <td>@(item.IsActive ? "Activo" : "Inactivo")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

@@ -1,0 +1,72 @@
+@model Bplaboral.Web.Models.DocumentsScreenModel
+@{
+    ViewData["Title"] = "Documentos";
+}
+
+<h1 id="main-content">Documentos</h1>
+
+@if (TempData["ScreenMessage"] is string message)
+{
+    <p role="status" class="alert alert-success">@message</p>
+}
+
+<section aria-labelledby="documents-list-heading">
+    <h2 id="documents-list-heading">Documentos activos</h2>
+    @if (Model.Documents.Count == 0)
+    {
+        <p>No hay documentos. Suba el primero con el formulario siguiente.</p>
+    }
+    else
+    {
+        <table class="table table-striped">
+            <caption>Documentos de la empresa</caption>
+            <thead>
+                <tr>
+                    <th scope="col">Nombre</th>
+                    <th scope="col">Tipo</th>
+                    <th scope="col">Tamaño</th>
+                    <th scope="col">Fecha</th>
+                    <th scope="col">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var document in Model.Documents)
+                {
+                    <tr>
+                        <th scope="row">@document.OriginalName</th>
+                        <td>@document.ContentType</td>
+                        <td>@(document.SizeBytes / 1024) KB</td>
+                        <td>@document.UploadedAtUtc.ToString("dd/MM/yyyy HH:mm")</td>
+                        <td>
+                            <a class="btn btn-sm btn-outline-primary"
+                               asp-controller="Content" asp-action="DownloadDocument" asp-route-documentId="@document.Id">Descargar</a>
+                            @if (User.HasClaim(Bplaboral.Web.Security.TenantClaimTypes.Permission, Bplaboral.Application.Authorization.AuthorizationPolicies.DocumentsUpdate))
+                            {
+                                <form asp-controller="Content" asp-action="DeactivateDocument" asp-route-documentId="@document.Id" method="post" class="d-inline">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Desactivar</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</section>
+
+@if (User.HasClaim(Bplaboral.Web.Security.TenantClaimTypes.Permission, Bplaboral.Application.Authorization.AuthorizationPolicies.DocumentsUpdate))
+{
+    <section aria-labelledby="documents-form-heading">
+        <h2 id="documents-form-heading">Subir documento</h2>
+        <form asp-controller="Content" asp-action="UploadDocument" method="post" enctype="multipart/form-data">
+            <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+            <div class="mb-3">
+                <label asp-for="File" class="form-label"></label>
+                <input asp-for="File" class="form-control" type="file" required />
+                <span asp-validation-for="File" class="text-danger"></span>
+                <div id="file-help" class="form-text">Formatos permitidos: PDF, texto, CSV, imágenes y documentos de Office. Máximo 10 MB.</div>
+            </div>
+            <button type="submit" class="btn btn-primary">Subir documento</button>
+        </form>
+    </section>
+}

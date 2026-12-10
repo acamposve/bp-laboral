@@ -49,3 +49,24 @@ body {
   min-height: 44px;
   padding: 0.5rem 0.75rem;
 }
+
+/* Skip link: keeps a full-size box (moved off-screen instead of clipped) so the
+   axe target-size rule sees a 44px target; slides into view on focus. */
+.skip-link {
+  position: absolute;
+  top: 0;
+  left: 0.5rem;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.75rem 1rem;
+  display: inline-flex;
+  align-items: center;
+  transform: translateY(-100%);
+  z-index: 1050;
+  background: #ffffff;
+  color: #0d6efd;
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+}
