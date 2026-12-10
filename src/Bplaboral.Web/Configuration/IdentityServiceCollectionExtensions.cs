@@ -1,7 +1,9 @@
 using Bplaboral.Application.Companies;
+using Bplaboral.Application.Content;
 using Bplaboral.Application.Identity;
 using Bplaboral.Infrastructure.Catalogs;
 using Bplaboral.Infrastructure.Companies;
+using Bplaboral.Infrastructure.Content;
 using Bplaboral.Infrastructure.Departments;
 using Bplaboral.Infrastructure.Identity;
 using Bplaboral.Infrastructure.Users;
@@ -38,6 +40,71 @@ public static class IdentityServiceCollectionExtensions
         services.AddScoped<Bplaboral.Application.Users.IUserAdministrationService, UserAdministrationService>();
         services.AddScoped<Bplaboral.Application.Catalogs.ISharedCatalogService, SharedCatalogService>();
         services.AddScoped<Bplaboral.Application.Catalogs.IReferenceCatalogAdminService, ReferenceCatalogAdminService>();
+        services.AddBplaboralContent(configuration);
+        return services;
+    }
+
+    /// <summary>
+    /// T1-13 content services: glossary, links of interest and hardened document storage.
+    /// Document storage is registered only when an absolute <c>Storage:DocumentsRoot</c> is
+    /// configured; otherwise the document endpoints fail closed (503) instead of writing files
+    /// to an unintended location. A configured but relative root fails the host at startup.
+    /// </summary>
+    private static IServiceCollection AddBplaboralContent(
+        this IServiceCollection services,
+        IConfiguration configuration)
+    {
+        services.AddScoped<IGlossaryService, GlossaryService>();
+        services.AddScoped<IInterestLinkService, InterestLinkService>();
+
+        string? rootPath = configuration.GetValue<string>($"{DocumentStorageOptions.SectionName}:{DocumentStorageOptions.RootPathKey}");
+        long maxFileSizeBytes = configuration.GetValue(
+            $"{DocumentStorageOptions.SectionName}:{DocumentStorageOptions.MaxFileSizeKey}",
+            UploadPolicy.DefaultMaxFileSizeBytes);
+        if (maxFileSizeBytes is <= 0 or > UploadPolicy.DefaultMaxFileSizeBytes)
+        {
+            throw new InvalidOperationException(
+                $"{DocumentStorageOptions.SectionName}:{DocumentStorageOptions.MaxFileSizeKey} must be between 1 and {UploadPolicy.DefaultMaxFileSizeBytes}.");
+        }
+
+        if (string.IsNullOrWhiteSpace(rootPath))
+        {
+            // No storage root: the document services stay unregistered so the controllers fail
+            // closed with 503 instead of writing files to an unintended location.
+            return services;
+        }
+
+        if (!Path.IsPathRooted(rootPath))
+        {
+            throw new InvalidOperationException(
+                $"{DocumentStorageOptions.SectionName}:{DocumentStorageOptions.RootPathKey} must be an absolute path outside the web root.");
+        }
+
+        services.AddOptions<DocumentStorageOptions>()
+            .Configure(options =>
+            {
+                options.RootPath = rootPath;
+                options.MaxFileSizeBytes = maxFileSizeBytes;
+            })
+            .ValidateOnStart();
+
+        services.AddSingleton<IDocumentFileStore>(serviceProvider =>
+        {
+            DocumentStorageOptions options = serviceProvider.GetRequiredService<
+                Microsoft.Extensions.Options.IOptions<DocumentStorageOptions>>().Value;
+            return new FileSystemDocumentStore(options.RootPath);
+        });
+        services.AddScoped<IDocumentService>(serviceProvider =>
+        {
+            DocumentStorageOptions options = serviceProvider.GetRequiredService<
+                Microsoft.Extensions.Options.IOptions<DocumentStorageOptions>>().Value;
+            return new DocumentService(
+                serviceProvider.GetRequiredService<Bplaboral.Infrastructure.Persistence.BplaboralDbContext>(),
+                serviceProvider.GetRequiredService<Bplaboral.Application.Tenancy.ITenantContextAccessor>(),
+                serviceProvider.GetRequiredService<IDocumentFileStore>(),
+                serviceProvider.GetRequiredService<TimeProvider>(),
+                options.MaxFileSizeBytes);
+        });
         return services;
     }
 }
