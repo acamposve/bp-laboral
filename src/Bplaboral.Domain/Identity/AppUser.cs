@@ -13,6 +13,12 @@ public enum UserRole
     Trial = 1,
     Customer = 2,
     PlatformAdmin = 3,
+
+    /// <summary>
+    /// H-3: administrator of a customer tenant. Grants the tenant-scoped policies from the
+    /// signed D-07 catalog; never the platform-admin role or reference-data management.
+    /// </summary>
+    TenantAdmin = 4,
 }
 
 /// <summary>Why a sign-in attempt must be rejected before checking the password.</summary>
@@ -58,6 +64,7 @@ public sealed class AppUser
         this.TrialEndsAtUtc = trialEndsAtUtc;
         this.RequiresPasswordReset = requiresPasswordReset;
         this.Status = UserStatus.Active;
+        this.SecurityStamp = 1;
         this.CreatedAt = createdAt;
         this.UpdatedAt = createdAt;
     }
@@ -92,6 +99,12 @@ public sealed class AppUser
     public DateTimeOffset CreatedAt { get; private set; }
 
     public DateTimeOffset UpdatedAt { get; private set; }
+
+    /// <summary>
+    /// Rotates on role, status, password or email changes so cookie validation can reject
+    /// tickets issued before the change (H-4: immediate session revocation).
+    /// </summary>
+    public long SecurityStamp { get; private set; }
 
     public static AppUser CreateTrial(
         long tenantId,
@@ -220,18 +233,21 @@ public sealed class AppUser
 
         this.PasswordHash = passwordHash;
         this.RequiresPasswordReset = false;
+        this.SecurityStamp++;
         this.UpdatedAt = now;
     }
 
     public void Deactivate(DateTimeOffset now)
     {
         this.Status = UserStatus.Inactive;
+        this.SecurityStamp++;
         this.UpdatedAt = now;
     }
 
     public void Activate(DateTimeOffset now)
     {
         this.Status = UserStatus.Active;
+        this.SecurityStamp++;
         this.UpdatedAt = now;
     }
 
@@ -243,6 +259,7 @@ public sealed class AppUser
         }
 
         this.Role = role;
+        this.SecurityStamp++;
         this.UpdatedAt = now;
     }
 
@@ -255,6 +272,7 @@ public sealed class AppUser
 
         this.Email = email.Trim();
         this.NormalizedEmail = normalizedEmail.Trim().ToLowerInvariant();
+        this.SecurityStamp++;
         this.UpdatedAt = now;
     }
 }

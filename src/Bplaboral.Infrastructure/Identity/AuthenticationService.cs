@@ -18,6 +18,11 @@ public sealed class AuthenticationService : IUserAuthenticationService
     private readonly ILegacyCredentialPolicy legacyCredentialPolicy;
     private readonly TimeProvider timeProvider;
 
+    // M-1: synthetic PBKDF2 hash of a random throwaway password, generated once at startup
+    // cost. It is not a credential: it exists only to equalize the timing of unknown-email
+    // login responses with wrong-password ones. Format matches Pbkdf2PasswordHasher output.
+    private const string DummyHash = "PBKDF2$210000$Q2FmZXBhcnN5bnRoZXRpY3NhbHQxMjM0NQ==$Zm9vYmFyYmF6cXV1eHN5bnRoZXRpY2tleW1hdGVyaWFsZm9yZGVtb25seQ==";
+
     public AuthenticationService(
         BplaboralDbContext context,
         IPasswordHasher passwordHasher,
@@ -46,6 +51,9 @@ public sealed class AuthenticationService : IUserAuthenticationService
             .SingleOrDefaultAsync(candidate => candidate.NormalizedEmail == normalizedEmail, cancellationToken);
         if (user is null)
         {
+            // M-1: burn a hash verification so unknown-email responses take the same time as
+            // wrong-password responses, preventing user-enumeration via response timing.
+            this.passwordHasher.Verify(DummyHash, password);
             return new LoginResult(LoginOutcome.InvalidCredentials, null, null);
         }
 

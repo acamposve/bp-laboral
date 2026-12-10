@@ -20,7 +20,7 @@ builder.Services.AddBplaboralIdentity(builder.Configuration);
 
 // Slice 1 baseline: cookie authentication, default deny, tenant claims, antiforgery,
 // secure cookies/session and access to the current tenant context.
-builder.Services.AddBplaboralSecurity(builder.Environment);
+builder.Services.AddBplaboralSecurity(builder.Environment, builder.Configuration);
 builder.Services.AddBplaboralRuntimeValidation(builder.Configuration, builder.Environment);
 
 var app = builder.Build();
@@ -38,7 +38,6 @@ app.UseBplaboralSecurityHeaders();
 app.UseCanonicalHost();
 app.UseW3CTraceContext();
 app.UseCorrelationId();
-app.UseLegacyRoutes();
 
 if (!app.Environment.IsDevelopment())
 {
@@ -47,7 +46,11 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseRouting();
+app.UseRateLimiter();
 app.UseAuthentication();
+// Legacy redirects must run after authentication so RequiresAuthentication legacy
+// routes see the signed-in user (H-1) and before MVC so redirects win over endpoints.
+app.UseLegacyRoutes();
 app.UseBplaboralTenantContext();
 app.UseMiddleware<ExplicitPolicyMiddleware>();
 app.UseAuthorization();

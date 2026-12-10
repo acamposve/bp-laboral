@@ -141,6 +141,8 @@ public sealed class BplaboralDbContext : DbContext
         var user = modelBuilder.Entity<AppUser>();
         user.ToTable("app_users");
         user.HasKey(entity => entity.Id);
+        // M-3: optimistic concurrency via the PostgreSQL system column.
+        user.Property<uint>("xmin").IsRowVersion();
         user.Property(entity => entity.Email).HasMaxLength(320).IsRequired();
         user.Property(entity => entity.NormalizedEmail).HasMaxLength(320).IsRequired();
         user.Property(entity => entity.PasswordHash).HasMaxLength(500).IsRequired();
@@ -151,6 +153,7 @@ public sealed class BplaboralDbContext : DbContext
         user.Property(entity => entity.TrialEndsAtUtc).HasColumnType("timestamptz");
         user.Property(entity => entity.LockoutEndUtc).HasColumnType("timestamptz");
         user.Property(entity => entity.LastLoginAtUtc).HasColumnType("timestamptz");
+        user.Property(entity => entity.SecurityStamp).HasDefaultValue(1);
         user.HasIndex(entity => entity.NormalizedEmail).IsUnique();
         user.HasAlternateKey(entity => new { entity.TenantId, entity.Id });
         user.HasIndex(entity => new { entity.TenantId, entity.Status });
@@ -162,6 +165,8 @@ public sealed class BplaboralDbContext : DbContext
         var company = modelBuilder.Entity<Company>();
         company.ToTable("companies");
         company.HasKey(entity => entity.Id);
+        // M-3: optimistic concurrency via the PostgreSQL system column; a stale save throws.
+        company.Property<uint>("xmin").IsRowVersion();
         company.Property(entity => entity.Name).HasMaxLength(200).IsRequired();
         company.Property(entity => entity.CreatedAt).HasColumnType("timestamptz");
         company.Property(entity => entity.UpdatedAt).HasColumnType("timestamptz");
@@ -221,6 +226,8 @@ public sealed class BplaboralDbContext : DbContext
         var salaryScale = modelBuilder.Entity<SalaryScale>();
         salaryScale.ToTable("company_salary_scales");
         salaryScale.HasKey(entity => entity.Id);
+        // M-3: optimistic concurrency via the PostgreSQL system column.
+        salaryScale.Property<uint>("xmin").IsRowVersion();
         salaryScale.Property(entity => entity.Category).HasConversion<int>();
         salaryScale.Property(entity => entity.CreatedAt).HasColumnType("timestamptz");
         salaryScale.Property(entity => entity.UpdatedAt).HasColumnType("timestamptz");
@@ -260,10 +267,15 @@ public sealed class BplaboralDbContext : DbContext
         var department = modelBuilder.Entity<Department>();
         department.ToTable("departments");
         department.HasKey(entity => entity.Id);
+        // M-3: optimistic concurrency via the PostgreSQL system column.
+        department.Property<uint>("xmin").IsRowVersion();
         department.HasAlternateKey(entity => new { entity.TenantId, entity.Id });
         department.Property(entity => entity.Name).HasMaxLength(200).IsRequired();
+        department.Property(entity => entity.NormalizedName).HasMaxLength(200).IsRequired();
+        department.Property(entity => entity.Category).HasConversion<int>();
         department.Property(entity => entity.CreatedAt).HasColumnType("timestamptz");
-        department.HasIndex(entity => new { entity.TenantId, entity.Name }).IsUnique();
+        // T2-01: uniqueness is tenant + category + normalized name.
+        department.HasIndex(entity => new { entity.TenantId, entity.Category, entity.NormalizedName }).IsUnique();
         department.HasOne<Tenant>()
             .WithMany()
             .HasForeignKey(entity => entity.TenantId)
@@ -316,6 +328,8 @@ public sealed class BplaboralDbContext : DbContext
         var glossary = modelBuilder.Entity<GlossaryEntry>();
         glossary.ToTable("glossary_entries");
         glossary.HasKey(entity => entity.Id);
+        // M-3: optimistic concurrency via the PostgreSQL system column.
+        glossary.Property<uint>("xmin").IsRowVersion();
         glossary.Property(entity => entity.Term).HasMaxLength(200).IsRequired();
         glossary.Property(entity => entity.NormalizedTerm).HasMaxLength(200).IsRequired();
         glossary.Property(entity => entity.Definition).HasMaxLength(4000).IsRequired();
@@ -335,6 +349,8 @@ public sealed class BplaboralDbContext : DbContext
         var interestLink = modelBuilder.Entity<InterestLink>();
         interestLink.ToTable("interest_links");
         interestLink.HasKey(entity => entity.Id);
+        // M-3: optimistic concurrency via the PostgreSQL system column.
+        interestLink.Property<uint>("xmin").IsRowVersion();
         interestLink.Property(entity => entity.Title).HasMaxLength(200).IsRequired();
         interestLink.Property(entity => entity.NormalizedTitle).HasMaxLength(200).IsRequired();
         interestLink.Property(entity => entity.Url).HasMaxLength(2048).IsRequired();
@@ -354,6 +370,8 @@ public sealed class BplaboralDbContext : DbContext
         var storedDocument = modelBuilder.Entity<StoredDocument>();
         storedDocument.ToTable("stored_documents");
         storedDocument.HasKey(entity => entity.Id);
+        // M-3: optimistic concurrency via the PostgreSQL system column.
+        storedDocument.Property<uint>("xmin").IsRowVersion();
         storedDocument.Property(entity => entity.OriginalName).HasMaxLength(255).IsRequired();
         storedDocument.Property(entity => entity.StoredName).HasMaxLength(64).IsRequired();
         storedDocument.Property(entity => entity.ContentType).HasMaxLength(128).IsRequired();

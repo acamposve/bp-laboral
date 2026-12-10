@@ -1,9 +1,16 @@
+using System.Threading.RateLimiting;
+
 using Bplaboral.Application.Authorization;
 using Bplaboral.Application.Tenancy;
 using Bplaboral.Web.Authorization;
 
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace Bplaboral.Web.Security;
 
@@ -15,10 +22,12 @@ public static class SecurityServiceCollectionExtensions
 {
     public static IServiceCollection AddBplaboralSecurity(
         this IServiceCollection services,
-        IWebHostEnvironment environment)
+        IWebHostEnvironment environment,
+        IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(environment);
+        ArgumentNullException.ThrowIfNull(configuration);
 
         // Secure by default in deployed environments; local HTTP development uses the request
         // scheme so the developer loop works. Production cookies remain HTTPS-only.
@@ -27,13 +36,47 @@ public static class SecurityServiceCollectionExtensions
             : CookieSecurePolicy.Always;
 
         // __Host- cookies require Secure; local HTTP development uses unprefixed names so the
-        // browser/test client can store them. Deployed environments keep the hardened names.
+        // browser/test clients can store them. Deployed environments keep the hardened names.
         string cookiePrefix = environment.IsDevelopment() ? string.Empty : "__Host-";
 
+        // H-2: the key ring must live outside the app directory at a configured absolute path.
+        // Development falls back to a local folder under the content root; in deployed
+        // environments a missing or relative DataProtection:KeyRingPath is rejected at startup
+        // by the runtime configuration validation (CONFIG_DATA_PROTECTION_MISSING), which runs
+        // before any request is served, so the fallback here is never used in production.
+        string dataProtectionKeyRingPath = environment.IsDevelopment()
+            ? Path.Combine(environment.ContentRootPath, "keys")
+            : configuration["DataProtection:KeyRingPath"]
+                ?? Path.Combine(environment.ContentRootPath, "keys");
+
         services.AddHttpContextAccessor();
+        services.AddMemoryCache();
+
+        // M-1: throttle credential endpoints. Fixed window per remote address keeps brute
+        // force and trial-farming off the login/registration paths without a distributed store.
+        services.AddRateLimiter(options =>
+        {
+            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            options.AddPolicy("auth", httpContext =>
+                RateLimitPartition.GetFixedWindowLimiter(
+                    httpContext.Connection.RemoteIpAddress?.ToString() ?? "anonymous",
+                    _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = 10,
+                        Window = TimeSpan.FromMinutes(1),
+                        QueueLimit = 0,
+                    }));
+        });
+
         services.AddScoped<ITenantContextAccessor, HttpTenantContextAccessor>();
         services.AddScoped<Bplaboral.Application.Departments.ICurrentUserAccessor, HttpCurrentUserAccessor>();
         services.AddSingleton<IAuthorizationHandler, PermissionAuthorizationHandler>();
+
+        // H-2: persist the key ring at the configured path so cookies survive restarts and
+        // multi-instance deployments share keys; the application name isolates key usage.
+        services.AddDataProtection()
+            .PersistKeysToFileSystem(new DirectoryInfo(dataProtectionKeyRingPath))
+            .SetApplicationName("Bplaboral");
 
         services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
             .AddCookie(options =>
@@ -46,6 +89,15 @@ public static class SecurityServiceCollectionExtensions
                 options.ExpireTimeSpan = TimeSpan.FromHours(8);
                 options.LoginPath = "/cuenta/iniciar-sesion";
                 options.AccessDeniedPath = "/cuenta/acceso-denegado";
+
+                // H-4: reject tickets whose security stamp no longer matches the stored user
+                // (role/status/password/email changed) so deactivation or a role ceiling drop
+                // revokes active sessions immediately. A short-lived cache avoids a database
+                // hit on every request; the cache window bounds revocation latency.
+                options.Events.OnValidatePrincipal = context =>
+                {
+                    return SecurityStampValidator.ValidateAsync(context);
+                };
 
                 // API callers get explicit status codes; browser pages keep the login redirect.
                 options.Events.OnRedirectToLogin = context =>

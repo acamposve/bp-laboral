@@ -32,9 +32,9 @@ All data in this review is synthetic or structural; no PII, secrets or productio
 
 | Item | Status | Gate |
 |---|---|---|
-| T-3: glossary model vs D-06 interpretation | **Open owner decision** — needs owner sign-off; noted in PR #37 | D-06 (owner) |
-| T-5: document retention policy | Deferred — retention policy is D-08-gated | D-08 |
-| T-6: magic-byte content sniffing beyond declared type | Deferred follow-up (size/type validated; limit now bound to `UploadPolicy.DefaultMaxFileSizeBytes`) | — |
+| T-3: glossary model vs D-06 interpretation | **Conciliated (2026-12-10)** — the owner reconciliation CSV (`table_reconciliation.owner.csv`, approved 2026-12-06) classifies `glosario` as a tenant-keyed table (`id_empresa` numeric key, no shared-catalog designation). The C# per-tenant glossary matches that approved disposition; the legacy "83 OR own" shared read is a legacy-screen inconsistency (the two legacy screens disagreed) and is not reproduced. Shared `83` catalogs remain limited to the catalog registry. | D-06 (resolved by owner CSV 2026-12-06) |
+| T-5: document retention policy | Deferred — retention policy is D-08-gated. **Atomicity fixed (2026-12-10)**: replace commits new row + deactivation together; failed DB writes trigger compensating file deletion. | D-08 |
+| T-6: upload validation | **Partially fixed (2026-12-10)**: size limit bound to `UploadPolicy.DefaultMaxFileSizeBytes`; magic-byte sniffing beyond declared type remains a deferred follow-up | — |
 | Document mutation audit trail | Deferred — user/company changes are audited; document events proposed for Slice 2 | — |
 
 ## Gates NOT closed (require explicit owner authorization + evidence)

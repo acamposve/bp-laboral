@@ -1,16 +1,34 @@
 namespace Bplaboral.Domain.Departments;
 
-/// <summary>Tenant-owned department used only for data-scope relations.</summary>
+/// <summary>
+/// T2-01: explicit department category replacing the legacy boolean `ca`. The legacy column
+/// stored 1 (workshop) / 2 (administrative); the mapping is fixed and quarantined on import.
+/// </summary>
+public enum DepartmentCategory
+{
+    Administrative = 1,
+    Workshop = 2,
+}
+
+/// <summary>
+/// Department aggregate. Uniqueness is tenant + category + normalized name (T2-01); the
+/// category is immutable after creation so dependent jobs/valuations never change meaning
+/// silently (the legacy PHP allowed silent category edits).
+/// </summary>
 public sealed class Department
 {
+    public const int MaxNameLength = 200;
+
     private Department()
     {
     }
 
-    private Department(long tenantId, string name, DateTimeOffset createdAt)
+    private Department(long tenantId, string name, string normalizedName, DepartmentCategory category, DateTimeOffset createdAt)
     {
         this.TenantId = tenantId;
         this.Name = name;
+        this.NormalizedName = normalizedName;
+        this.Category = category;
         this.IsActive = true;
         this.CreatedAt = createdAt;
     }
@@ -21,6 +39,10 @@ public sealed class Department
 
     public string Name { get; private set; } = string.Empty;
 
+    public string NormalizedName { get; private set; } = string.Empty;
+
+    public DepartmentCategory Category { get; private set; }
+
     public bool IsActive { get; private set; }
 
     public DateTimeOffset CreatedAt { get; private set; }
@@ -30,19 +52,47 @@ public sealed class Department
         this.IsActive = false;
     }
 
-    public static Department Create(long tenantId, string name, DateTimeOffset? createdAt = null)
+    public void Reactivate()
+    {
+        this.IsActive = true;
+    }
+
+    public void Rename(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name) || name.Trim().Length > MaxNameLength)
+        {
+            throw new ArgumentException("A department name is required and must be at most 200 characters.", nameof(name));
+        }
+
+        this.Name = name.Trim();
+        this.NormalizedName = Normalize(this.Name);
+    }
+
+    public static string Normalize(string name) => name.Trim().ToLowerInvariant();
+
+    public static Department Create(
+        long tenantId,
+        string name,
+        DepartmentCategory category,
+        DateTimeOffset? createdAt = null)
     {
         if (tenantId <= 0)
         {
             throw new ArgumentOutOfRangeException(nameof(tenantId));
         }
 
-        if (string.IsNullOrWhiteSpace(name) || name.Trim().Length > 200)
+        if (!Enum.IsDefined(category))
+        {
+            throw new ArgumentOutOfRangeException(nameof(category));
+        }
+
+        if (string.IsNullOrWhiteSpace(name) || name.Trim().Length > MaxNameLength)
         {
             throw new ArgumentException("A department name is required and must be at most 200 characters.", nameof(name));
         }
 
-        return new Department(tenantId, name.Trim(), createdAt ?? DateTimeOffset.UtcNow);
+        string trimmed = name.Trim();
+        return new Department(tenantId, trimmed, Normalize(trimmed), category, createdAt ?? DateTimeOffset.UtcNow);
     }
 }
 

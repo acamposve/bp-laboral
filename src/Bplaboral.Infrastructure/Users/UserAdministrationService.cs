@@ -396,6 +396,8 @@ public sealed class UserAdministrationService : IUserAdministrationService
         return actorRole switch
         {
             UserRole.PlatformAdmin => true,
+            // H-3: tenant administrators manage their tenant's staff but never a platform admin.
+            UserRole.TenantAdmin => targetRole is UserRole.Trial or UserRole.Customer or UserRole.TenantAdmin,
             UserRole.Customer => targetRole is UserRole.Trial or UserRole.Customer,
             _ => false,
         };
@@ -405,7 +407,10 @@ public sealed class UserAdministrationService : IUserAdministrationService
     {
         return actorRole switch
         {
-            UserRole.PlatformAdmin => role is UserRole.Trial or UserRole.Customer or UserRole.PlatformAdmin,
+            UserRole.PlatformAdmin => role is UserRole.Trial or UserRole.Customer or UserRole.PlatformAdmin or UserRole.TenantAdmin,
+            // H-3: tenant administrators can staff their tenant but cannot mint other
+            // tenant administrators or platform roles.
+            UserRole.TenantAdmin => role is UserRole.Trial or UserRole.Customer,
             UserRole.Customer => role is UserRole.Trial or UserRole.Customer,
             _ => false,
         };

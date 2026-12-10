@@ -15,6 +15,8 @@ public static class UserClaimsFactory
 {
     public const string SessionIdClaim = "session_id";
 
+    public const string SecurityStampClaim = "security_stamp";
+
     public static ClaimsPrincipal Create(AppUser user, Tenant tenant, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(user);
@@ -27,12 +29,24 @@ public static class UserClaimsFactory
             new(TenantClaimTypes.TenantId, tenant.Id.ToString(System.Globalization.CultureInfo.InvariantCulture)),
             new(TenantClaimTypes.TenantKind, tenant.Kind.ToString()),
             new(SessionIdClaim, Guid.NewGuid().ToString("N")),
+            new(SecurityStampClaim, user.SecurityStamp.ToString(System.Globalization.CultureInfo.InvariantCulture)),
             new("auth_time", now.ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture)),
         };
 
         if (user.Role == UserRole.PlatformAdmin)
         {
             claims.Add(new Claim(ClaimTypes.Role, TenantClaimTypes.PlatformAdminRole));
+            foreach (PolicyDefinition policy in PolicyCatalog.All.Where(policy => !policy.PlatformAdminOnly))
+            {
+                claims.Add(new Claim(TenantClaimTypes.Permission, policy.Name));
+            }
+        }
+        else if (user.Role == UserRole.TenantAdmin)
+        {
+            // H-3: tenant administrators operate their own tenant (users, departments,
+            // documents, links, glossary, catalogs) with the tenant-scoped grants of the
+            // signed D-07 catalog. They never receive the platform-admin role claim, so
+            // PlatformAdmin keeps a single source of truth and reference data stays closed.
             foreach (PolicyDefinition policy in PolicyCatalog.All.Where(policy => !policy.PlatformAdminOnly))
             {
                 claims.Add(new Claim(TenantClaimTypes.Permission, policy.Name));

@@ -674,7 +674,7 @@ A **task unit** is one top-level task or one child task: 84 + 6 = **90 units**. 
 
 - **Layer:** `Bplaboral.Domain`, `Bplaboral.Application`
 - **Depends on:** T1-16 · **Parallel:** no
-- **Status:** Blocked (D-02/D-03 only where grade consumed; D-06 for tenant 0)
+- **Status:** **Delivered (2026-12-10)** — `DepartmentCategory` explicit (Administrative/Workshop), uniqueness tenant+category+normalized-name, category immutable after creation, tenant 0 quarantined by ETL.
 - **Evidence:** `departamentos` (8 columns; `categoria` 1/2; 110 on tenant 0); `tipo_categoria`; `cargos/class.crud.php:493-515`; `constitution.md:60`.
 - **Gates:** D-06 (tenant 0), D-01 (import).
 - **Tests:** D — category invariants/name uniqueness; PG — tenant/category constraints; W — n/a; GM — n/a; ETL — classification; SEC — cross-tenant; A11Y — n/a.
@@ -688,7 +688,7 @@ A **task unit** is one top-level task or one child task: 84 + 6 = **90 units**. 
 
 - **Layer:** `Bplaboral.Application`, `Bplaboral.Infrastructure`, `Bplaboral.Web`
 - **Depends on:** T2-01 · **Parallel:** yes
-- **Status:** Blocked (D-06)
+- **Status:** **Delivered (2026-12-10, API + security tests)** — tenant-scoped admin service with explicit predicates, rename/deactivate with duplicate and in-use guards, antiforgery-protected endpoints, Spanish errors; Razor screens deferred to the next Slice 2 cycle.
 - **Evidence:** `departamentos/class.crud.php:46-160` (create appends permission; update/delete by ID without tenant); `save.php`.
 - **Gates:** D-06, D-07.
 - **Tests:** D — delete rules; PG — tenant-scoped CRUD; W — screens; GM — n/a; ETL — n/a; SEC — IDOR/cross-category; A11Y — forms/tables.

@@ -155,7 +155,7 @@ public sealed class UserAdministrationTests
         await using PostgresTestDatabase database = await CreateMigratedAsync();
         await using BplaboralDbContext context = database.CreateContext();
         (AppUser admin, AppUser target) = await SeedAsync(context);
-        Department department = Department.Create(10, "Ventas", Now);
+        Department department = Department.Create(10, "Ventas", DepartmentCategory.Administrative, Now);
         context.Departments.Add(department);
         await context.SaveChangesAsync();
         context.UserDepartmentAccesses.Add(UserDepartmentAccess.Create(10, target.Id, department.Id));
