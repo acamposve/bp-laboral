@@ -111,7 +111,17 @@ public sealed class DocumentService : IDocumentService
             actorUserId,
             this.timeProvider.GetUtcNow());
         this.context.StoredDocuments.Add(document);
-        await this.context.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await this.context.SaveChangesAsync(cancellationToken);
+        }
+        catch (Exception)
+        {
+            // Compensating cleanup: never leave an orphaned file when the database write fails.
+            await this.fileStore.DeleteAsync(storedName, CancellationToken.None);
+            throw;
+        }
+
         return new DocumentUploadResult(DocumentOutcome.Success, ToView(document));
     }
 
@@ -139,10 +149,22 @@ public sealed class DocumentService : IDocumentService
             return new DocumentUploadResult(DocumentOutcome.NotFound);
         }
 
+        // The replacement is atomic at the metadata level: the new row and the deactivation of
+        // the old one commit together, so a failure cannot leave two active documents.
         DocumentUploadResult upload = await this.UploadAsync(content, originalName, contentType, actorUserId, cancellationToken);
         if (upload.Outcome != DocumentOutcome.Success)
         {
             return upload;
+        }
+
+        StoredDocument? replacement = upload.Document is null
+            ? null
+            : await this.context.StoredDocuments
+                .IgnoreQueryFilters()
+                .SingleOrDefaultAsync(document => document.Id == upload.Document!.Id, cancellationToken);
+        if (replacement is null)
+        {
+            return new DocumentUploadResult(DocumentOutcome.StorageUnavailable);
         }
 
         existing.Deactivate();

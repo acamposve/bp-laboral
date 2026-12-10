@@ -37,7 +37,7 @@ public sealed class DocumentsController : ControllerBase
     [HttpPost]
     [Authorize(Policy = AuthorizationPolicies.DocumentsUpdate)]
     [ValidateAntiForgeryToken]
-    [RequestSizeLimit(10 * 1024 * 1024)]
+    [RequestSizeLimit(UploadPolicy.DefaultMaxFileSizeBytes)]
     public async Task<IActionResult> Upload(
         [FromForm] UploadDocumentRequest request,
         CancellationToken cancellationToken)
