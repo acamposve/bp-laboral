@@ -731,7 +731,7 @@ A **task unit** is one top-level task or one child task: 84 + 6 = **90 units**. 
 
 - **Layer:** `Bplaboral.Domain`, `Bplaboral.Application`, `Bplaboral.Infrastructure`
 - **Depends on:** T2-02, T2-03 · **Parallel:** yes
-- **Status:** Blocked (D-02; T2-02/D-06)
+- **Status:** **Delivered (2026-12-10, CRUD base)** — `JobRole` aggregate with tenant+department+category+normalized-name uniqueness, composite tenant FK to departments, optional validated score/grade (no derivation: D-02 untouched), tenant-scoped service with explicit predicates, Razor screens in Spanish, antiforgery-protected endpoints; orphan quarantine belongs to the ETL slice.
 - **Evidence:** `cargos` (12 columns; 409 rows; 326 admin/83 workshop; 62 zero score; 69 blank grade; 26 orphan department; 14 category mismatch); `cargos/class.crud.php:72-240`.
 - **Gates:** D-02, D-06; D-01/D-03 resolved.
 - **Tests:** D — category/dept consistency and uniqueness; PG — constraints; W — n/a; GM — n/a; ETL — orphans; SEC — tenant scope; A11Y — n/a.

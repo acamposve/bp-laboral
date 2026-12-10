@@ -65,6 +65,12 @@ internal sealed class TestAuthenticationHandler : AuthenticationHandler<Authenti
                 claims.Add(new Claim(TenantClaimTypes.TenantId, "83"));
                 claims.Add(new Claim(TenantClaimTypes.TenantKind, "ReferenceTest"));
                 break;
+            case "customer-nojobs":
+                claims.Add(new Claim(TenantClaimTypes.TenantId, "10"));
+                claims.Add(new Claim(TenantClaimTypes.TenantKind, "Customer"));
+                AddCustomerPermissions(claims);
+                claims.RemoveAll(claim => claim.Type == TenantClaimTypes.Permission && claim.Value == AuthorizationPolicies.JobsRead);
+                break;
             case "incomplete":
                 // Authenticated, but no tenant claims. The tenant middleware must reject it.
                 break;
@@ -83,6 +89,7 @@ internal sealed class TestAuthenticationHandler : AuthenticationHandler<Authenti
         claims.Add(new Claim(TenantClaimTypes.Permission, AuthorizationPolicies.CompaniesRead));
         claims.Add(new Claim(TenantClaimTypes.Permission, AuthorizationPolicies.CompaniesUpdate));
         claims.Add(new Claim(TenantClaimTypes.Permission, AuthorizationPolicies.DepartmentsRead));
+        claims.Add(new Claim(TenantClaimTypes.Permission, AuthorizationPolicies.JobsRead));
         claims.Add(new Claim(TenantClaimTypes.Permission, AuthorizationPolicies.UsersRead));
         claims.Add(new Claim(TenantClaimTypes.Permission, AuthorizationPolicies.SharedCatalogRead));
         claims.Add(new Claim(TenantClaimTypes.Permission, AuthorizationPolicies.DocumentsRead));

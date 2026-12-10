@@ -67,6 +67,8 @@ public sealed class BplaboralDbContext : DbContext
 
     public DbSet<Department> Departments => this.Set<Department>();
 
+    public DbSet<JobRole> JobRoles => this.Set<JobRole>();
+
     public DbSet<UserDepartmentAccess> UserDepartmentAccesses => this.Set<UserDepartmentAccess>();
 
     public DbSet<UserManagementAudit> UserManagementAudits => this.Set<UserManagementAudit>();
@@ -301,6 +303,38 @@ public sealed class BplaboralDbContext : DbContext
             .HasPrincipalKey(entity => new { entity.TenantId, entity.Id })
             .OnDelete(DeleteBehavior.Cascade);
         access.HasQueryFilter(entity =>
+            this.isPlatformAdmin
+            || (this.isAuthenticated
+                && this.tenantKind == TenantKind.Customer
+                && entity.TenantId == this.tenantId));
+
+        var jobRole = modelBuilder.Entity<JobRole>();
+        jobRole.ToTable("job_roles");
+        jobRole.HasKey(entity => entity.Id);
+        // M-3: optimistic concurrency via the PostgreSQL system column.
+        jobRole.Property<uint>("xmin").IsRowVersion();
+        jobRole.HasAlternateKey(entity => new { entity.TenantId, entity.Id });
+        jobRole.Property(entity => entity.Name).HasMaxLength(200).IsRequired();
+        jobRole.Property(entity => entity.NormalizedName).HasMaxLength(200).IsRequired();
+        jobRole.Property(entity => entity.Category).HasConversion<int>();
+        jobRole.Property(entity => entity.Grade).HasMaxLength(JobRole.MaxGradeLength);
+        jobRole.Property(entity => entity.CreatedAt).HasColumnType("timestamptz");
+        jobRole.Property(entity => entity.UpdatedAt).HasColumnType("timestamptz");
+        // T2-05: uniqueness is tenant + department + category + normalized name.
+        jobRole.HasIndex(entity => new { entity.TenantId, entity.DepartmentId, entity.Category, entity.NormalizedName })
+            .IsUnique();
+        // T2-05: the department reference is composite by tenant so a job can never point at
+        // another tenant's department; the category match is enforced in the domain service.
+        jobRole.HasOne<Department>()
+            .WithMany()
+            .HasForeignKey(entity => new { entity.TenantId, entity.DepartmentId })
+            .HasPrincipalKey(entity => new { entity.TenantId, entity.Id })
+            .OnDelete(DeleteBehavior.Restrict);
+        jobRole.HasOne<Tenant>()
+            .WithMany()
+            .HasForeignKey(entity => entity.TenantId)
+            .OnDelete(DeleteBehavior.Restrict);
+        jobRole.HasQueryFilter(entity =>
             this.isPlatformAdmin
             || (this.isAuthenticated
                 && this.tenantKind == TenantKind.Customer
