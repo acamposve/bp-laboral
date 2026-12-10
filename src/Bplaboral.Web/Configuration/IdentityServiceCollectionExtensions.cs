@@ -42,6 +42,7 @@ public static class IdentityServiceCollectionExtensions
         services.AddScoped<Bplaboral.Application.Jobs.IJobAdminService, JobAdminService>();
         services.AddScoped<Bplaboral.Application.Jobs.IJobDescriptionService, JobDescriptionService>();
         services.AddScoped<Bplaboral.Application.Jobs.IJobHierarchyService, JobHierarchyService>();
+        services.AddScoped<Bplaboral.Application.Departments.IOrganizationChartService, OrganizationChartService>();
         services.AddScoped<Bplaboral.Application.Users.IUserAdministrationService, UserAdministrationService>();
         services.AddScoped<Bplaboral.Application.Catalogs.ISharedCatalogService, SharedCatalogService>();
         services.AddScoped<Bplaboral.Application.Catalogs.IReferenceCatalogAdminService, ReferenceCatalogAdminService>();

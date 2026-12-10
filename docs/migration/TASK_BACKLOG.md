@@ -791,7 +791,7 @@ A **task unit** is one top-level task or one child task: 84 + 6 = **90 units**. 
 
 - **Layer:** `Bplaboral.Application`, `Bplaboral.Infrastructure`, `Bplaboral.Web`
 - **Depends on:** T2-08 · **Parallel:** no
-- **Status:** Blocked (D-02)
+- **Status:** Blocked (D-04 sub-decisions NOM-1…NOM-7 Proposed, pending signature; D-02 resolved 2026-12-08)
 - **Evidence:** `cargos/class.crud.php:253-347` (detail adm), `:376-463` (detail taller); `formatodetallado=1`; only 9/409 cargos detailed; 277/73 all-zero factor rows.
 - **Gates:** **D-02**.
 - **Tests:** D — provenance state; PG — atomic factor+score+grade save; W — form/authz; GM — detailed score/grade; ETL — n/a; SEC — tenant; A11Y — form.
