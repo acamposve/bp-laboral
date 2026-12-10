@@ -79,6 +79,8 @@ public sealed class BplaboralDbContext : DbContext
 
     public DbSet<PayrollEntry> PayrollEntries => this.Set<PayrollEntry>();
 
+    public DbSet<CompensationPeriodInput> CompensationPeriodInputs => this.Set<CompensationPeriodInput>();
+
     public DbSet<JobValuation> JobValuations => this.Set<JobValuation>();
 
     public DbSet<SalaryBandParameter> SalaryBandParameters => this.Set<SalaryBandParameter>();
@@ -482,6 +484,8 @@ public sealed class BplaboralDbContext : DbContext
         jobValuation.Property(entity => entity.Grade).HasMaxLength(20);
         jobValuation.Property(entity => entity.FactorsJson).HasColumnType("jsonb");
         jobValuation.Property(entity => entity.ReasonCode).HasMaxLength(64);
+        jobValuation.Property(entity => entity.ScaleVersion).IsRequired();
+        jobValuation.Property(entity => entity.RecalculatedFromId);
         jobValuation.Property(entity => entity.CreatedAt).HasColumnType("timestamptz");
         jobValuation.HasIndex(entity => new { entity.TenantId, entity.JobRoleId, entity.CreatedAt });
         jobValuation.HasOne<JobRole>()
@@ -523,6 +527,26 @@ public sealed class BplaboralDbContext : DbContext
             .HasForeignKey(entity => entity.TenantId)
             .OnDelete(DeleteBehavior.Restrict);
         bandParameter.HasQueryFilter(entity =>
+            this.isPlatformAdmin
+            || (this.isAuthenticated
+                && this.tenantKind == TenantKind.Customer
+                && entity.TenantId == this.tenantId));
+
+        var resultInput = modelBuilder.Entity<CompensationPeriodInput>();
+        resultInput.ToTable("compensation_period_inputs");
+        resultInput.HasKey(entity => entity.Id);
+        resultInput.Property<uint>("xmin").IsRowVersion();
+        resultInput.Property(entity => entity.Sales).HasPrecision(18, 2);
+        resultInput.Property(entity => entity.Budget).HasPrecision(18, 2);
+        resultInput.Property(entity => entity.CreatedAt).HasColumnType("timestamptz");
+        resultInput.Property(entity => entity.UpdatedAt).HasColumnType("timestamptz");
+        resultInput.HasIndex(entity => new { entity.TenantId, entity.PeriodId }).IsUnique();
+        resultInput.HasOne<Period>()
+            .WithMany()
+            .HasForeignKey(entity => new { entity.TenantId, entity.PeriodId })
+            .HasPrincipalKey(entity => new { entity.TenantId, entity.Id })
+            .OnDelete(DeleteBehavior.Cascade);
+        resultInput.HasQueryFilter(entity =>
             this.isPlatformAdmin
             || (this.isAuthenticated
                 && this.tenantKind == TenantKind.Customer

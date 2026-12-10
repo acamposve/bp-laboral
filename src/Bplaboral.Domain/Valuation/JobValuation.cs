@@ -32,7 +32,9 @@ public sealed class JobValuation
         bool acreditacion,
         string? reasonCode,
         long actorUserId,
-        DateTimeOffset createdAt)
+        DateTimeOffset createdAt,
+        uint scaleVersion,
+        long? recalculatedFromId)
     {
         this.TenantId = tenantId;
         this.CompanyId = companyId;
@@ -48,6 +50,8 @@ public sealed class JobValuation
         this.ReasonCode = reasonCode;
         this.ActorUserId = actorUserId;
         this.CreatedAt = createdAt;
+        this.ScaleVersion = scaleVersion;
+        this.RecalculatedFromId = recalculatedFromId;
     }
 
     public long Id { get; private set; }
@@ -81,6 +85,11 @@ public sealed class JobValuation
 
     public DateTimeOffset CreatedAt { get; private set; }
 
+    /// <summary>PostgreSQL xmin of the scale used when the grade was derived.</summary>
+    public uint ScaleVersion { get; private set; }
+
+    public long? RecalculatedFromId { get; private set; }
+
     public static JobValuation CreateDetailed(
         long tenantId,
         long companyId,
@@ -92,7 +101,9 @@ public sealed class JobValuation
         string factorsJson,
         bool acreditacion,
         long actorUserId,
-        DateTimeOffset now)
+        DateTimeOffset now,
+        uint scaleVersion = 0,
+        long? recalculatedFromId = null)
     {
         ValidateKeys(tenantId, companyId, jobRoleId, actorUserId);
         if (canonicalScore is < 0 or > 1000)
@@ -102,7 +113,8 @@ public sealed class JobValuation
 
         return new JobValuation(
             tenantId, companyId, jobRoleId, category, canonicalScore, null, grade, gradeStatus,
-            factorsJson, ValuationProvenance.Detailed, acreditacion, null, actorUserId, now);
+            factorsJson, ValuationProvenance.Detailed, acreditacion, null, actorUserId, now,
+            scaleVersion, recalculatedFromId);
     }
 
     public static JobValuation CreateDirect(
@@ -115,7 +127,9 @@ public sealed class JobValuation
         GradeDerivationStatus gradeStatus,
         bool acreditacion,
         long actorUserId,
-        DateTimeOffset now)
+        DateTimeOffset now,
+        uint scaleVersion = 0,
+        long? recalculatedFromId = null)
     {
         ValidateKeys(tenantId, companyId, jobRoleId, actorUserId);
         if (directScore is < 0 or > 1000)
@@ -125,7 +139,8 @@ public sealed class JobValuation
 
         return new JobValuation(
             tenantId, companyId, jobRoleId, category, null, directScore, grade, gradeStatus,
-            null, ValuationProvenance.Direct, acreditacion, null, actorUserId, now);
+            null, ValuationProvenance.Direct, acreditacion, null, actorUserId, now,
+            scaleVersion, recalculatedFromId);
     }
 
     public static JobValuation CreateIncomplete(
@@ -135,14 +150,16 @@ public sealed class JobValuation
         ValuationCategory category,
         string reasonCode,
         long actorUserId,
-        DateTimeOffset now)
+        DateTimeOffset now,
+        uint scaleVersion = 0,
+        long? recalculatedFromId = null)
     {
         ValidateKeys(tenantId, companyId, jobRoleId, actorUserId);
         ArgumentException.ThrowIfNullOrWhiteSpace(reasonCode);
         return new JobValuation(
             tenantId, companyId, jobRoleId, category, null, null, null,
             GradeDerivationStatus.NotCalculable, null, ValuationProvenance.Incomplete, false,
-            reasonCode, actorUserId, now);
+            reasonCode, actorUserId, now, scaleVersion, recalculatedFromId);
     }
 
     private static void ValidateKeys(long tenantId, long companyId, long jobRoleId, long actorUserId)

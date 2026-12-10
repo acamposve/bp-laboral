@@ -25,7 +25,7 @@
 | Pinned EF tooling (`dotnet-ef` 10.0.15) | `.config/dotnet-tools.json` |
 | Aspire injection of the documented key | `src/Bplaboral.AppHost/AppHost.cs` |
 
-**Deliberately absent:** legacy table mappings, additional business entities, relationships, `IRepository<T>`, per-table repositories, CQRS/MediatR, ETL, grade derivation, and alternate formulas. Target tables are `valuation_score_snapshots`, `tenants`, `catalog_items`, `app_users`, `companies`, `company_sectors`, `company_product_services` and `company_matrices`, `company_salary_scales`, `company_salary_scale_bands` and `company_profile_audits`, `departments`, `user_department_access` and `user_management_audits`, `job_valuations` and `salary_band_parameters`; `catalog_items` has a normalized unique key for reference administration; `tenant_id_seq` allocates new customer ids while legacy tenant ids stay frozen; legacy schema remains unmapped and governed by the signed T0-03 dispositions.
+**Deliberately absent:** legacy table mappings, additional business entities, relationships, `IRepository<T>`, per-table repositories, CQRS/MediatR, ETL, grade derivation, and alternate formulas. Target tables are `valuation_score_snapshots`, `tenants`, `catalog_items`, `app_users`, `companies`, `company_sectors`, `company_product_services` and `company_matrices`, `company_salary_scales`, `company_salary_scale_bands` and `company_profile_audits`, `departments`, `user_department_access` and `user_management_audits`, `job_valuations`, `salary_band_parameters` and `compensation_period_inputs`; `catalog_items` has a normalized unique key for reference administration; `tenant_id_seq` allocates new customer ids while legacy tenant ids stay frozen; legacy schema remains unmapped and governed by the signed T0-03 dispositions.
 
 ---
 
@@ -130,7 +130,7 @@ CREATE TABLE IF NOT EXISTS "__EFMigrationsHistory" (
 );
 ```
 
-The empty baseline established the Slice 0 schema; the canonical table and the Slice 1 tenant foundation are the first approved target tables. Applying, reverting, and reapplying all nineteen migrations is verified against a real PostgreSQL server (§5). Automatic migration on startup is **not** enabled, and no production database update is authorised by this document (`D-08`).
+The empty baseline established the Slice 0 schema; the canonical table and the Slice 1 tenant foundation are the first approved target tables. Applying, reverting, and reapplying all twenty-one migrations is verified against a real PostgreSQL server (§5). Automatic migration on startup is **not** enabled, and no production database update is authorised by this document (`D-08`).
 
 ### 4.2 Deployment script: use the idempotent form
 

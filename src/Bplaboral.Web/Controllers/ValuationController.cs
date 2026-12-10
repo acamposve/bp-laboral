@@ -114,6 +114,36 @@ public sealed class ValuationController : Controller
         return this.RedirectToAction(nameof(this.Edit), new { jobRoleId });
     }
 
+    [HttpPost("valoracion/{jobRoleId:long}/recalcular")]
+    [Authorize(Policy = AuthorizationPolicies.ValuationManage)]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Recalculate(
+        long jobRoleId,
+        [FromForm] long valuationId,
+        CancellationToken cancellationToken)
+    {
+        IValuationDetailService? valuations = this.services.GetService<IValuationDetailService>();
+        if (valuations is null)
+        {
+            return this.StatusCode(StatusCodes.Status503ServiceUnavailable);
+        }
+
+        long? actorId = this.CurrentUserId();
+        if (actorId is null)
+        {
+            return this.Forbid();
+        }
+
+        ValuationSaveResult result = await valuations.RecalculateGradeAsync(
+            valuationId,
+            actorId.Value,
+            cancellationToken);
+        this.TempData["ValuationMessage"] = result.Outcome == ValuationSaveOutcome.Success
+            ? "Grado recalculado contra la escala vigente."
+            : MessageFor(result);
+        return this.RedirectToAction(nameof(this.Edit), new { jobRoleId });
+    }
+
     [HttpPost("valoracion/{jobRoleId:long}/directa")]
     [Authorize(Policy = AuthorizationPolicies.ValuationManage)]
     [ValidateAntiForgeryToken]

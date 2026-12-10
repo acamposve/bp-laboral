@@ -17,6 +17,7 @@ public enum AuthorizationResource
     Department = 12,
     Valuation = 15,
     SalaryBands = 16,
+    Results = 17,
     Job = 13,
     Payroll = 14,
 }
