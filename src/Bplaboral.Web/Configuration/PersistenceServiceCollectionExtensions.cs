@@ -1,4 +1,6 @@
+using Bplaboral.Application.Etl;
 using Bplaboral.Application.Tenancy;
+using Bplaboral.Infrastructure.Etl;
 using Bplaboral.Infrastructure.Persistence;
 using Bplaboral.ServiceDefaults;
 
@@ -69,6 +71,7 @@ public static class PersistenceServiceCollectionExtensions
 
         services.TryAddScoped<ITenantContextAccessor, UnresolvedTenantContextAccessor>();
         services.AddScoped<ValuationScoreSnapshotStore>();
+        services.AddScoped<ILegacyImportService, LegacyImportService>();
         services.AddDbContext<BplaboralDbContext>((provider, builder) =>
         {
             DatabaseOptions options = provider.GetRequiredService<IOptions<DatabaseOptions>>().Value;

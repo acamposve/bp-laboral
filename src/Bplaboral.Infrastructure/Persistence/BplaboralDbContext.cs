@@ -2,6 +2,7 @@ using Bplaboral.Application.Tenancy;
 using Bplaboral.Domain.Companies;
 using Bplaboral.Domain.Content;
 using Bplaboral.Domain.Departments;
+using Bplaboral.Domain.Etl;
 using Bplaboral.Domain.Identity;
 using Bplaboral.Domain.Tenancy;
 
@@ -75,6 +76,14 @@ public sealed class BplaboralDbContext : DbContext
     public DbSet<InterestLink> InterestLinks => this.Set<InterestLink>();
 
     public DbSet<StoredDocument> StoredDocuments => this.Set<StoredDocument>();
+
+    public DbSet<LegacyImportBatch> LegacyImportBatches => this.Set<LegacyImportBatch>();
+
+    public DbSet<LegacyImportStagingRow> LegacyImportStagingRows => this.Set<LegacyImportStagingRow>();
+
+    public DbSet<LegacyQuarantineRecord> LegacyQuarantineRecords => this.Set<LegacyQuarantineRecord>();
+
+    public DbSet<LegacyImportTarget> LegacyImportTargets => this.Set<LegacyImportTarget>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -365,6 +374,60 @@ public sealed class BplaboralDbContext : DbContext
         // Customer users are visible only inside their tenant; the platform admin may inspect
         // reference/test users. Login uses IgnoreQueryFilters because no tenant is resolved yet.
         user.HasQueryFilter(entity =>
+            this.isPlatformAdmin
+            || (this.isAuthenticated
+                && this.tenantKind == TenantKind.Customer
+                && entity.TenantId == this.tenantId));
+
+        // ETL tables (T1-15) are platform-admin operational data: no tenant query filter, the
+        // import service always reads them with IgnoreQueryFilters and the API gates access.
+        var legacyImportBatch = modelBuilder.Entity<LegacyImportBatch>();
+        legacyImportBatch.ToTable("legacy_import_batches");
+        legacyImportBatch.HasKey(entity => entity.Id);
+        legacyImportBatch.Property(entity => entity.BatchId).IsRequired();
+        legacyImportBatch.Property(entity => entity.SourceTable).HasMaxLength(100).IsRequired();
+        legacyImportBatch.Property(entity => entity.InputSha256).HasMaxLength(64).IsRequired();
+        legacyImportBatch.Property(entity => entity.StartedAtUtc).HasColumnType("timestamptz");
+        legacyImportBatch.Property(entity => entity.CompletedAtUtc).HasColumnType("timestamptz");
+        legacyImportBatch.HasIndex(entity => new { entity.SourceTable, entity.InputSha256, entity.Status });
+        legacyImportBatch.HasIndex(entity => entity.BatchId).IsUnique();
+
+        var legacyImportStagingRow = modelBuilder.Entity<LegacyImportStagingRow>();
+        legacyImportStagingRow.ToTable("legacy_import_staging_rows");
+        legacyImportStagingRow.HasKey(entity => entity.Id);
+        legacyImportStagingRow.Property(entity => entity.RowId).HasMaxLength(100).IsRequired();
+        legacyImportStagingRow.Property(entity => entity.ReferenceId).HasMaxLength(100).IsRequired();
+        legacyImportStagingRow.Property(entity => entity.Label).HasMaxLength(LegacyImportStagingRow.MaxLabelLength).IsRequired();
+        legacyImportStagingRow.HasIndex(entity => new { entity.BatchId, entity.RowId }).IsUnique();
+        legacyImportStagingRow.HasOne<LegacyImportBatch>()
+            .WithMany()
+            .HasForeignKey(entity => entity.BatchId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        var legacyQuarantineRecord = modelBuilder.Entity<LegacyQuarantineRecord>();
+        legacyQuarantineRecord.ToTable("legacy_quarantine_records");
+        legacyQuarantineRecord.HasKey(entity => entity.Id);
+        legacyQuarantineRecord.Property(entity => entity.RowId).HasMaxLength(100);
+        legacyQuarantineRecord.Property(entity => entity.RawPayload).HasMaxLength(LegacyQuarantineRecord.MaxRawPayloadLength).IsRequired();
+        legacyQuarantineRecord.Property(entity => entity.QuarantinedAtUtc).HasColumnType("timestamptz");
+        legacyQuarantineRecord.HasIndex(entity => new { entity.BatchId, entity.RowNumber });
+        legacyQuarantineRecord.HasOne<LegacyImportBatch>()
+            .WithMany()
+            .HasForeignKey(entity => entity.BatchId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        var legacyImportTarget = modelBuilder.Entity<LegacyImportTarget>();
+        legacyImportTarget.ToTable("legacy_import_targets");
+        legacyImportTarget.HasKey(entity => entity.Id);
+        legacyImportTarget.Property(entity => entity.ReferenceId).HasMaxLength(100).IsRequired();
+        legacyImportTarget.Property(entity => entity.Label).HasMaxLength(LegacyImportTarget.MaxLabelLength).IsRequired();
+        legacyImportTarget.Property(entity => entity.MergedAtUtc).HasColumnType("timestamptz");
+        legacyImportTarget.HasIndex(entity => new { entity.TenantId, entity.ReferenceId }).IsUnique();
+        legacyImportTarget.HasOne<Tenant>()
+            .WithMany()
+            .HasForeignKey(entity => entity.TenantId)
+            .OnDelete(DeleteBehavior.Restrict);
+        legacyImportTarget.HasQueryFilter(entity =>
             this.isPlatformAdmin
             || (this.isAuthenticated
                 && this.tenantKind == TenantKind.Customer
