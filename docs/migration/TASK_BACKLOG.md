@@ -641,7 +641,7 @@ A **task unit** is one top-level task or one child task: 84 + 6 = **90 units**. 
 
 - **Layer:** `Bplaboral.Infrastructure` (import), `Bplaboral.Application`; `tests/Bplaboral.IntegrationTests`
 - **Depends on:** T1-01…T1-13 · **Parallel:** no
-- **Status:** **Blocked (G-EVID/production authorization)** — D-01/D-06/D-07 resolved; staged synthetic ETL only.
+- **Status:** **Delivered (2026-12-10, staged synthetic ETL)** — staged import pipeline (hash → parse → validate → stage → merge) with explicit quarantine of every rejected row (missing/duplicate row id, unknown/reference tenant 83/0/1, zero date, malformed number, unknown category, orphan reference, invalid encoding), idempotent replay by source-table + SHA-256, deterministic reports with counts/checksums and no PII in logs or reports. Production data load remains gated by G-EVID + production authorization.
 - **Evidence:** snapshot 91 companies/users, 100 permissions, 244 countries, 101 sectors, 314 links, 57 glossary; 56 users on 0; 38 comma lists; 100 perms/91 users.
 - **Gates:** **D-01**, **D-06**, **D-07**.
 - **Tests:** D — n/a; PG — staged import; W — n/a; GM — n/a; ETL — counts/checksums/idempotency/zero dates/encoding/orphans; SEC — PII-safe logs; A11Y — n/a.
