@@ -81,7 +81,7 @@ public sealed class PayrollTests
         Assert.Equal(PeriodOutcome.Success, period.Outcome);
 
         var payroll = BuildPayroll(context, 10);
-        PayrollResult result = await payroll.CreateAsync(period.Period!.Id, job.Id, 1000m, 15000m, 0m, default);
+        PayrollResult result = await payroll.CreateAsync(period.Period!.Id, job.Id, 1000m, 15000m, 0m, null, default);
         Assert.Equal(PayrollOutcome.Success, result.Outcome);
         Assert.Equal(15.00m, result.Entry!.Factor);
         Assert.False(result.Entry.FactorOutOfRange);
@@ -89,16 +89,16 @@ public sealed class PayrollTests
         // One entry per job per period.
         Assert.Equal(
             PayrollOutcome.DuplicateEntry,
-            (await payroll.CreateAsync(period.Period!.Id, job.Id, 1000m, 15000m, 0m, default)).Outcome);
+            (await payroll.CreateAsync(period.Period!.Id, job.Id, 1000m, 15000m, 0m, null, default)).Outcome);
 
         // Close the period: mutations are rejected (NOM-7).
         await periods.CloseAsync(period.Period!.Id, default);
         Assert.Equal(
             PayrollOutcome.PeriodClosed,
-            (await payroll.CreateAsync(period.Period!.Id, job.Id, 1000m, 16000m, 0m, default)).Outcome);
+            (await payroll.CreateAsync(period.Period!.Id, job.Id, 1000m, 16000m, 0m, null, default)).Outcome);
         Assert.Equal(
             PayrollOutcome.PeriodClosed,
-            (await payroll.UpdateAsync(result.Entry!.Id, 1000m, 16000m, 0m, default)).Outcome);
+            (await payroll.UpdateAsync(result.Entry!.Id, 1000m, 16000m, 0m, null, default)).Outcome);
     }
 
     [Fact]
@@ -120,7 +120,7 @@ public sealed class PayrollTests
         PeriodResult period = await periods.CreateAsync(PeriodKind.Payroll, "Enero", Start, End, default);
 
         var payroll = BuildPayroll(context, 10);
-        Assert.Equal(PayrollOutcome.JobNotFound, (await payroll.CreateAsync(period.Period!.Id, foreignJob.Id, 1000m, 15000m, 0m, default)).Outcome);
+        Assert.Equal(PayrollOutcome.JobNotFound, (await payroll.CreateAsync(period.Period!.Id, foreignJob.Id, 1000m, 15000m, 0m, null, default)).Outcome);
         Assert.Empty(await context.PayrollEntries.IgnoreQueryFilters().ToListAsync());
     }
 

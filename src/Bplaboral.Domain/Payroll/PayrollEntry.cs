@@ -105,6 +105,17 @@ public sealed class PayrollEntry
         return (rounded, outOfRange);
     }
 
+    public void SetTenureYears(int? tenureYears)
+    {
+        if (tenureYears is < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(tenureYears));
+        }
+
+        this.TenureYears = tenureYears;
+        this.Touch();
+    }
+
     public void UpdateAmounts(decimal monthlySalary, decimal annualPackage, decimal foreignCurrencyMonthly)
     {
         if (monthlySalary <= 0m)
