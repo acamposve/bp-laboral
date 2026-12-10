@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | **Implementation baseline — Slice 0 complete; Slice 1 identity/authorization/company foundation underway (T0-10/T1-01/T1-02/T1-03/T1-04/T1-05/T1-06/T1-07/T1-08/T1-09 delivered, 2026-12-08); Slice 2–5 formula work partially gated** |
+| Status | **Implementation baseline — Slice 0 complete; Slice 1 identity/authorization/company foundation underway (T0-10/T1-01/T1-02/T1-03/T1-04/T1-05/T1-06/T1-07/T1-08/T1-09/T1-10 delivered, 2026-12-08); Slice 2–5 formula work partially gated** |
 | Version | 0.28 |
 | Date | 2026-12-08 |
 | Governing documents | [`constitution.md`](../../constitution.md) (binding; amendments A-001, A-002, **A-003**); [`docs/adr/0001-pin-dotnet-lts.md`](../adr/0001-pin-dotnet-lts.md) (Accepted; SDK pin superseded); [`docs/adr/0002-sdk-11-0-100-pin.md`](../adr/0002-sdk-11-0-100-pin.md) (Accepted) |
@@ -42,7 +42,7 @@
 | ADRs | **ADR 0001 Accepted** for the .NET LTS baseline; **ADR 0002 Accepted** re-pins SDK `11.0.100`; no other ADRs present | `docs/adr/0001-pin-dotnet-lts.md`, `docs/adr/0002-sdk-11-0-100-pin.md` |
 | Migration reports | **None present** | same |
 | Table map | **Final signed map exists.** 41 keep / 0 owner-confirmation / 33 dead/archive in `table_reconciliation.owner.csv`; 33/33 archive records complete; template remains 74/74 `UNRESOLVED` | `docs/decisions/decision-d-01-final-003.md`; `table_reconciliation.owner.csv`; §2.3 |
-| Tests / CI | **Seven harness axes exist** (221 backend cases + 1 axe scan across five test projects, plus Python scanner/evidence tests); CI includes secret/PII scans, dependency audit, migration drift, and 14-day artifact retention (T0-09) | `dotnet test` results; `.github/workflows/*`; §3.7 |
+| Tests / CI | **Seven harness axes exist** (230 backend cases + 1 axe scan across five test projects, plus Python scanner/evidence tests); CI includes secret/PII scans, dependency audit, migration drift, and 14-day artifact retention (T0-09) | `dotnet test` results; `.github/workflows/*`; §3.7 |
 | Implementation position | **Slice 0 foundation complete; Slice 1 authorized (2026-12-08).** No business capability is faithfully migrated yet; Domain has only score arithmetic and grade lookup. | §4.1/§4.2; fidelity audit |
 
 ### 1.2 What this plan delivers
@@ -512,9 +512,9 @@ Strictly: S0 → S1 → S2 → S3. S4 depends on S1 (organizational levels and c
 
 **Tasks:** T1-01 … T1-16.
 
-**Delivered (2026-12-08):** T0-10 (default-deny auth, antiforgery, secure cookies, sanitized errors), T1-01 (tenant model), T1-02 (claims resolution, filters, PostgreSQL cross-tenant matrix), T1-05 (login/logout, lockout, status/trial, PBKDF2 and reset-only legacy gate), T1-06 (30-day least-privilege trial and reference-tenant denial), T1-03 (transactional company onboarding), T1-04 (profile and validated salary scales), T1-09 (user-department scope relation), T1-07 (explicit resource/action policy catalog and handler), T1-08 (30-flag legacy mapping, no 22/8, deferred flags deny). T1-10…T1-16 remain in dependency order.
+**Delivered (2026-12-08):** T0-10 (default-deny auth, antiforgery, secure cookies, sanitized errors), T1-01 (tenant model), T1-02 (claims resolution, filters, PostgreSQL cross-tenant matrix), T1-05 (login/logout, lockout, status/trial, PBKDF2 and reset-only legacy gate), T1-06 (30-day least-privilege trial and reference-tenant denial), T1-03 (transactional company onboarding), T1-04 (profile and validated salary scales), T1-09 (user-department scope relation), T1-10 (tenant-scoped user administration), T1-07 (explicit resource/action policy catalog and handler), T1-08 (30-flag legacy mapping, no 22/8, deferred flags deny). T1-11…T1-16 remain in dependency order.
 
-**Backlog note.** `TASK_BACKLOG.md` was rebaselined on 2026-12-08: T1-01/T1-02/T1-03/T1-05/T1-06/T1-07/T1-08 are Done; T1-10…T1-13 are Ready by prerequisite; T1-14…T1-16 remain gated. The plan is authoritative for sequencing.
+**Backlog note.** `TASK_BACKLOG.md` was rebaselined on 2026-12-08: T1-01/T1-02/T1-03/T1-05/T1-06/T1-07/T1-08 are Done; T1-11…T1-13 are Ready by prerequisite; T1-14…T1-16 remain gated. The plan is authoritative for sequencing.
 
 ### 4.3 Slice 2 — Departments, salary scales, jobs, descriptions, job valuation
 
@@ -846,6 +846,7 @@ The .NET 10 scaffold (T0-01/T0-02), EF baseline (T0-06a), PostgreSQL readiness (
 
 | Date | Version | Change | Author |
 |---|---|---|---|
+| 2026-12-08 | 0.35 | **T1-10 delivered:** tenant-scoped user CRUD, role ceilings, self-protection, explicit password reset and audit; 230 backend tests pass. | Migration lead |
 | 2026-12-08 | 0.34 | **T1-09 delivered:** normalized user-department access, tenant-consistent FKs, explicit department policies and legacy comma-list quarantine; 221 backend tests pass. | Migration lead |
 | 2026-12-08 | 0.33 | **T1-04 delivered:** tenant-scoped company profile, audited changes and server-validated salary-scale bands with explicit gaps/overlaps; 212 backend tests pass. | Migration lead |
 | 2026-12-08 | 0.32 | **T1-03 delivered:** transactional company onboarding, admin link, shared sector/product links and default matrices; 203 backend tests pass. | Migration lead |
@@ -1066,7 +1067,7 @@ Every mapping is provisional; final routes require the URL compatibility test (T
 
 - Commands and results:
   - `~/.dotnet/dotnet build BPlaboral.slnx -warnaserror` — **PASS** (0 warnings, 0 errors)
-  - Ephemeral PostgreSQL 18.6 + `BPLABORAL_REQUIRE_POSTGRES=1 ~/.dotnet/dotnet test BPlaboral.slnx --filter "Category!=Accessibility"` — **PASS** (221 passed, 0 failed, 0 skipped: Unit 59, TestHarness 24, Integration 57, Web 81)
+  - Ephemeral PostgreSQL 18.6 + `BPLABORAL_REQUIRE_POSTGRES=1 ~/.dotnet/dotnet test BPlaboral.slnx --filter "Category!=Accessibility"` — **PASS** (230 passed, 0 failed, 0 skipped: Unit 59, TestHarness 24, Integration 63, Web 84)
   - `~/.dotnet/dotnet format BPlaboral.slnx --verify-no-changes --no-restore` — **PASS**
   - `python3 scripts/scan_secrets.py` / `scan_pii.py` — **PASS** (169 paths each)
   - `python3 scripts/check_table_dispositions.py` — **PASS** (74 tables; keep=41, dead/archive=33)

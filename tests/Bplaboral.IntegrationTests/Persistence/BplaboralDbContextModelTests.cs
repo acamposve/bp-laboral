@@ -51,7 +51,7 @@ public sealed class BplaboralDbContextModelTests
                 && property.PropertyType.GetGenericTypeDefinition() == typeof(DbSet<>))
             .ToArray();
 
-        Assert.Equal(13, dbSets.Length);
+        Assert.Equal(14, dbSets.Length);
         Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.ValuationScoreSnapshots));
         Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.Tenants));
         Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.CatalogItems));
@@ -65,6 +65,7 @@ public sealed class BplaboralDbContextModelTests
         Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.CompanyProfileAudits));
         Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.Departments));
         Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.UserDepartmentAccesses));
+        Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.UserManagementAudits));
     }
 
     [Fact]
@@ -91,6 +92,7 @@ public sealed class BplaboralDbContextModelTests
                 nameof(SalaryScaleBand),
                 nameof(Tenant),
                 nameof(UserDepartmentAccess),
+                nameof(UserManagementAudit),
                 nameof(ValuationScoreSnapshot),
             ],
             entities);
