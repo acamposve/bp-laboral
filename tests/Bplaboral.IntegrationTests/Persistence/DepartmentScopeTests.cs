@@ -119,8 +119,8 @@ public sealed class DepartmentScopeTests
         Tenant customer = Tenant.CreateCustomer(10, "Cliente sintético");
         Tenant other = Tenant.CreateCustomer(11, "Otro cliente sintético");
         AppUser user = AppUser.Create(10, "scope@example.invalid", "scope@example.invalid", "synthetic-hash", UserRole.Customer, false, null, false, Now);
-        Department sales = Department.Create(10, "Ventas", Now);
-        Department operations = Department.Create(10, "Operaciones", Now);
+        Department sales = Department.Create(10, "Ventas", DepartmentCategory.Administrative, Now);
+        Department operations = Department.Create(10, "Operaciones", DepartmentCategory.Workshop, Now);
         context.Tenants.AddRange(reference, customer, other);
         context.AppUsers.Add(user);
         context.Departments.AddRange(sales, operations);

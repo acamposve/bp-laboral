@@ -13,6 +13,14 @@ public static class SecurityApplicationBuilderExtensions
             context.Response.Headers["X-Frame-Options"] = "DENY";
             context.Response.Headers["Referrer-Policy"] = "no-referrer";
             context.Response.Headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
+
+            // M-4: strict CSP. The app uses no inline handlers and only self-hosted assets;
+            // frame-ancestors 'none' doubles X-Frame-Options for modern browsers.
+            context.Response.Headers["Content-Security-Policy"] =
+                "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; " +
+                "font-src 'self'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; " +
+                "base-uri 'self'; object-src 'none'";
+
             await next(context);
         });
     }

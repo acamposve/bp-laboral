@@ -494,3 +494,6 @@ $RECYCLE.BIN/
 # Do not remove these rules and do not force-add files from this directory.
 # ---------------------------------------------------------------------------
 /Legacy/
+
+# DataProtection key ring (development fallback) — never commit keys.
+keys/

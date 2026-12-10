@@ -87,6 +87,56 @@ public sealed class AccountFlowTests
         Assert.DoesNotContain("Salir", await client.GetStringAsync("/Home/Privacy"), StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task Legacy_route_redirects_to_dashboard_for_authenticated_cookie()
+    {
+        // H-1: legacy redirects must run after authentication so a signed-in user hitting a
+        // legacy session route lands on the dashboard instead of being treated as anonymous.
+        using var factory = new WebApplicationFactory<Program>()
+            .WithWebHostBuilder(builder =>
+            {
+                builder.UseEnvironment("Development");
+                builder.ConfigureTestServices(services =>
+                    services.AddSingleton<IUserAuthenticationService, SyntheticAuthenticationService>());
+            });
+        using HttpClient client = factory.CreateClient(
+            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+        string loginToken = ExtractAntiforgeryToken(await client.GetStringAsync("/cuenta/iniciar-sesion"));
+        HttpResponseMessage login = await client.PostAsync(
+            "/cuenta/iniciar-sesion",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["Email"] = SyntheticAuthenticationService.Email,
+                ["Password"] = SyntheticAuthenticationService.Password,
+                ["__RequestVerificationToken"] = loginToken,
+            }));
+        Assert.Equal(HttpStatusCode.Redirect, login.StatusCode);
+
+        HttpResponseMessage legacy = await client.GetAsync("/dashboard");
+        Assert.True(
+            legacy.StatusCode is HttpStatusCode.Redirect or HttpStatusCode.OK,
+            $"Unexpected legacy-route status for authenticated user: {legacy.StatusCode}");
+        Assert.DoesNotContain("/cuenta/iniciar-sesion", legacy.Headers.Location?.ToString() ?? string.Empty, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Responses_carry_strict_content_security_policy()
+    {
+        // M-4: the strict CSP header is present on every response.
+        using var factory = new WebApplicationFactory<Program>()
+            .WithWebHostBuilder(builder => builder.UseEnvironment("Development"));
+        using HttpClient client = factory.CreateClient();
+
+        HttpResponseMessage response = await client.GetAsync("/cuenta/iniciar-sesion");
+        Assert.True(
+            response.Headers.TryGetValues("Content-Security-Policy", out IEnumerable<string>? values));
+        string csp = Assert.Single(values!);
+        Assert.Contains("default-src 'self'", csp, StringComparison.Ordinal);
+        Assert.Contains("frame-ancestors 'none'", csp, StringComparison.Ordinal);
+        Assert.Contains("object-src 'none'", csp, StringComparison.Ordinal);
+    }
+
     private static string ExtractAntiforgeryToken(string html)
     {
         Match match = Regex.Match(
