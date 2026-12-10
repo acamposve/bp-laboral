@@ -425,6 +425,11 @@ namespace Bplaboral.Infrastructure.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<string>("NormalizedName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
                     b.Property<long>("TenantId")
                         .HasColumnType("bigint");
 
@@ -433,6 +438,9 @@ namespace Bplaboral.Infrastructure.Migrations
                     b.HasIndex("IsShared");
 
                     b.HasIndex("TenantId", "CatalogType");
+
+                    b.HasIndex("TenantId", "CatalogType", "NormalizedName")
+                        .IsUnique();
 
                     b.ToTable("catalog_items", (string)null);
                 });

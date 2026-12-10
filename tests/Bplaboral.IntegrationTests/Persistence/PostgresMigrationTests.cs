@@ -37,7 +37,7 @@ public sealed class PostgresMigrationTests
         await context.Database.MigrateAsync();
 
         string[] applied = (await context.Database.GetAppliedMigrationsAsync()).ToArray();
-        Assert.Equal(8, applied.Length);
+        Assert.Equal(9, applied.Length);
         Assert.Contains(applied, name => name.Contains("InitialInfrastructureBaseline", StringComparison.Ordinal));
         Assert.Contains(applied, name => name.Contains("AddValuationScoreSnapshots", StringComparison.Ordinal));
         Assert.Contains(applied, name => name.Contains("AddTenantFoundation", StringComparison.Ordinal));
@@ -46,6 +46,7 @@ public sealed class PostgresMigrationTests
         Assert.Contains(applied, name => name.Contains("AddCompanyProfileScales", StringComparison.Ordinal));
         Assert.Contains(applied, name => name.Contains("AddDepartmentScope", StringComparison.Ordinal));
         Assert.Contains(applied, name => name.Contains("AddUserAdministration", StringComparison.Ordinal));
+        Assert.Contains(applied, name => name.Contains("AddReferenceCatalogAdmin", StringComparison.Ordinal));
 
         IReadOnlyList<string> tables = await database.GetTableNamesAsync();
         Assert.Equal(["__EFMigrationsHistory", "app_users", "catalog_items", "companies", "company_matrices", "company_product_services", "company_profile_audits", "company_salary_scale_bands", "company_salary_scales", "company_sectors", "departments", "tenants", "user_department_access", "user_management_audits", "valuation_score_snapshots"], tables);
@@ -82,7 +83,7 @@ public sealed class PostgresMigrationTests
         await context.Database.GetService<IMigrator>().MigrateAsync("0");
         await context.Database.MigrateAsync();
 
-        Assert.Equal(8, (await context.Database.GetAppliedMigrationsAsync()).Count());
+        Assert.Equal(9, (await context.Database.GetAppliedMigrationsAsync()).Count());
         Assert.Equal(["__EFMigrationsHistory", "app_users", "catalog_items", "companies", "company_matrices", "company_product_services", "company_profile_audits", "company_salary_scale_bands", "company_salary_scales", "company_sectors", "departments", "tenants", "user_department_access", "user_management_audits", "valuation_score_snapshots"], await database.GetTableNamesAsync());
     }
 
@@ -103,7 +104,7 @@ public sealed class PostgresMigrationTests
         await context.Database.ExecuteSqlRawAsync(script);
         await context.Database.ExecuteSqlRawAsync(script);
 
-        Assert.Equal(8, (await context.Database.GetAppliedMigrationsAsync()).Count());
+        Assert.Equal(9, (await context.Database.GetAppliedMigrationsAsync()).Count());
         Assert.Equal(["__EFMigrationsHistory", "app_users", "catalog_items", "companies", "company_matrices", "company_product_services", "company_profile_audits", "company_salary_scale_bands", "company_salary_scales", "company_sectors", "departments", "tenants", "user_department_access", "user_management_audits", "valuation_score_snapshots"], await database.GetTableNamesAsync());
     }
 
@@ -147,7 +148,7 @@ public sealed class PostgresMigrationTests
         await context.Database.MigrateAsync();
         await context.Database.MigrateAsync();
 
-        Assert.Equal(8, (await context.Database.GetAppliedMigrationsAsync()).Count());
+        Assert.Equal(9, (await context.Database.GetAppliedMigrationsAsync()).Count());
         Assert.Equal(["__EFMigrationsHistory", "app_users", "catalog_items", "companies", "company_matrices", "company_product_services", "company_profile_audits", "company_salary_scale_bands", "company_salary_scales", "company_sectors", "departments", "tenants", "user_department_access", "user_management_audits", "valuation_score_snapshots"], await database.GetTableNamesAsync());
     }
 }

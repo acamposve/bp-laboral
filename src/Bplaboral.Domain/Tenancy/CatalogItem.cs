@@ -20,6 +20,7 @@ public sealed class CatalogItem
         this.TenantId = tenantId;
         this.CatalogType = catalogType;
         this.Name = name;
+        this.NormalizedName = name.ToLowerInvariant();
         this.IsShared = isShared;
         this.IsActive = true;
         this.CreatedAt = createdAt;
@@ -32,6 +33,8 @@ public sealed class CatalogItem
     public CatalogType CatalogType { get; private set; }
 
     public string Name { get; private set; } = string.Empty;
+
+    public string NormalizedName { get; private set; } = string.Empty;
 
     /// <summary>True only for the approved read-only shared catalogs.</summary>
     public bool IsShared { get; private set; }
@@ -75,6 +78,22 @@ public sealed class CatalogItem
         this.IsActive = false;
     }
 
+    public void Activate()
+    {
+        this.IsActive = true;
+    }
+
+    public void Rename(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name) || name.Trim().Length > 200)
+        {
+            throw new ArgumentException("A catalog item name is required and must be at most 200 characters.", nameof(name));
+        }
+
+        this.Name = name.Trim();
+        this.NormalizedName = this.Name.ToLowerInvariant();
+    }
+
     /// <summary>Operational/reference row for a reference/test tenant; never shared.</summary>
     public static CatalogItem CreateReferenceItem(
         Tenant owner,
@@ -103,9 +122,9 @@ public sealed class CatalogItem
             throw new ArgumentOutOfRangeException(nameof(catalogType));
         }
 
-        if (string.IsNullOrWhiteSpace(name))
+        if (string.IsNullOrWhiteSpace(name) || name.Trim().Length > 200)
         {
-            throw new ArgumentException("A catalog item name is required.", nameof(name));
+            throw new ArgumentException("A catalog item name is required and must be at most 200 characters.", nameof(name));
         }
 
         return new CatalogItem(
