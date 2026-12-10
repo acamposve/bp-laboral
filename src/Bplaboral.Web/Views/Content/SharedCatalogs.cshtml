@@ -1,0 +1,65 @@
+@model Bplaboral.Web.Models.SharedCatalogScreenModel
+@{
+    ViewData["Title"] = "Catálogos compartidos";
+}
+
+<h1 id="main-content">Catálogos compartidos</h1>
+
+<p>Estos catálogos son de solo lectura y son administrados por la plataforma.</p>
+
+<section aria-labelledby="shared-filter-heading">
+    <h2 id="shared-filter-heading">Filtrar por tipo</h2>
+    <nav aria-label="Filtro de catálogos">
+        <ul class="nav nav-pills">
+            <li class="nav-item">
+                <a class="nav-link @(Model.SelectedType is null ? "active" : string.Empty)"
+                   asp-controller="Content" asp-action="SharedCatalogs">Todos</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link @(Model.SelectedType == Bplaboral.Domain.Tenancy.CatalogType.Competency ? "active" : string.Empty)"
+                   asp-controller="Content" asp-action="SharedCatalogs" asp-route-type="@Bplaboral.Domain.Tenancy.CatalogType.Competency">Competencias</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link @(Model.SelectedType == Bplaboral.Domain.Tenancy.CatalogType.Sector ? "active" : string.Empty)"
+                   asp-controller="Content" asp-action="SharedCatalogs" asp-route-type="@Bplaboral.Domain.Tenancy.CatalogType.Sector">Sectores</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link @(Model.SelectedType == Bplaboral.Domain.Tenancy.CatalogType.ProductService ? "active" : string.Empty)"
+                   asp-controller="Content" asp-action="SharedCatalogs" asp-route-type="@Bplaboral.Domain.Tenancy.CatalogType.ProductService">Productos y servicios</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link @(Model.SelectedType == Bplaboral.Domain.Tenancy.CatalogType.Glossary ? "active" : string.Empty)"
+                   asp-controller="Content" asp-action="SharedCatalogs" asp-route-type="@Bplaboral.Domain.Tenancy.CatalogType.Glossary">Glosario</a>
+            </li>
+        </ul>
+    </nav>
+</section>
+
+<section aria-labelledby="shared-list-heading">
+    <h2 id="shared-list-heading">Elementos</h2>
+    @if (Model.Items.Count == 0)
+    {
+        <p>No hay elementos para el filtro seleccionado.</p>
+    }
+    else
+    {
+        <table class="table table-striped">
+            <caption>Elementos del catálogo compartido</caption>
+            <thead>
+                <tr>
+                    <th scope="col">Nombre</th>
+                    <th scope="col">Tipo</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model.Items)
+                {
+                    <tr>
+                        <th scope="row">@item.Name</th>
+                        <td>@item.CatalogType</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</section>
