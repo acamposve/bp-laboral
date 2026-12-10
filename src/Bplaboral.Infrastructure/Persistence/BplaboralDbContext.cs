@@ -338,6 +338,12 @@ public sealed class BplaboralDbContext : DbContext
             .WithMany()
             .HasForeignKey(entity => entity.TenantId)
             .OnDelete(DeleteBehavior.Restrict);
+        // Reporting line: a job can only report to a job of the same tenant (composite FK).
+        jobRole.HasOne<JobRole>()
+            .WithMany()
+            .HasForeignKey(entity => new { entity.TenantId, entity.ParentJobRoleId })
+            .HasPrincipalKey(entity => new { entity.TenantId, entity.Id })
+            .OnDelete(DeleteBehavior.Restrict);
         jobRole.HasQueryFilter(entity =>
             this.isPlatformAdmin
             || (this.isAuthenticated

@@ -95,7 +95,7 @@ A **task unit** is one top-level task or one child task: 84 + 6 = **90 units**. 
 | Done and merged into `main` | 16 (17.8%) | S0: 15 of 21 units; S2: T2-08. All are ancestors of `origin/main`. |
 | Done only in a working branch | 0 | PR #27 adds the D-03 service and decision record but marks no task Done. |
 | Awaiting review | 0 tasks; 1 change set | PR #27, `feat/d-03-grade-derivation`, both required CI checks pass, not merged. |
-| Blocked by an open decision gate | 65 | Status cites D-02, D-04, D-05, D-06, D-07 or D-08 (D-01 references no longer block). |
+| Blocked by an open decision gate | 65 | Status cites D-02, D-04, D-05, D-06, D-07 or D-08 (D-01 references no longer block). *Count as of 2026-12-07; D-02/D-06/D-07 were resolved on 2026-12-08 and no longer block.* |
 | Blocked by an unmet prerequisite only | 6 | T0-04 (production authorization), T2-06 (T2-05 dependency), T3-16/T4-09/T5-09/T5-12 (slice prerequisites). |
 | Ready (owner input or acceptance) | 2 | T0-06b (data-convention approval) and T0-15 (Slice 0 acceptance review). |
 | Split parent awaiting child | 1 | T0-06 (parent); T0-06b is the open child. |
@@ -731,7 +731,7 @@ A **task unit** is one top-level task or one child task: 84 + 6 = **90 units**. 
 
 - **Layer:** `Bplaboral.Domain`, `Bplaboral.Application`, `Bplaboral.Infrastructure`
 - **Depends on:** T2-02, T2-03 · **Parallel:** yes
-- **Status:** **Delivered (2026-12-10, CRUD base)** — `JobRole` aggregate with tenant+department+category+normalized-name uniqueness, composite tenant FK to departments, optional validated score/grade (no derivation: D-02 untouched), tenant-scoped service with explicit predicates, Razor screens in Spanish, antiforgery-protected endpoints; orphan quarantine belongs to the ETL slice.
+- **Status:** **Delivered (2026-12-10, CRUD base)** — `JobRole` aggregate with tenant+department+category+normalized-name uniqueness, composite tenant FK to departments, optional validated score/grade (no derivation: D-02 untouched), tenant-scoped service with explicit predicates, Razor screens in Spanish, antiforgery-protected endpoints; orphan quarantine belongs to the ETL slice. **Extended (2026-12-10): reporting line** — `ParentJobRoleId` with composite tenant FK, self-reference/cycle rejection and hierarchy editor.
 - **Evidence:** `cargos` (12 columns; 409 rows; 326 admin/83 workshop; 62 zero score; 69 blank grade; 26 orphan department; 14 category mismatch); `cargos/class.crud.php:72-240`.
 - **Gates:** D-02, D-06; D-01/D-03 resolved.
 - **Tests:** D — category/dept consistency and uniqueness; PG — constraints; W — n/a; GM — n/a; ETL — orphans; SEC — tenant scope; A11Y — n/a.
@@ -773,7 +773,7 @@ A **task unit** is one top-level task or one child task: 84 + 6 = **90 units**. 
 
 - **Layer:** `Bplaboral.Domain`, `Bplaboral.Infrastructure`
 - **Depends on:** T2-05 · **Parallel:** yes
-- **Status:** **Done (2026-12-06)** — pure service plus canonical PostgreSQL persistence under T2-08-SCORE-PURE-001 and T2-08-PERSISTENCE-001; D-02/D-04 remain partially open outside T2-08
+- **Status:** **Done (2026-12-06)** — pure service plus canonical PostgreSQL persistence under T2-08-SCORE-PURE-001 and T2-08-PERSISTENCE-001; D-02/D-04 remain partially open outside T2-08 *(historical; D-02 resolved 2026-12-08, D-04 proposals in `constitution.md` §12)*
 - **Evidence:** `constitution.md:61`; `docs/decisions/decision-t2-08.md` (T2-08-SCORE-PURE-001); `docs/decisions/decision-t2-08-persistence-001.md` (T2-08-PERSISTENCE-001); `src/Bplaboral.Domain/Valuation`; `src/Bplaboral.Infrastructure/Persistence/ValuationScoreSnapshot*`; migration `AddValuationScoreSnapshots`.
 - **Verification (2026-12-06):** Domain: 16 unit tests pass (14/12 sets, null/missing, zero, negative/unknown, 1001 per factor, total >1000, decimal rejection). PostgreSQL: persistence test proves calculated/direct/incomplete provenance, legacy retention, and 14-factor JSON detail. Backend 114/114 with PostgreSQL, 0 skipped; axe 1/1.
 - **CI verification (2026-12-06):** backend [47718498576](https://github.com/acamposve/bp-laboral/actions/runs/47718498576) — PASS, 114/114, 0 skipped, including migration apply/rollback/idempotency and canonical persistence; web/accessibility [47718498636](https://github.com/acamposve/bp-laboral/actions/runs/47718498636) — axe 1/1; web 48/49 with 1 readiness skip.
@@ -819,9 +819,9 @@ A **task unit** is one top-level task or one child task: 84 + 6 = **90 units**. 
 
 - **Layer:** `Bplaboral.Domain`, `Bplaboral.Application`
 - **Depends on:** T2-09/T2-10 · **Parallel:** no
-- **Status:** Blocked (D-02; T2-09/T2-10 dependency)
+- **Status:** Blocked (T2-09/T2-10 dependency only; D-02 resolved 2026-12-08)
 - **Evidence:** `cargos/class.crud.php:1300-1336` (`minimo <= puntaje <= maximo`, category); `escalas/class.crud.php:206-256` (re-derive `cargos.grado` only); snapshot 156/298 + 31/72 grade disagreements.
-- **Gates:** **D-02**; D-03 approved. Base derivation service exists; persistence/re-grade integration remains gated.
+- **Gates:** D-02 and D-03 approved (D-03 Option A: derived-only, no manual override). Base derivation service exists; persistence/re-grade integration waits only on T2-09/T2-10.
 - **Tests:** D — lookup boundaries/staleness; PG — persisted vs derived; W — grade display; GM — threshold cases; ETL — n/a; SEC — n/a; A11Y — n/a.
 - **Acceptance criteria:**
   - Grade lookup uses the company+category scale and inclusive bounds; no match is explicit.

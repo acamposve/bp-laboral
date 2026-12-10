@@ -56,6 +56,9 @@ public sealed class JobRole
 
     public bool IsActive { get; private set; }
 
+    /// <summary>Reporting line (T2-05 extension): the job this one reports to, within the same tenant. Null = top of its line.</summary>
+    public long? ParentJobRoleId { get; private set; }
+
     public DateTimeOffset CreatedAt { get; private set; }
 
     public DateTimeOffset UpdatedAt { get; private set; }
@@ -108,6 +111,21 @@ public sealed class JobRole
     public void Reactivate()
     {
         this.IsActive = true;
+        this.Touch();
+    }
+
+    /// <summary>
+    /// Assigns or clears the reporting line. Self-reference is rejected here; cycle
+    /// detection needs the whole chain and belongs to the application service.
+    /// </summary>
+    public void AssignParent(long? parentJobRoleId)
+    {
+        if (parentJobRoleId == this.Id)
+        {
+            throw new ArgumentException("A job cannot report to itself.", nameof(parentJobRoleId));
+        }
+
+        this.ParentJobRoleId = parentJobRoleId;
         this.Touch();
     }
 
