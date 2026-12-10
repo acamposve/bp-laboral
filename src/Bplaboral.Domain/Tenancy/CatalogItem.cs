@@ -70,6 +70,11 @@ public sealed class CatalogItem
         return Create(owner, catalogType, name, isShared: true, createdAt);
     }
 
+    public void Deactivate()
+    {
+        this.IsActive = false;
+    }
+
     /// <summary>Operational/reference row for a reference/test tenant; never shared.</summary>
     public static CatalogItem CreateReferenceItem(
         Tenant owner,

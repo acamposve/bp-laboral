@@ -6,6 +6,9 @@ namespace Bplaboral.Domain.Tenancy;
 /// </summary>
 public sealed class Tenant
 {
+    /// <summary>The approved reference/test tenant that owns customer-readable shared catalogs.</summary>
+    public const long SharedCatalogTenantId = 83;
+
     private Tenant()
     {
     }

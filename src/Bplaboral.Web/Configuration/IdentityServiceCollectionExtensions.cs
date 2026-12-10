@@ -1,5 +1,6 @@
 using Bplaboral.Application.Companies;
 using Bplaboral.Application.Identity;
+using Bplaboral.Infrastructure.Catalogs;
 using Bplaboral.Infrastructure.Companies;
 using Bplaboral.Infrastructure.Departments;
 using Bplaboral.Infrastructure.Identity;
@@ -35,6 +36,7 @@ public static class IdentityServiceCollectionExtensions
         services.AddScoped<ICompanyProfileService, CompanyProfileService>();
         services.AddScoped<Bplaboral.Application.Departments.IDepartmentScopeService, DepartmentScopeService>();
         services.AddScoped<Bplaboral.Application.Users.IUserAdministrationService, UserAdministrationService>();
+        services.AddScoped<Bplaboral.Application.Catalogs.ISharedCatalogService, SharedCatalogService>();
         return services;
     }
 }
