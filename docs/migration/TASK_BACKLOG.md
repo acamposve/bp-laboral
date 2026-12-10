@@ -791,9 +791,9 @@ A **task unit** is one top-level task or one child task: 84 + 6 = **90 units**. 
 
 - **Layer:** `Bplaboral.Application`, `Bplaboral.Infrastructure`, `Bplaboral.Web`
 - **Depends on:** T2-08 · **Parallel:** no
-- **Status:** Blocked (D-04 sub-decisions NOM-1…NOM-7 Proposed, pending signature; D-02 resolved 2026-12-08)
+- **Status:** **Ready (2026-12-10)** — dependency T2-08 Done; D-02 resolved 2026-12-08. Not gated by D-04 (NOM-* are Slice 3 payroll decisions).
 - **Evidence:** `cargos/class.crud.php:253-347` (detail adm), `:376-463` (detail taller); `formatodetallado=1`; only 9/409 cargos detailed; 277/73 all-zero factor rows.
-- **Gates:** **D-02**.
+- **Gates:** D-02 (resolved 2026-12-08).
 - **Tests:** D — provenance state; PG — atomic factor+score+grade save; W — form/authz; GM — detailed score/grade; ETL — n/a; SEC — tenant; A11Y — form.
 - **Acceptance criteria:**
   - Factors, computed score, derived/entered grade, `formatodetallado`, actor, and timestamp persist atomically.
@@ -805,9 +805,9 @@ A **task unit** is one top-level task or one child task: 84 + 6 = **90 units**. 
 
 - **Layer:** `Bplaboral.Application`, `Bplaboral.Infrastructure`, `Bplaboral.Web`
 - **Depends on:** T2-09 · **Parallel:** no
-- **Status:** **Blocked (D-02)**
+- **Status:** Blocked (T2-09 dependency only; D-02 resolved 2026-12-08)
 - **Evidence:** `cargos/class.crud.php:349-374` (direct adm; updates only `cargos.puntaje/grado`, does not set `formatodetallado`), `:465-491` (direct taller); JS `validargrado` clamps 1–1000 and blanks grade below 230/290 (`valoracion-adm.js:849-866`, `valoracion-taller.js:746-763`).
-- **Gates:** **D-02**.
+- **Gates:** D-02 (resolved 2026-12-08).
 - **Tests:** D — direct-format invariants; PG — persistence/provenance; W — form/authz; GM — direct vs detailed cases; ETL — n/a; SEC — tenant; A11Y — form.
 - **Acceptance criteria:**
   - Direct format stores score/grade with an explicit `Provenance = Direct` marker (or approved equivalent).
@@ -833,9 +833,9 @@ A **task unit** is one top-level task or one child task: 84 + 6 = **90 units**. 
 
 - **Layer:** `Bplaboral.Domain`, `Bplaboral.Application`, `Bplaboral.Web`
 - **Depends on:** T2-08 · **Parallel:** yes
-- **Status:** Blocked (D-02 for canonical persistence)
+- **Status:** **Ready (2026-12-10)** — dependency T2-08 Done; D-02 resolved 2026-12-08.
 - **Evidence:** `acreditacion char(1)`; `cargos/class.crud.php:275-281` (`radio_Edu[0]=="999"` sets 1); 0/323 and 0/84 set in snapshot; excluded from score.
-- **Gates:** D-02.
+- **Gates:** D-02 (resolved 2026-12-08).
 - **Tests:** D — boolean semantics independent of score; PG — persistence; W — form; GM — score unchanged; ETL — n/a; SEC — n/a; A11Y — control.
 - **Acceptance criteria:**
   - `acreditacion` is a boolean with clear label/help text, independent of the factor sum.
@@ -847,9 +847,9 @@ A **task unit** is one top-level task or one child task: 84 + 6 = **90 units**. 
 
 - **Layer:** `Bplaboral.Infrastructure`, `Bplaboral.Application`
 - **Depends on:** T2-01…T2-12 · **Parallel:** no
-- **Status:** Blocked (D-02; T2-01…T2-12 dependencies)
+- **Status:** Blocked (T2-01…T2-12 dependencies only; D-02 resolved 2026-12-08). Staging/synthetic ETL runs are allowed; a production data load additionally needs G-EVID closure (`constitution.md` §12.5) and production authorization.
 - **Evidence:** snapshot 242 departments, 409 cargos, 323/84 valuations, 260/77 descriptions; 25/12 valuation orphans, 26 cargo orphans, 1 duplicate admin valuation, 26 category mismatches.
-- **Gates:** **D-02**; D-01/D-03 resolved.
+- **Gates:** D-02 (resolved 2026-12-08); D-01/D-03 resolved. Production load: G-EVID.
 - **Tests:** D — n/a; PG — staged import; W — n/a; GM — imported score/grade samples; ETL — counts/checksums/idempotency/encoding/orphans; SEC — PII-safe; A11Y — n/a.
 - **Acceptance criteria:**
   - Departments, scales, jobs, descriptions, valuations import deterministically with staging and checksums.
@@ -861,9 +861,9 @@ A **task unit** is one top-level task or one child task: 84 + 6 = **90 units**. 
 
 - **Layer:** `tests/Bplaboral.UnitTests`, `tests/Bplaboral.IntegrationTests`
 - **Depends on:** T2-08…T2-12 · **Parallel:** no
-- **Status:** Blocked (D-02; T2-08…T2-12 dependencies)
+- **Status:** Blocked (T2-08…T2-12 dependencies only; D-02 resolved 2026-12-08)
 - **Evidence:** `constitution.md:68`, `:131`; observed thresholds 230/290 and max 1000.
-- **Gates:** **D-02**; D-03 approved.
+- **Gates:** D-02 (resolved 2026-12-08); D-03 approved.
 - **Tests:** GM — 14/12 sums, boundaries, direct/missing detail, stale grade; D — same rules; PG — persisted values; W — n/a; ETL — capture reproducibility; SEC — n/a; A11Y — n/a.
 - **Acceptance criteria:**
   - Owner-approved cases cover zero, null, min/max, threshold, above-max, direct, detailed, stale.
@@ -875,9 +875,9 @@ A **task unit** is one top-level task or one child task: 84 + 6 = **90 units**. 
 
 - **Layer:** `Bplaboral.Web`
 - **Depends on:** T2-07, T2-09, T2-10, T2-11 · **Parallel:** no
-- **Status:** Blocked (D-02, D-07; T2-11 dependency)
+- **Status:** Blocked (T2-09/T2-10/T2-11 dependencies only; D-02 and D-07 resolved 2026-12-08)
 - **Evidence:** legacy screens (`cargos/index.php` 627 lines; valuation 2,582/1,974 lines); `constitution.md:116-122`.
-- **Gates:** D-02, D-07; D-03 approved.
+- **Gates:** D-02, D-07 (resolved 2026-12-08); D-03 approved.
 - **Tests:** D — n/a; PG — n/a; W — flows; GM — n/a; ETL — n/a; SEC — authz; A11Y — scans/keyboard.
 - **Acceptance criteria:**
   - Category context visible; admin/workshop factor sets rendered correctly.
@@ -889,9 +889,9 @@ A **task unit** is one top-level task or one child task: 84 + 6 = **90 units**. 
 
 - **Layer:** all
 - **Depends on:** T2-01…T2-15 · **Parallel:** no
-- **Status:** Blocked (D-02; S2 acceptance dependencies)
+- **Status:** Blocked (Slice 2 acceptance dependencies only; D-02 resolved 2026-12-08)
 - **Evidence:** plan §4.3 exit criteria; `constitution.md:137`, `:144`.
-- **Gates:** D-02; D-01/D-03 resolved.
+- **Gates:** D-02 (resolved 2026-12-08); D-01/D-03 resolved.
 - **Tests:** D — full unit suite; PG — full integration suite; W — full web suite; GM — all slice masters; ETL — import report; SEC — full tenancy/security suite; A11Y — full scans.
 - **Acceptance criteria:**
   - All exit criteria pass with evidence.
