@@ -79,7 +79,7 @@ public sealed class PayrollController : Controller
     [HttpPost("nominas/{periodId:long}/entradas")]
     [Authorize(Policy = AuthorizationPolicies.PayrollManage)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> CreateEntry(long periodId, [FromForm] long jobRoleId, [FromForm] decimal monthlySalary, [FromForm] decimal annualPackage, [FromForm] decimal foreignCurrencyMonthly, CancellationToken cancellationToken)
+    public async Task<IActionResult> CreateEntry(long periodId, [FromForm] long jobRoleId, [FromForm] decimal monthlySalary, [FromForm] decimal annualPackage, [FromForm] decimal foreignCurrencyMonthly, [FromForm] int? tenureYears, CancellationToken cancellationToken)
     {
         IPayrollService? payroll = this.services.GetService<IPayrollService>();
         if (payroll is null)
@@ -87,7 +87,7 @@ public sealed class PayrollController : Controller
             return this.StatusCode(StatusCodes.Status503ServiceUnavailable);
         }
 
-        PayrollResult result = await payroll.CreateAsync(periodId, jobRoleId, monthlySalary, annualPackage, foreignCurrencyMonthly, cancellationToken);
+        PayrollResult result = await payroll.CreateAsync(periodId, jobRoleId, monthlySalary, annualPackage, foreignCurrencyMonthly, tenureYears, cancellationToken);
         return result.Outcome switch
         {
             PayrollOutcome.Success => this.RedirectToAction(nameof(this.Entries), new { periodId }),
@@ -102,7 +102,7 @@ public sealed class PayrollController : Controller
     [HttpPost("nominas/{periodId:long}/entradas/{entryId:long}")]
     [Authorize(Policy = AuthorizationPolicies.PayrollManage)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> UpdateEntry(long periodId, long entryId, [FromForm] decimal monthlySalary, [FromForm] decimal annualPackage, [FromForm] decimal foreignCurrencyMonthly, CancellationToken cancellationToken)
+    public async Task<IActionResult> UpdateEntry(long periodId, long entryId, [FromForm] decimal monthlySalary, [FromForm] decimal annualPackage, [FromForm] decimal foreignCurrencyMonthly, [FromForm] int? tenureYears, CancellationToken cancellationToken)
     {
         IPayrollService? payroll = this.services.GetService<IPayrollService>();
         if (payroll is null)
@@ -110,7 +110,7 @@ public sealed class PayrollController : Controller
             return this.StatusCode(StatusCodes.Status503ServiceUnavailable);
         }
 
-        PayrollResult result = await payroll.UpdateAsync(entryId, monthlySalary, annualPackage, foreignCurrencyMonthly, cancellationToken);
+        PayrollResult result = await payroll.UpdateAsync(entryId, monthlySalary, annualPackage, foreignCurrencyMonthly, tenureYears, cancellationToken);
         return result.Outcome switch
         {
             PayrollOutcome.Success => this.RedirectToAction(nameof(this.Entries), new { periodId }),

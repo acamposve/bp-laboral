@@ -36,12 +36,13 @@ public sealed class PayrollService(
                 entry.AnnualPackage,
                 entry.ForeignCurrencyMonthly,
                 entry.Factor,
-                entry.FactorOutOfRange))
+                entry.FactorOutOfRange,
+                entry.TenureYears))
             .ToListAsync(cancellationToken);
         return entries;
     }
 
-    public async Task<PayrollResult> CreateAsync(long periodId, long jobRoleId, decimal monthlySalary, decimal annualPackage, decimal foreignCurrencyMonthly, CancellationToken cancellationToken = default)
+    public async Task<PayrollResult> CreateAsync(long periodId, long jobRoleId, decimal monthlySalary, decimal annualPackage, decimal foreignCurrencyMonthly, int? tenureYears, CancellationToken cancellationToken = default)
     {
         long tenantId = tenantContextAccessor.Current.TenantId!.Value;
         Period? period = await context.Periods
@@ -89,13 +90,14 @@ public sealed class PayrollService(
             monthlySalary,
             annualPackage,
             foreignCurrencyMonthly,
-            timeProvider.GetUtcNow());
+            timeProvider.GetUtcNow(),
+            tenureYears);
         context.PayrollEntries.Add(created);
         await context.SaveChangesAsync(cancellationToken);
         return new PayrollResult(PayrollOutcome.Success, ToView(created, job.Name, string.Empty));
     }
 
-    public async Task<PayrollResult> UpdateAsync(long entryId, decimal monthlySalary, decimal annualPackage, decimal foreignCurrencyMonthly, CancellationToken cancellationToken = default)
+    public async Task<PayrollResult> UpdateAsync(long entryId, decimal monthlySalary, decimal annualPackage, decimal foreignCurrencyMonthly, int? tenureYears, CancellationToken cancellationToken = default)
     {
         long tenantId = tenantContextAccessor.Current.TenantId!.Value;
         PayrollEntry? entry = await context.PayrollEntries
@@ -126,6 +128,7 @@ public sealed class PayrollService(
         }
 
         entry.UpdateAmounts(monthlySalary, annualPackage, foreignCurrencyMonthly);
+        entry.SetTenureYears(tenureYears);
         await context.SaveChangesAsync(cancellationToken);
         return new PayrollResult(PayrollOutcome.Success, ToView(entry, entry.JobRole != null ? entry.JobRole.Name : string.Empty, string.Empty));
     }
@@ -142,5 +145,6 @@ public sealed class PayrollService(
             entry.AnnualPackage,
             entry.ForeignCurrencyMonthly,
             entry.Factor,
-            entry.FactorOutOfRange);
+            entry.FactorOutOfRange,
+            entry.TenureYears);
 }

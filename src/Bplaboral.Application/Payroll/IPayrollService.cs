@@ -12,7 +12,8 @@ public sealed record PayrollEntryView(
     decimal AnnualPackage,
     decimal ForeignCurrencyMonthly,
     decimal Factor,
-    bool FactorOutOfRange);
+    bool FactorOutOfRange,
+    int? TenureYears);
 
 /// <summary>Outcome of a payroll mutation (NOM-1…NOM-7, FRE-3, FRE-5).</summary>
 public enum PayrollOutcome
@@ -36,7 +37,7 @@ public interface IPayrollService
 {
     Task<IReadOnlyList<PayrollEntryView>> ListAsync(long periodId, CancellationToken cancellationToken = default);
 
-    Task<PayrollResult> CreateAsync(long periodId, long jobRoleId, decimal monthlySalary, decimal annualPackage, decimal foreignCurrencyMonthly, CancellationToken cancellationToken = default);
+    Task<PayrollResult> CreateAsync(long periodId, long jobRoleId, decimal monthlySalary, decimal annualPackage, decimal foreignCurrencyMonthly, int? tenureYears, CancellationToken cancellationToken = default);
 
-    Task<PayrollResult> UpdateAsync(long entryId, decimal monthlySalary, decimal annualPackage, decimal foreignCurrencyMonthly, CancellationToken cancellationToken = default);
+    Task<PayrollResult> UpdateAsync(long entryId, decimal monthlySalary, decimal annualPackage, decimal foreignCurrencyMonthly, int? tenureYears, CancellationToken cancellationToken = default);
 }
