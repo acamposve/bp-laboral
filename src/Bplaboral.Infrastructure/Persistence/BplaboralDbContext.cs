@@ -100,9 +100,11 @@ public sealed class BplaboralDbContext : DbContext
         catalog.ToTable("catalog_items");
         catalog.HasKey(entity => entity.Id);
         catalog.Property(entity => entity.Name).HasMaxLength(200).IsRequired();
+        catalog.Property(entity => entity.NormalizedName).HasMaxLength(200).IsRequired();
         catalog.Property(entity => entity.CatalogType).HasConversion<int>();
         catalog.Property(entity => entity.CreatedAt).HasColumnType("timestamptz");
         catalog.HasIndex(entity => new { entity.TenantId, entity.CatalogType });
+        catalog.HasIndex(entity => new { entity.TenantId, entity.CatalogType, entity.NormalizedName }).IsUnique();
         catalog.HasIndex(entity => entity.IsShared);
         catalog.HasOne<Tenant>()
             .WithMany()

@@ -28,6 +28,7 @@ public static class AuthorizationPolicies
     public const string DepartmentsManage = "Departments.Manage";
     public const string SharedCatalogRead = "SharedCatalog.Read";
     public const string ReferenceDataRead = "ReferenceData.Read";
+    public const string ReferenceDataManage = "ReferenceData.Manage";
 
     public const string DocumentsRead = "Documents.Read";
     public const string DocumentsUpdate = "Documents.Update";

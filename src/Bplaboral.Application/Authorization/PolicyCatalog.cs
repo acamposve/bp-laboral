@@ -30,6 +30,7 @@ public static class PolicyCatalog
         new(AuthorizationPolicies.DepartmentsManage, AuthorizationResource.Department, AuthorizationAction.Manage),
         new(AuthorizationPolicies.SharedCatalogRead, AuthorizationResource.SharedCatalog, AuthorizationAction.Read),
         new(AuthorizationPolicies.ReferenceDataRead, AuthorizationResource.ReferenceData, AuthorizationAction.Read, PlatformAdminOnly: true),
+        new(AuthorizationPolicies.ReferenceDataManage, AuthorizationResource.ReferenceData, AuthorizationAction.Manage, PlatformAdminOnly: true),
         new(AuthorizationPolicies.DocumentsRead, AuthorizationResource.Document, AuthorizationAction.Read),
         new(AuthorizationPolicies.DocumentsUpdate, AuthorizationResource.Document, AuthorizationAction.Update),
         new(AuthorizationPolicies.LinksRead, AuthorizationResource.Link, AuthorizationAction.Read),
