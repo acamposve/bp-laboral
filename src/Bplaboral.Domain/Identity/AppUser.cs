@@ -228,4 +228,33 @@ public sealed class AppUser
         this.Status = UserStatus.Inactive;
         this.UpdatedAt = now;
     }
+
+    public void Activate(DateTimeOffset now)
+    {
+        this.Status = UserStatus.Active;
+        this.UpdatedAt = now;
+    }
+
+    public void ChangeRole(UserRole role, DateTimeOffset now)
+    {
+        if (!Enum.IsDefined(role))
+        {
+            throw new ArgumentOutOfRangeException(nameof(role));
+        }
+
+        this.Role = role;
+        this.UpdatedAt = now;
+    }
+
+    public void ChangeEmail(string email, string normalizedEmail, DateTimeOffset now)
+    {
+        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(normalizedEmail))
+        {
+            throw new ArgumentException("Email is required.", nameof(email));
+        }
+
+        this.Email = email.Trim();
+        this.NormalizedEmail = normalizedEmail.Trim().ToLowerInvariant();
+        this.UpdatedAt = now;
+    }
 }

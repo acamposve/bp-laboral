@@ -67,6 +67,8 @@ public sealed class BplaboralDbContext : DbContext
 
     public DbSet<UserDepartmentAccess> UserDepartmentAccesses => this.Set<UserDepartmentAccess>();
 
+    public DbSet<UserManagementAudit> UserManagementAudits => this.Set<UserManagementAudit>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         var snapshot = modelBuilder.Entity<ValuationScoreSnapshot>();
@@ -273,6 +275,25 @@ public sealed class BplaboralDbContext : DbContext
             || (this.isAuthenticated
                 && this.tenantKind == TenantKind.Customer
                 && entity.TenantId == this.tenantId));
+
+        var userAudit = modelBuilder.Entity<UserManagementAudit>();
+        userAudit.ToTable("user_management_audits");
+        userAudit.HasKey(entity => entity.Id);
+        userAudit.Property(entity => entity.Action).HasMaxLength(64).IsRequired();
+        userAudit.Property(entity => entity.OldValue).HasMaxLength(200);
+        userAudit.Property(entity => entity.NewValue).HasMaxLength(200);
+        userAudit.Property(entity => entity.CreatedAt).HasColumnType("timestamptz");
+        userAudit.HasIndex(entity => new { entity.TenantId, entity.CreatedAt });
+        userAudit.HasOne<AppUser>()
+            .WithMany()
+            .HasForeignKey(entity => new { entity.TenantId, entity.ActorUserId })
+            .HasPrincipalKey(entity => new { entity.TenantId, entity.Id })
+            .OnDelete(DeleteBehavior.Restrict);
+        userAudit.HasOne<AppUser>()
+            .WithMany()
+            .HasForeignKey(entity => new { entity.TenantId, entity.TargetUserId })
+            .HasPrincipalKey(entity => new { entity.TenantId, entity.Id })
+            .OnDelete(DeleteBehavior.Restrict);
 
         // Customer users are visible only inside their tenant; the platform admin may inspect
         // reference/test users. Login uses IgnoreQueryFilters because no tenant is resolved yet.
