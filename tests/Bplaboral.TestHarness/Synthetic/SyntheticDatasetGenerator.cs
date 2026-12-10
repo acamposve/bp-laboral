@@ -66,6 +66,8 @@ public static class SyntheticDatasetGenerator
     {
         PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
         WriteIndented = true,
+        // Fixtures must be byte-stable across platforms: always LF, never the host newline.
+        NewLine = "\n",
         DefaultIgnoreCondition = JsonIgnoreCondition.Never
     };
 

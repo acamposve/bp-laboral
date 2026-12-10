@@ -612,7 +612,7 @@ A **task unit** is one top-level task or one child task: 84 + 6 = **90 units**. 
 
 - **Layer:** `Bplaboral.Application`, `Bplaboral.Infrastructure`, `Bplaboral.Web`
 - **Depends on:** T1-11 · **Parallel:** yes
-- **Status:** **Ready (2026-12-08)** — D-06/D-07 resolved; prerequisite T1-11.
+- **Status:** **Delivered (2026-12-10)** — glossary/links/documents domain+services+APIs, hardened upload policy (path traversal, allowlist, magic bytes, size), random stored names outside the web root, tenant-scoped queries, antiforgery, `AddContentTables` migration and unit/PG/web tests. Legacy `uploads/` mapping/quarantine remains for T1-15 (ETL).
 - **Evidence:** `glosario/class.crud.php:28`; `links_interes`; `leyesdocumentos/class.crud.php:58-82` (client filename, public web root, no validation); `archivos_subidos` (6 rows).
 - **Gates:** **D-06**, **D-07**.
 - **Tests:** D — file-name/type/size policy; PG — metadata/tenant; W — upload/download/delete; GM — n/a; ETL — legacy file mapping; SEC — malware-ish name/path traversal/IDOR; A11Y — file input/list.

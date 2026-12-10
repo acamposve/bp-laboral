@@ -1,5 +1,6 @@
 using Bplaboral.Application.Tenancy;
 using Bplaboral.Domain.Companies;
+using Bplaboral.Domain.Content;
 using Bplaboral.Domain.Departments;
 using Bplaboral.Domain.Identity;
 using Bplaboral.Domain.Tenancy;
@@ -68,6 +69,12 @@ public sealed class BplaboralDbContext : DbContext
     public DbSet<UserDepartmentAccess> UserDepartmentAccesses => this.Set<UserDepartmentAccess>();
 
     public DbSet<UserManagementAudit> UserManagementAudits => this.Set<UserManagementAudit>();
+
+    public DbSet<GlossaryEntry> GlossaryEntries => this.Set<GlossaryEntry>();
+
+    public DbSet<InterestLink> InterestLinks => this.Set<InterestLink>();
+
+    public DbSet<StoredDocument> StoredDocuments => this.Set<StoredDocument>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -296,6 +303,64 @@ public sealed class BplaboralDbContext : DbContext
             .HasForeignKey(entity => new { entity.TenantId, entity.TargetUserId })
             .HasPrincipalKey(entity => new { entity.TenantId, entity.Id })
             .OnDelete(DeleteBehavior.Restrict);
+
+        var glossary = modelBuilder.Entity<GlossaryEntry>();
+        glossary.ToTable("glossary_entries");
+        glossary.HasKey(entity => entity.Id);
+        glossary.Property(entity => entity.Term).HasMaxLength(200).IsRequired();
+        glossary.Property(entity => entity.NormalizedTerm).HasMaxLength(200).IsRequired();
+        glossary.Property(entity => entity.Definition).HasMaxLength(4000).IsRequired();
+        glossary.Property(entity => entity.CreatedAt).HasColumnType("timestamptz");
+        glossary.Property(entity => entity.UpdatedAt).HasColumnType("timestamptz");
+        glossary.HasIndex(entity => new { entity.TenantId, entity.NormalizedTerm }).IsUnique();
+        glossary.HasOne<Tenant>()
+            .WithMany()
+            .HasForeignKey(entity => entity.TenantId)
+            .OnDelete(DeleteBehavior.Restrict);
+        glossary.HasQueryFilter(entity =>
+            this.isPlatformAdmin
+            || (this.isAuthenticated
+                && this.tenantKind == TenantKind.Customer
+                && entity.TenantId == this.tenantId));
+
+        var interestLink = modelBuilder.Entity<InterestLink>();
+        interestLink.ToTable("interest_links");
+        interestLink.HasKey(entity => entity.Id);
+        interestLink.Property(entity => entity.Title).HasMaxLength(200).IsRequired();
+        interestLink.Property(entity => entity.NormalizedTitle).HasMaxLength(200).IsRequired();
+        interestLink.Property(entity => entity.Url).HasMaxLength(2048).IsRequired();
+        interestLink.Property(entity => entity.CreatedAt).HasColumnType("timestamptz");
+        interestLink.Property(entity => entity.UpdatedAt).HasColumnType("timestamptz");
+        interestLink.HasIndex(entity => new { entity.TenantId, entity.NormalizedTitle }).IsUnique();
+        interestLink.HasOne<Tenant>()
+            .WithMany()
+            .HasForeignKey(entity => entity.TenantId)
+            .OnDelete(DeleteBehavior.Restrict);
+        interestLink.HasQueryFilter(entity =>
+            this.isPlatformAdmin
+            || (this.isAuthenticated
+                && this.tenantKind == TenantKind.Customer
+                && entity.TenantId == this.tenantId));
+
+        var storedDocument = modelBuilder.Entity<StoredDocument>();
+        storedDocument.ToTable("stored_documents");
+        storedDocument.HasKey(entity => entity.Id);
+        storedDocument.Property(entity => entity.OriginalName).HasMaxLength(255).IsRequired();
+        storedDocument.Property(entity => entity.StoredName).HasMaxLength(64).IsRequired();
+        storedDocument.Property(entity => entity.ContentType).HasMaxLength(128).IsRequired();
+        storedDocument.Property(entity => entity.Sha256).HasMaxLength(64).IsRequired();
+        storedDocument.Property(entity => entity.UploadedAtUtc).HasColumnType("timestamptz");
+        storedDocument.HasIndex(entity => entity.StoredName).IsUnique();
+        storedDocument.HasIndex(entity => new { entity.TenantId, entity.UploadedAtUtc });
+        storedDocument.HasOne<Tenant>()
+            .WithMany()
+            .HasForeignKey(entity => entity.TenantId)
+            .OnDelete(DeleteBehavior.Restrict);
+        storedDocument.HasQueryFilter(entity =>
+            this.isPlatformAdmin
+            || (this.isAuthenticated
+                && this.tenantKind == TenantKind.Customer
+                && entity.TenantId == this.tenantId));
 
         // Customer users are visible only inside their tenant; the platform admin may inspect
         // reference/test users. Login uses IgnoreQueryFilters because no tenant is resolved yet.
