@@ -92,6 +92,67 @@ public sealed class DomainRuleVerificationTests
     }
 
     [SkippableFact]
+    public async Task Period_with_payroll_entries_cannot_be_deleted_nom()
+    {
+        await using PostgresTestDatabase database = await CreateMigratedAsync();
+        await using BplaboralDbContext context = database.CreateContext();
+        long tenantId = 10;
+        (_, long payrollEntryId) = await SeedAsync(context, tenantId);
+        long periodId = await context.PayrollEntries.IgnoreQueryFilters()
+            .Where(entry => entry.Id == payrollEntryId)
+            .Select(entry => entry.PeriodId)
+            .SingleAsync();
+        Period period = await context.Periods.IgnoreQueryFilters().SingleAsync(candidate => candidate.Id == periodId);
+        Assert.Throws<InvalidOperationException>(() => context.Periods.Remove(period));
+    }
+
+    [SkippableFact]
+    public async Task Department_with_payroll_entries_cannot_be_deleted_nom()
+    {
+        await using PostgresTestDatabase database = await CreateMigratedAsync();
+        await using BplaboralDbContext context = database.CreateContext();
+        long tenantId = 10;
+        (_, long payrollEntryId) = await SeedAsync(context, tenantId);
+        long departmentId = await context.PayrollEntries.IgnoreQueryFilters()
+            .Where(entry => entry.Id == payrollEntryId)
+            .Select(entry => entry.DepartmentId)
+            .SingleAsync();
+        Department department = await context.Departments.IgnoreQueryFilters().SingleAsync(candidate => candidate.Id == departmentId);
+        Assert.Throws<InvalidOperationException>(() => context.Departments.Remove(department));
+    }
+
+    [SkippableFact]
+    public async Task Job_role_with_payroll_entries_cannot_be_deleted_nom()
+    {
+        await using PostgresTestDatabase database = await CreateMigratedAsync();
+        await using BplaboralDbContext context = database.CreateContext();
+        long tenantId = 10;
+        (_, long payrollEntryId) = await SeedAsync(context, tenantId);
+        long jobRoleId = await context.PayrollEntries.IgnoreQueryFilters()
+            .Where(entry => entry.Id == payrollEntryId)
+            .Select(entry => entry.JobRoleId)
+            .SingleAsync();
+        JobRole job = await context.JobRoles.IgnoreQueryFilters().SingleAsync(candidate => candidate.Id == jobRoleId);
+        Assert.Throws<InvalidOperationException>(() => context.JobRoles.Remove(job));
+    }
+
+    [SkippableFact]
+    public async Task Benefits_period_with_items_cannot_be_deleted_ben()
+    {
+        await using PostgresTestDatabase database = await CreateMigratedAsync();
+        await using BplaboralDbContext context = database.CreateContext();
+        long tenantId = 10;
+        (long periodId, _, _) = await SeedBenefitAsync(context, tenantId);
+        BenefitItem item = BenefitItem.Create(
+            tenantId, periodId, "Beneficio sintético", 500m, 3, BenefitFrequency.Monthly, BenefitKind.Fixed, 1200m, FixedNow());
+        context.Benefits.Add(item);
+        await context.SaveChangesAsync();
+
+        Period period = await context.Periods.IgnoreQueryFilters().SingleAsync(candidate => candidate.Id == periodId);
+        Assert.Throws<InvalidOperationException>(() => context.Periods.Remove(period));
+    }
+
+    [SkippableFact]
     public async Task Benefit_budget_mismatch_is_reported_by_derived_totals_ben()
     {
         await using PostgresTestDatabase database = await CreateMigratedAsync();
