@@ -2,9 +2,9 @@
 
 | Field | Value |
 |---|---|
-| Status | **Implementation baseline — Slice 0 complete; Slice 1 identity/authorization/company foundation underway (T0-10/T1-01/T1-02/T1-03/T1-04/T1-05/T1-06/T1-07/T1-08/T1-09/T1-10/T1-11/T1-12 delivered, 2026-12-08); Slice 2–5 formula work partially gated** |
-| Version | 0.34 |
-| Date | 2026-12-08 |
+| Status | **Implementation baseline — Slice 0–1 complete; Slice 2 accepted; Slice 3 benefits closed; Slice 4 performance backend core done (DES-1…DES-9); backend ETL consolidation and cutover runbook draft delivered (2026-12-11); UI paused by owner; D-08/G-EVID open** |
+| Version | 0.35 |
+| Date | 2026-12-11 |
 | Governing documents | [`constitution.md`](../../constitution.md) (binding; amendments A-001, A-002, **A-003**); [`docs/adr/0001-pin-dotnet-lts.md`](../adr/0001-pin-dotnet-lts.md) (Accepted; SDK pin superseded); [`docs/adr/0002-sdk-11-0-100-pin.md`](../adr/0002-sdk-11-0-100-pin.md) (Accepted) |
 | Target | **`net10.0`** built with **.NET SDK `11.0.100`** and runtime `10.0.15`, ASP.NET Core MVC + Razor, Aspire-orchestrated modular monolith, PostgreSQL + EF Core |
 | Scope of this document | Migration sequencing, slice boundaries, evidence register, decision gates, acceptance criteria |
