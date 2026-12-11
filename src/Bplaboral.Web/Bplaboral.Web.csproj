@@ -1,6 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Bplaboral.Application\Bplaboral.Application.csproj" />
     <ProjectReference Include="..\Bplaboral.Infrastructure\Bplaboral.Infrastructure.csproj" />
     <ProjectReference Include="..\Bplaboral.Domain\Bplaboral.Domain.csproj" />
@@ -13,4 +17,11 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
 
+  <!-- F0 (ADR 0003): emit the /api/v1 OpenAPI contract document at build time so the
+       frontend can generate its TypeScript client types without running the server
+       (Microsoft.AspNetCore.OpenApi 10.0.15). The document is written to the output
+       directory; the committed copy under frontend/ is refreshed by `dotnet build`. -->
+  <Target Name="WriteOpenApiDocument" AfterTargets="Build" Condition="'$(Configuration)' == 'Debug'">
+    <Exec Command="dotnet &quot;$(MSBuildProjectDirectory)\$(OutputPath)Bplaboral.Web.dll&quot; --write-openapi &quot;$(MSBuildProjectDirectory)\$(OutputPath)openapi.json&quot;" />
+  </Target>
 </Project>

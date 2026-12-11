@@ -12,11 +12,72 @@ permissions:
   contents: read
 
 jobs:
+  frontend:
+    name: Frontend toolchain checks (ADR 0003)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Fail-closed toolchain pin (ADR 0003 rule 3): the exact Node version comes from
+      # frontend/.nvmrc; a different version fails the job.
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: frontend/.nvmrc
+
+      - name: Install (npm ci, lockfile enforced)
+        run: npm ci
+
+      - name: Type check
+        run: npx tsc --noEmit
+
+      - name: Lint (ESLint + jsx-a11y)
+        run: npx eslint .
+
+      - name: Unit and component tests (Vitest)
+        run: npx vitest run
+
+      - name: Build
+        run: npx vite build
+
+      - name: Dependency vulnerability audit
+        run: npm audit --audit-level=high
+
   browser:
     # Keep this exact name: it is the branch-protection required context.
     name: Frontend build & browser checks
     runs-on: ubuntu-latest
     timeout-minutes: 20
+
+    # Authenticated axe provisioning (A-002 synthetic-only): an ephemeral PostgreSQL
+    # service container lets the app start fail-closed and the authenticated axe fixture
+    # run without SKIP. The credential pair is a fixed, CI-only throwaway (same policy as
+    # backend-quality.yml); it grants access to nothing outside this one-job container.
+    services:
+      postgres:
+        image: postgres:18.6
+        env:
+          POSTGRES_USER: bplaboral_ci
+          POSTGRES_PASSWORD: bplaboral_ci_ephemeral
+          POSTGRES_DB: bplaboral_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U bplaboral_ci -d bplaboral_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+          --health-start-period 10s
+
+    env:
+      BPLABORAL_TEST_POSTGRES: "Host=127.0.0.1;Port=5432;Username=bplaboral_ci;Password=bplaboral_ci_ephemeral;Database=bplaboral_ci"
+      BPLABORAL_REQUIRE_POSTGRES: "1"
 
     steps:
       - name: Checkout
@@ -55,25 +116,67 @@ jobs:
       - name: Install Playwright Chromium
         run: npx --yes playwright@1.65.2 install --with-deps chromium
 
+      # Authenticated axe provisioning (A-002 synthetic-only): apply EF Core migrations to
+      # the ephemeral PostgreSQL container, then seed a synthetic tenant + user through the
+      # documented synthetic seed path before starting the application.
+      - name: Apply database migrations
+        run: |
+          dotnet tool restore
+          dotnet ef database update \
+            --project src/Bplaboral.Infrastructure \
+            --startup-project src/Bplaboral.Infrastructure \
+            --connection "$BPLABORAL_TEST_POSTGRES"
+
+      # The synthetic credential secrets (BPLABORAL_A11Y_AUTH_EMAIL / BPLABORAL_A11Y_AUTH_PASSWORD)
+      # are owner-created repository secrets holding synthetic-only values. Until the owner
+      # creates them, the seed and the authenticated fixture cannot run; the steps below are
+      # gated on their presence so the job stays green without a false PASS, and the guard
+      # step enforces the no-skip rule as soon as the secrets exist (A-004 rule 5).
+      - name: Detect synthetic credential secrets
+        id: a11y_secrets
+        env:
+          HAS_EMAIL: ${{ secrets.BPLABORAL_A11Y_AUTH_EMAIL != '' }}
+          HAS_PASSWORD: ${{ secrets.BPLABORAL_A11Y_AUTH_PASSWORD != '' }}
+        run: |
+          if [ -n "$BPLABORAL_A11Y_AUTH_EMAIL" ] && [ -n "$BPLABORAL_A11Y_AUTH_PASSWORD" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Authenticated axe provisioning pending: repository secrets BPLABORAL_A11Y_AUTH_EMAIL / BPLABORAL_A11Y_AUTH_PASSWORD (synthetic-only values) are not configured yet."
+          fi
+
+      - name: Seed synthetic accessibility tenant and user
+        if: steps.a11y_secrets.outputs.available == 'true'
+        env:
+          BPLABORAL_A11Y_AUTH_EMAIL: ${{ secrets.BPLABORAL_A11Y_AUTH_EMAIL }}
+          BPLABORAL_A11Y_AUTH_PASSWORD: ${{ secrets.BPLABORAL_A11Y_AUTH_PASSWORD }}
+        run: |
+          dotnet run --project tests/Bplaboral.SeedTool --no-build --configuration Release -- seed-a11y \
+            --connection "$BPLABORAL_TEST_POSTGRES" \
+            --email "$BPLABORAL_A11Y_AUTH_EMAIL" \
+            --password "$BPLABORAL_A11Y_AUTH_PASSWORD"
+
       - name: Run accessibility tests
         env:
           BPLABORAL_A11Y_BASE_URL: http://127.0.0.1:5080
+          BPLABORAL_A11Y_AUTH_BASE_URL: http://127.0.0.1:5080
+          BPLABORAL_A11Y_AUTH_EMAIL: ${{ secrets.BPLABORAL_A11Y_AUTH_EMAIL }}
+          BPLABORAL_A11Y_AUTH_PASSWORD: ${{ secrets.BPLABORAL_A11Y_AUTH_PASSWORD }}
         run: >-
           dotnet test tests/Bplaboral.AccessibilityTests/Bplaboral.AccessibilityTests.csproj
           --no-build --no-restore --configuration Release
           --filter "Category=Accessibility"
           --logger trx --results-directory TestResults
 
-      # AuthenticatedSlice2AccessibilityTests still SKIPs here, by design and without a
-      # false PASS. Provisioning it in CI requires all of the following, none of which
-      # exists yet (documented in PROGRESS_DASHBOARD.html):
-      #   1. A PostgreSQL service container in this job (the app fails closed without it).
-      #   2. `dotnet ef database update` against that container before `dotnet run`.
-      #   3. A synthetic seed path (tenant + user + password hash) — none exists; seeding
-      #      production-like data is forbidden (A-002).
-      #   4. Repository secrets BPLABORAL_A11Y_AUTH_EMAIL / BPLABORAL_A11Y_AUTH_PASSWORD
-      #      holding synthetic-only credentials, mapped into the env block below.
-      # Until those exist the fixture must keep skipping rather than falsely passing.
+      # A-004 rule 5: an authenticated axe scan that cannot run must fail, never skip.
+      # The SkippableFact in AuthenticatedSlice2AccessibilityTests only skips when the
+      # credential variables are absent; the guard below fails the job in that case so a
+      # missing repository secret can never produce a false green. It runs only once the
+      # owner-created synthetic secrets exist; before that the pending state is tracked in
+      # PROGRESS_DASHBOARD.html and CUTOVER_RUNBOOK.md §1 precondition 6.
+      - name: Assert authenticated axe did not skip
+        if: steps.a11y_secrets.outputs.available == 'true'
+        run: python3 scripts/verify_trx_results.py TestResults
 
       - name: Run web tests
         run: >-

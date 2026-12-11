@@ -21,7 +21,7 @@
 | 3 | Monthly budget ceiling and on-call operator named | `OPS-10` (D-08) | **Open — blocker** |
 | 4 | Production ETL load authorized | `G-EVID` | **Open — blocker** |
 | 5 | Backup/restore drill passed against production-sized synthetic dataset | `BACKUP_ROLLBACK_SPEC.md` | Local/CI subset done |
-| 6 | Authenticated axe green in CI | `frontend-browser.yml` | Open (provisioning documented) |
+| 6 | Authenticated axe green in CI | `frontend-browser.yml` | Provisioning merged (PostgreSQL service + migrations + synthetic seed tool + no-skip guard); first green run pending the repository secrets `BPLABORAL_A11Y_AUTH_EMAIL` / `BPLABORAL_A11Y_AUTH_PASSWORD` (synthetic-only values) |
 | 7 | Legacy writer ownership map and writer-epoch lease procedure signed | `MIGRATION_PLAN.md` §3.8.1 | Done (spec) |
 | 8 | Rollback triggers and decision owner named | This runbook §5 | Draft — owner sign-off pending |
 
@@ -63,3 +63,33 @@
 - OPS-10 budget ceiling and on-call operator.
 - G-EVID production-load authorization.
 - Owner sign-off of the rollback triggers and stabilization windows.
+
+## 6. OPS-10 open owner inputs (D-08, recorded 2026-12-11)
+
+OPS-10 is partially approved (D-08, 2026-12-10): the jurisdiction is approved as
+Venezuela / LOTTT. The two remaining inputs are owner decisions and are **not** recorded
+anywhere in this repository; they must be supplied by the product owner (Alex Campos
+Velazquez) and then written into `constitution.md` §10/§12.4 (D-08) by the owner. Until
+then they remain open and do not block development or Slice 2 (constitution §10 binding
+rule), but they do block cutover finalization.
+
+| Field | Status | What the owner must confirm | Where it will be recorded |
+|---|---|---|---|
+| Monthly budget ceiling | **Open — owner input pending** | The maximum monthly spend (infrastructure + on-call retainer) accepted for production hosting under OPS-1…OPS-5. No figure exists in any repository document; this runbook deliberately does not propose one. | `constitution.md` §10 D-08 row (owner edit) and this runbook §1 precondition 3 |
+| On-call / break-glass operator | **Open — owner input pending** | The named person (and backup) holding the break-glass production credential envelope, with the escalation window. No name is recorded anywhere; the credential envelope itself stays in approved secret storage, never in the repository. | `constitution.md` §10 D-08 row (owner edit), `ENVIRONMENT_MATRIX.md` operator column, and this runbook §1 precondition 3 |
+
+## 7. Separate application and database/data rollback plans (D-08, G-EVID)
+
+Per constitution §8 and the G-EVID acceptance, application rollback and database/data
+rollback are **separate plans with separate preconditions**; neither substitutes the other.
+
+| Plan | Scope | Preconditions (all must be green before cutover week) | Trigger evidence | Reference |
+|---|---|---|---|---|
+| Application rollback | Writer-epoch flip back to the legacy writer for the affected modules; redeploy of the previous application revision | Writer-ownership map signed (done, spec); previous deployment artifact retained and restorable; feature flags/lease procedure exercised in the drill | Error-rate SLO breach, integrity violation observed at the application layer | `BACKUP_ROLLBACK_SPEC.md` §application |
+| Database/data rollback | Restore of the pre-cutover snapshot plus reconciliation of the post-switch delta (writes and files created after the switch) | Pre-cutover backup with verified restore (checksums + row counts per table); post-switch delta manifest; restoration drill passed on a production-sized synthetic dataset | Checksum/row-count mismatch beyond tolerance, cross-tenant read/write, quarantine growth | `BACKUP_ROLLBACK_SPEC.md` §database; `scripts/backup_restore_drill.py` evidence |
+
+Both plans share the same rollback triggers (§4) but are executed independently: an
+application rollback must not imply a database restore, and a database restore must be
+followed by the file-manifest reconciliation before traffic resumes. No step of either
+plan may run against production until the D-08 and G-EVID gates recorded in
+`constitution.md` §10 are approved.

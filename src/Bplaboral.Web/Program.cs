@@ -4,6 +4,7 @@ using Bplaboral.Web.Routing;
 using Bplaboral.Web.Security;
 
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
@@ -12,6 +13,21 @@ builder.AddServiceDefaults();
 // out only where a protocol explicitly requires it (none in Slice 1).
 builder.Services.AddControllersWithViews(options =>
     options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
+
+// OpenAPI contract for the versioned JSON API (A-004 rule 2; ADR 0003 §6). The generated
+// document at /api/v1/openapi/v1.json is the contract from which the SPA's TypeScript
+// client types are generated (frontend `npm run generate:api`). Only /api/v1 endpoints
+// belong to the contract; legacy MVC routes are excluded from the document.
+builder.Services.AddOpenApi(options =>
+    options.AddDocumentTransformer((document, context, cancellationToken) =>
+    {
+        // Keep only paths under /api/v1 in the contract document.
+        foreach (string path in document.Paths.Keys.Where(p => !p.StartsWith("/api/v1", StringComparison.Ordinal)).ToList())
+        {
+            document.Paths.Remove(path);
+        }
+        return Task.CompletedTask;
+    }));
 
 // PostgreSQL persistence baseline (T0-06a). Registers the DbContext only when
 // ConnectionStrings:Default is supplied externally; otherwise the app runs without a database.
@@ -57,12 +73,28 @@ app.UseAuthorization();
 
 app.MapStaticAssets().AllowAnonymous();
 app.MapControllers();
+app.MapOpenApi("/api/v1/openapi/{documentName}.json");
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
 
 app.MapDefaultEndpoints();
+
+// F0 (ADR 0003): build-time OpenAPI document emission. `dotnet <dll> --write-openapi <path>`
+// writes the /api/v1 contract document and exits without starting the server, so the
+// frontend TypeScript types can be generated in CI and locally without a listening port.
+// The document provider is registered by AddOpenApi as a keyed service per document name;
+// serialization uses the Microsoft.OpenApi writer (OpenApi 2.x is not STJ-serializable).
+if (args is ["--write-openapi", string outputPath])
+{
+    using var scope = app.Services.CreateScope();
+    var documentProvider = scope.ServiceProvider.GetRequiredKeyedService<Microsoft.AspNetCore.OpenApi.IOpenApiDocumentProvider>("v1");
+    var document = await documentProvider.GetOpenApiDocumentAsync(CancellationToken.None);
+    await using var stream = System.IO.File.Create(outputPath);
+    await document.SerializeAsJsonAsync(stream, Microsoft.OpenApi.OpenApiSpecVersion.OpenApi3_0);
+    return;
+}
 
 app.Run();
 
