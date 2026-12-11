@@ -1,0 +1,73 @@
+{
+  "openapi": "3.0.4",
+  "info": {
+    "title": "Bplaboral.Web | v1",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/api/v1/ping": {
+      "get": {
+        "tags": [
+          "ApiPing"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CatalogType": {
+        "type": "integer"
+      },
+      "IFormFile": {
+        "type": "string",
+        "format": "binary"
+      },
+      "UserRole": {
+        "type": "integer"
+      },
+      "UserStatus": {
+        "type": "integer"
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "ApiPing"
+    },
+    {
+      "name": "Customer"
+    },
+    {
+      "name": "Department"
+    },
+    {
+      "name": "Documents"
+    },
+    {
+      "name": "Glossary"
+    },
+    {
+      "name": "InterestLinks"
+    },
+    {
+      "name": "ReferenceCatalogAdmin"
+    },
+    {
+      "name": "ReferenceData"
+    },
+    {
+      "name": "SharedCatalog"
+    },
+    {
+      "name": "Tenant"
+    },
+    {
+      "name": "Users"
+    }
+  ]
+}

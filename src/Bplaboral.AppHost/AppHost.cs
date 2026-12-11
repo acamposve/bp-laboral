@@ -15,6 +15,12 @@ var web = builder.AddDotnetProject(
     "../Bplaboral.Web/Bplaboral.Web.csproj",
     options => options.LaunchProfileName = "http");
 
+// Development-only Vite dev-server orchestration (ADR 0003 §6, Aspire.Hosting.JavaScript
+// 17.0.1). Production serves the SPA build output from Bplaboral.Web as static assets;
+// no Node process runs in production (A-004 rule 1).
+var frontend = builder.AddViteApp("frontend", "../../frontend")
+    .WithReference(web);
+
 if (usePostgres)
 {
     var postgres = builder.AddPostgres("postgres");
