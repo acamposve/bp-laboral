@@ -101,14 +101,14 @@
       <div class="gate"><strong>D-08</strong><span class="pill partial">Parcial · OPS-10</span></div>
       <div class="gate"><strong>G-EVID</strong><span class="pill ok">Aprobado 2026-12-10</span></div>
     </div>
-    <p class="label">T2-16 fue aceptado por el owner el 2026-12-10 (`SLICE2_CLOSURE_2026-12-10.md`). Slice 3 cerró la cuarentena de huérfanos BEN-7 y el archivo sin activación del modelo antiguo BEN-8 (§12.2/GE-5). Slice 4 completó el núcleo backend de desempeño: DES-1…DES-7 (DES-5 opción A, bloqueo DES-2, categorías DES-4), revisiones normalizadas DES-8 (tabla hija normalizada) y cuarentena DES-9 de filas huérfanas o mal emparentadas. <strong>El desarrollo de UI está pausado temporalmente por decisión del propietario (Alex Campos Velazquez, 2026-12-11): al culminar el backend se retomará con un enfoque distinto.</strong> D-08 conserva pendiente solo el techo presupuestario mensual y el operador on-call de OPS-10. La producción no está autorizada.</p>
+    <p class="label">T2-16 fue aceptado por el owner el 2026-12-10 (`SLICE2_CLOSURE_2026-12-10.md`). Slice 3 cerró la cuarentena de huérfanos BEN-7 y el archivo sin activación del modelo antiguo BEN-8 (§12.2/GE-5). Slice 4 completó el núcleo backend de desempeño: DES-1…DES-7 (DES-5 opción A, bloqueo DES-2, categorías DES-4), revisiones normalizadas DES-8 (tabla hija normalizada) y cuarentena DES-9 de filas huérfanas o mal emparentadas. Verificación de reglas de dominio 2026-12-11: la invariante T5-02 (no borrar una fila de nómina con evaluaciones vivas) ahora está protegida por FK Restrict (migración `RestrictPerformanceEvaluationParentDeletes`). <strong>El desarrollo de UI está pausado temporalmente por decisión del propietario (Alex Campos Velazquez, 2026-12-11): al culminar el backend se retomará con un enfoque distinto.</strong> D-08 conserva pendiente solo el techo presupuestario mensual y el operador on-call de OPS-10. La producción no está autorizada.</p>
   </section>
 
   <section aria-labelledby="metrics-title">
     <h2 id="metrics-title">Métricas técnicas actuales</h2>
     <div class="grid two">
-      <div class="card"><p class="metric">25</p><p class="label">migraciones EF Core aplicadas en PostgreSQL de pruebas/CI</p></div>
-      <div class="card"><p class="metric">510</p><p class="label">tests backend: 197 unitarios · 24 harness · 136 integración · 154 web</p></div>
+      <div class="card"><p class="metric">26</p><p class="label">migraciones EF Core aplicadas en PostgreSQL de pruebas/CI</p></div>
+      <div class="card"><p class="metric">514</p><p class="label">tests backend: 197 unitarios · 24 harness · 138 integración · 154 web</p></div>
       <div class="card"><p class="metric">PASS</p><p class="label">scanners de secretos/PII · <code>git diff --check</code></p></div>
       <div class="card"><p class="metric">1/2</p><p class="label">axe público PASS · axe autenticado SKIP en CI (falta aprovisionamiento documentado)</p></div>
     </div>
@@ -118,7 +118,7 @@
       <tbody>
         <tr><th scope="row">Unitarias</th><td>197 passed</td></tr>
         <tr><th scope="row">TestHarness</th><td>24 passed</td></tr>
-        <tr><th scope="row">Integración PostgreSQL</th><td>136 passed</td></tr>
+        <tr><th scope="row">Integración PostgreSQL</th><td>138 passed</td></tr>
         <tr><th scope="row">Web/seguridad</th><td>154 passed</td></tr>
         <tr><th scope="row">Build</th><td>0 warnings · 0 errors</td></tr>
         <tr><th scope="row">Formato</th><td><code>dotnet format --verify-no-changes</code> PASS</td></tr>

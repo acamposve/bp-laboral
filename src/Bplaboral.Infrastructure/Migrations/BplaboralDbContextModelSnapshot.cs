@@ -2335,13 +2335,13 @@ namespace Bplaboral.Infrastructure.Migrations
                     b.HasOne("Bplaboral.Domain.Payroll.PayrollEntry", "PayrollEntry")
                         .WithMany()
                         .HasForeignKey("PayrollEntryId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("Bplaboral.Domain.Payroll.Period", "Period")
                         .WithMany()
                         .HasForeignKey("PeriodId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("Bplaboral.Domain.Payroll.PayrollEntry", null)

@@ -844,10 +844,18 @@ public sealed class BplaboralDbContext : DbContext
         performanceEvaluation.Property(entity => entity.UpdatedAt).HasColumnType("timestamptz");
         // DES-7: one evaluation per payroll entry per period.
         performanceEvaluation.HasIndex(entity => new { entity.TenantId, entity.PeriodId, entity.PayrollEntryId }).IsUnique();
+        performanceEvaluation.HasOne(entity => entity.Period)
+            .WithMany()
+            .HasForeignKey(entity => entity.PeriodId)
+            .OnDelete(DeleteBehavior.Restrict);
         performanceEvaluation.HasOne<Period>()
             .WithMany()
             .HasForeignKey(entity => new { entity.TenantId, entity.PeriodId })
             .HasPrincipalKey(entity => new { entity.TenantId, entity.Id })
+            .OnDelete(DeleteBehavior.Restrict);
+        performanceEvaluation.HasOne(entity => entity.PayrollEntry)
+            .WithMany()
+            .HasForeignKey(entity => entity.PayrollEntryId)
             .OnDelete(DeleteBehavior.Restrict);
         performanceEvaluation.HasOne<PayrollEntry>()
             .WithMany()

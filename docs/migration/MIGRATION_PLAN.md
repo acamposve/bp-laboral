@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Status | **Implementation baseline — Slice 0–1 complete; Slice 2 accepted; Slice 3 benefits closed; Slice 4 performance backend core done (DES-1…DES-9); backend ETL consolidation and cutover runbook draft delivered (2026-12-11); UI paused by owner; D-08/G-EVID open** |
-| Version | 0.35 |
+| Status | **Implementation baseline — Slice 0–1 complete; Slice 2 accepted; Slice 3 benefits closed; Slice 4 performance backend core done (DES-1…DES-9); backend ETL consolidation, cutover runbook draft and domain-rule verification delivered (2026-12-11; T5-02 delete invariant enforced by FK Restrict); UI paused by owner; D-08/G-EVID open** |
+| Version | 0.36 |
 | Date | 2026-12-11 |
 | Governing documents | [`constitution.md`](../../constitution.md) (binding; amendments A-001, A-002, **A-003**); [`docs/adr/0001-pin-dotnet-lts.md`](../adr/0001-pin-dotnet-lts.md) (Accepted; SDK pin superseded); [`docs/adr/0002-sdk-11-0-100-pin.md`](../adr/0002-sdk-11-0-100-pin.md) (Accepted) |
 | Target | **`net10.0`** built with **.NET SDK `11.0.100`** and runtime `10.0.15`, ASP.NET Core MVC + Razor, Aspire-orchestrated modular monolith, PostgreSQL + EF Core |
