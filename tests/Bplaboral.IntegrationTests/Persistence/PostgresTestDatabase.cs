@@ -112,6 +112,24 @@ internal sealed class PostgresTestDatabase : IAsyncDisposable
         return new BplaboralDbContext(builder.Options);
     }
 
+    /// <summary>Builds a context bound to an explicit tenant context (isolation tests).</summary>
+    internal BplaboralDbContext CreateContext(Bplaboral.Application.Tenancy.ITenantContext tenantContext)
+    {
+        var options = new DatabaseOptions { ConnectionString = ConnectionString };
+        var builder = new DbContextOptionsBuilder<BplaboralDbContext>();
+        builder.UseBplaboralNpgsql(options);
+
+        return new BplaboralDbContext(
+            builder.Options,
+            new FixedAccessor(tenantContext));
+    }
+
+    private sealed class FixedAccessor(Bplaboral.Application.Tenancy.ITenantContext current)
+        : Bplaboral.Application.Tenancy.ITenantContextAccessor
+    {
+        public Bplaboral.Application.Tenancy.ITenantContext Current { get; } = current;
+    }
+
     /// <summary>Base tables present in a schema, ordered by name.</summary>
     internal async Task<IReadOnlyList<string>> GetTableNamesAsync(
         string schema = "public",
