@@ -1,5 +1,6 @@
 using System.Reflection;
 
+using Bplaboral.Domain.Benefits;
 using Bplaboral.Domain.Companies;
 using Bplaboral.Domain.Departments;
 using Bplaboral.Domain.Etl;
@@ -54,7 +55,7 @@ public sealed class BplaboralDbContextModelTests
                 && property.PropertyType.GetGenericTypeDefinition() == typeof(DbSet<>))
             .ToArray();
 
-        Assert.Equal(32, dbSets.Length);
+        Assert.Equal(33, dbSets.Length);
         Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.ValuationScoreSnapshots));
         Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.Tenants));
         Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.CatalogItems));
@@ -75,6 +76,7 @@ public sealed class BplaboralDbContextModelTests
         Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.Slice2ImportStagingRows));
         Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.Slice2ImportQuarantineRecords));
         Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.ImportedValuations));
+        Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.Benefits));
         Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.GlossaryEntries));
         Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.InterestLinks));
         Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.StoredDocuments));
@@ -93,6 +95,7 @@ public sealed class BplaboralDbContextModelTests
         Assert.Equal(
             [
                 nameof(AppUser),
+                nameof(BenefitItem),
                 nameof(CatalogItem),
                 nameof(Company),
                 nameof(CompanyMatrix),

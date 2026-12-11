@@ -1,6 +1,7 @@
 using Bplaboral.Application.Companies;
 using Bplaboral.Application.Content;
 using Bplaboral.Application.Identity;
+using Bplaboral.Infrastructure.Benefits;
 using Bplaboral.Infrastructure.Catalogs;
 using Bplaboral.Infrastructure.Companies;
 using Bplaboral.Infrastructure.Content;
@@ -55,6 +56,7 @@ public static class IdentityServiceCollectionExtensions
         services.AddScoped<Bplaboral.Application.Valuation.ISalaryBandService, SalaryBandService>();
         services.AddScoped<Bplaboral.Application.Payroll.ICompensationResultService, CompensationResultService>();
         services.AddScoped<Bplaboral.Application.Etl.ISlice2ImportService, Slice2ImportService>();
+        services.AddScoped<Bplaboral.Application.Benefits.IBenefitService, BenefitService>();
         services.AddBplaboralContent(configuration);
         return services;
     }
