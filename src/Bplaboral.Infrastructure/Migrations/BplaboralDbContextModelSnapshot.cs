@@ -1938,7 +1938,7 @@ namespace Bplaboral.Infrastructure.Migrations
                     b.HasOne("Bplaboral.Domain.Payroll.Period", "Period")
                         .WithMany()
                         .HasForeignKey("PeriodId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("Bplaboral.Domain.Payroll.Period", null)
@@ -2262,19 +2262,19 @@ namespace Bplaboral.Infrastructure.Migrations
                     b.HasOne("Bplaboral.Domain.Departments.Department", "Department")
                         .WithMany()
                         .HasForeignKey("DepartmentId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("Bplaboral.Domain.Departments.JobRole", "JobRole")
                         .WithMany()
                         .HasForeignKey("JobRoleId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("Bplaboral.Domain.Payroll.Period", "Period")
                         .WithMany()
                         .HasForeignKey("PeriodId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("Bplaboral.Domain.Tenancy.Tenant", null)

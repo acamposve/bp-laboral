@@ -477,6 +477,20 @@ public sealed class BplaboralDbContext : DbContext
         payrollEntry.Property(entity => entity.UpdatedAt).HasColumnType("timestamptz");
         // One payroll entry per job per period (NOM-7: monthly snapshot with history).
         payrollEntry.HasIndex(entity => new { entity.TenantId, entity.PeriodId, entity.JobRoleId }).IsUnique();
+        // FK audit 2026-12-11: navigation FKs must be Restrict so deleting a parent with
+        // payroll history is blocked instead of cascading (mirrors the composite FKs below).
+        payrollEntry.HasOne(entity => entity.Period)
+            .WithMany()
+            .HasForeignKey(entity => entity.PeriodId)
+            .OnDelete(DeleteBehavior.Restrict);
+        payrollEntry.HasOne(entity => entity.Department)
+            .WithMany()
+            .HasForeignKey(entity => entity.DepartmentId)
+            .OnDelete(DeleteBehavior.Restrict);
+        payrollEntry.HasOne(entity => entity.JobRole)
+            .WithMany()
+            .HasForeignKey(entity => entity.JobRoleId)
+            .OnDelete(DeleteBehavior.Restrict);
         payrollEntry.HasOne<Period>()
             .WithMany()
             .HasForeignKey(entity => new { entity.TenantId, entity.PeriodId })
@@ -571,6 +585,12 @@ public sealed class BplaboralDbContext : DbContext
         benefit.Property(entity => entity.CreatedAt).HasColumnType("timestamptz");
         benefit.Property(entity => entity.UpdatedAt).HasColumnType("timestamptz");
         benefit.HasIndex(entity => new { entity.TenantId, entity.PeriodId, entity.Name });
+        // FK audit 2026-12-11: navigation FK must be Restrict so deleting a benefits period
+        // with items is blocked instead of cascading (mirrors the composite FK below).
+        benefit.HasOne(entity => entity.Period)
+            .WithMany()
+            .HasForeignKey(entity => entity.PeriodId)
+            .OnDelete(DeleteBehavior.Restrict);
         benefit.HasOne<Period>()
             .WithMany()
             .HasForeignKey(entity => new { entity.TenantId, entity.PeriodId })
