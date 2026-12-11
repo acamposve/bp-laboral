@@ -59,6 +59,7 @@ public static class IdentityServiceCollectionExtensions
         services.AddScoped<Bplaboral.Application.Benefits.IBenefitService, BenefitService>();
         services.AddScoped<Bplaboral.Application.Benefits.IBenefitsImportService, BenefitsImportService>();
         services.AddScoped<Bplaboral.Application.Performance.IPerformanceEvaluationService, Bplaboral.Infrastructure.Performance.PerformanceEvaluationService>();
+        services.AddScoped<Bplaboral.Application.Performance.IPerformanceImportService, Bplaboral.Infrastructure.Performance.PerformanceImportService>();
         services.AddBplaboralContent(configuration);
         return services;
     }

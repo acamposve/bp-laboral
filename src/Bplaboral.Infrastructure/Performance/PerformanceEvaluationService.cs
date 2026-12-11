@@ -317,11 +317,26 @@ public sealed class PerformanceEvaluationService : IPerformanceEvaluationService
                 .ToArray();
             decimal objectiveScore = PerformanceScoreCalculator.ObjectiveScore(objectiveInputs);
             decimal competencyScore = PerformanceScoreCalculator.CompetencyScore(competencyInputs);
+            DateTimeOffset now = this.timeProvider.GetUtcNow();
             evaluation.Finalize(
                 objectiveScore,
                 competencyScore,
                 payrollEntry.MonthlySalary,
-                this.timeProvider.GetUtcNow());
+                now);
+
+            // DES-8: each finalize appends a normalized revision row capturing the state.
+            int nextSequence = await this.context.PerformanceRevisions.IgnoreQueryFilters()
+                .Where(revision => revision.TenantId == tenantId.Value && revision.EvaluationId == evaluation.Id)
+                .CountAsync(cancellationToken);
+            this.context.PerformanceRevisions.Add(PerformanceRevision.Create(
+                tenantId.Value,
+                evaluation.Id,
+                nextSequence + 1,
+                objectiveScore,
+                competencyScore,
+                (int)PerformanceScoreCalculator.Categorize(objectiveScore),
+                payrollEntry.MonthlySalary,
+                now));
             await this.context.SaveChangesAsync(cancellationToken);
             return new PerformanceResult(PerformanceOutcome.Success, ToView(evaluation));
         }
