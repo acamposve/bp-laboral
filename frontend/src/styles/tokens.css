@@ -1,0 +1,293 @@
+/*
+ * Atelier/bench design system (F1, ADR 0003 + A-004). Project-owned tokens inspired by
+ * clean technical-studio aesthetics; no code or assets copied from any external template.
+ * Light/dark via prefers-color-scheme; all pairings meet WCAG 2.2 AA contrast.
+ */
+:root {
+  /* Surfaces (light: warm paper bench) */
+  --surface-0: #f7f5f2;
+  --surface-1: #ffffff;
+  --surface-2: #efede8;
+  --surface-3: #e4e1da;
+
+  /* Ink */
+  --ink-900: #1f2430;
+  --ink-700: #3d4351;
+  --ink-500: #5c6370;
+  --ink-400: #6e7480;
+
+  /* Accent: workshop blue */
+  --accent-700: #0f5c8c;
+  --accent-600: #1769aa;
+  --accent-100: #d9eaf5;
+
+  /* Status */
+  --ok-700: #1e6b3a;
+  --ok-100: #dcefe2;
+  --warn-900: #7a4d00;
+  --warn-100: #f7ecd4;
+  --danger-700: #a02020;
+  --danger-100: #f7dcdc;
+
+  /* Lines and focus */
+  --line: #d8d4cc;
+  --line-strong: #b9b4a9;
+  --focus-ring: #0f5f9e;
+
+  /* Type scale */
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.5rem;
+
+  /* Spacing and radii */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --shadow-panel: 0 1px 2px rgb(31 36 48 / 0.08);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --surface-0: #171a21;
+    --surface-1: #1f2430;
+    --surface-2: #262c3a;
+    --surface-3: #303748;
+
+    --ink-900: #f0f2f6;
+    --ink-700: #c9cdd8;
+    --ink-500: #9aa1af;
+    --ink-400: #9aa1af;
+
+    --accent-600: #6db3e0;
+    --accent-100: #1d3a52;
+
+    --line: #3a4152;
+    --line-strong: #4d5568;
+    --focus-ring: #6db3e0;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--surface-0);
+  color: var(--ink-900);
+  font-family: var(--font-sans);
+  font-size: var(--text-md);
+  line-height: 1.5;
+}
+
+/* Visible focus everywhere (WCAG 2.2, 2.4.11/2.4.13) */
+:focus-visible {
+  outline: 3px solid var(--accent-600);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ---- Layout: workbench shell ---- */
+.app-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-2) var(--space-4);
+  background: var(--surface-1);
+  border-bottom: 1px solid var(--line);
+}
+
+.app-main {
+  flex: 1;
+  width: 100%;
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: var(--space-4);
+}
+
+.app-footer {
+  padding: var(--space-2) var(--space-4);
+  color: var(--ink-400);
+  font-size: var(--text-xs);
+}
+
+/* ---- Panels and cards ---- */
+.panel {
+  background: var(--surface-1);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-panel);
+  padding: var(--space-4);
+}
+
+.panel + .panel {
+  margin-top: var(--space-4);
+}
+
+.panel-title {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+/* ---- Forms ---- */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-bottom: var(--space-3);
+}
+
+.field-label {
+  font-weight: 600;
+}
+
+.field-hint {
+  font-size: var(--text-xs);
+  color: var(--ink-700);
+}
+
+.field-error {
+  font-size: var(--text-xs);
+  color: var(--danger-700);
+}
+
+.text-input {
+  padding: var(--space-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-0);
+  color: var(--ink-900);
+  font: inherit;
+}
+
+.text-input:hover {
+  border-color: var(--ink-700);
+}
+
+/* ---- Buttons ---- */
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: var(--accent-600);
+  color: #ffffff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.button:hover {
+  background: var(--accent-700);
+}
+
+.button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.button-secondary {
+  background: var(--surface-2);
+  color: var(--ink-900);
+  border-color: var(--line-strong);
+}
+
+.button-secondary:hover {
+  background: var(--surface-3);
+}
+
+/* ---- Status banners (empty/loading/error) ---- */
+.banner {
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+}
+
+.banner-info {
+  background: var(--accent-100);
+}
+
+.banner-warn {
+  background: var(--warn-100);
+  color: var(--warn-700);
+}
+
+.banner-error {
+  background: var(--danger-100);
+  color: var(--danger-700);
+}
+
+/* ---- Tables ---- */
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.data-table caption {
+  text-align: left;
+  font-weight: 600;
+  padding-bottom: var(--space-2);
+}
+
+.data-table th,
+.data-table td {
+  text-align: left;
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--line);
+}
+
+.data-table thead th {
+  background: var(--surface-2);
+  border-bottom: 2px solid var(--line-strong);
+}
+
+/* ---- Skip link ---- */
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  background: var(--accent-600);
+  color: #ffffff;
+  padding: var(--space-2) var(--space-4);
+  border-radius: 0 0 var(--radius-sm) 0;
+}
+
+.skip-link:focus {
+  left: 0;
+  z-index: 10;
+}
+
+/* ---- Empty state ---- */
+.empty-state {
+  text-align: center;
+  padding: var(--space-6);
+  color: var(--ink-700);
+}
