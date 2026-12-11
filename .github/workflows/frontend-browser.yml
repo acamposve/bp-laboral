@@ -132,8 +132,21 @@ jobs:
       # creates them, the seed and the authenticated fixture cannot run; the steps below are
       # gated on their presence so the job stays green without a false PASS, and the guard
       # step enforces the no-skip rule as soon as the secrets exist (A-004 rule 5).
+      - name: Detect synthetic credential secrets
+        id: a11y_secrets
+        env:
+          HAS_EMAIL: ${{ secrets.BPLABORAL_A11Y_AUTH_EMAIL != '' }}
+          HAS_PASSWORD: ${{ secrets.BPLABORAL_A11Y_AUTH_PASSWORD != '' }}
+        run: |
+          if [ -n "$BPLABORAL_A11Y_AUTH_EMAIL" ] && [ -n "$BPLABORAL_A11Y_AUTH_PASSWORD" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Authenticated axe provisioning pending: repository secrets BPLABORAL_A11Y_AUTH_EMAIL / BPLABORAL_A11Y_AUTH_PASSWORD (synthetic-only values) are not configured yet."
+          fi
+
       - name: Seed synthetic accessibility tenant and user
-        if: ${{ secrets.BPLABORAL_A11Y_AUTH_EMAIL != '' && secrets.BPLABORAL_A11Y_AUTH_PASSWORD != '' }}
+        if: steps.a11y_secrets.outputs.available == 'true'
         env:
           BPLABORAL_A11Y_AUTH_EMAIL: ${{ secrets.BPLABORAL_A11Y_AUTH_EMAIL }}
           BPLABORAL_A11Y_AUTH_PASSWORD: ${{ secrets.BPLABORAL_A11Y_AUTH_PASSWORD }}
@@ -162,7 +175,7 @@ jobs:
       # owner-created synthetic secrets exist; before that the pending state is tracked in
       # PROGRESS_DASHBOARD.html and CUTOVER_RUNBOOK.md §1 precondition 6.
       - name: Assert authenticated axe did not skip
-        if: ${{ secrets.BPLABORAL_A11Y_AUTH_EMAIL != '' && secrets.BPLABORAL_A11Y_AUTH_PASSWORD != '' }}
+        if: steps.a11y_secrets.outputs.available == 'true'
         run: python3 scripts/verify_trx_results.py TestResults
 
       - name: Run web tests
