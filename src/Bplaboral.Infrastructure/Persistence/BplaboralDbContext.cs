@@ -129,6 +129,8 @@ public sealed class BplaboralDbContext : DbContext
     public DbSet<PerformanceRevision> PerformanceRevisions => this.Set<PerformanceRevision>();
     public DbSet<PerformanceImportStagingRow> PerformanceImportStagingRows => this.Set<PerformanceImportStagingRow>();
     public DbSet<PerformanceQuarantineRecord> PerformanceQuarantineRecords => this.Set<PerformanceQuarantineRecord>();
+    public DbSet<PayrollImportStagingRow> PayrollImportStagingRows => this.Set<PayrollImportStagingRow>();
+    public DbSet<PayrollQuarantineRecord> PayrollQuarantineRecords => this.Set<PayrollQuarantineRecord>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -979,6 +981,32 @@ public sealed class BplaboralDbContext : DbContext
         performanceQuarantine.Property(entity => entity.RawPayload).HasMaxLength(PerformanceQuarantineRecord.MaxRawPayloadLength).IsRequired();
         performanceQuarantine.HasIndex(entity => new { entity.BatchId, entity.RowNumber });
         performanceQuarantine.HasOne<LegacyImportBatch>()
+            .WithMany()
+            .HasForeignKey(entity => entity.BatchId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        var payrollImportStaging = modelBuilder.Entity<PayrollImportStagingRow>();
+        payrollImportStaging.ToTable("payroll_import_staging_rows");
+        payrollImportStaging.HasKey(entity => entity.Id);
+        payrollImportStaging.Property(entity => entity.LegacyRowId).HasMaxLength(100).IsRequired();
+        payrollImportStaging.Property(entity => entity.MonthlySalary).HasColumnType("numeric(18,2)");
+        payrollImportStaging.Property(entity => entity.AnnualPackage).HasColumnType("numeric(18,2)");
+        payrollImportStaging.Property(entity => entity.ForeignCurrencyMonthly).HasColumnType("numeric(18,2)");
+        payrollImportStaging.Property(entity => entity.CreatedAt).HasColumnType("timestamptz");
+        payrollImportStaging.HasIndex(entity => new { entity.BatchId, entity.RowNumber });
+        payrollImportStaging.HasOne<LegacyImportBatch>()
+            .WithMany()
+            .HasForeignKey(entity => entity.BatchId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        var payrollQuarantine = modelBuilder.Entity<PayrollQuarantineRecord>();
+        payrollQuarantine.ToTable("payroll_import_quarantine_records");
+        payrollQuarantine.HasKey(entity => entity.Id);
+        payrollQuarantine.Property(entity => entity.LegacyRowId).HasMaxLength(100);
+        payrollQuarantine.Property(entity => entity.Reason).HasConversion<int>();
+        payrollQuarantine.Property(entity => entity.RawPayload).HasMaxLength(PayrollQuarantineRecord.MaxRawPayloadLength).IsRequired();
+        payrollQuarantine.HasIndex(entity => new { entity.BatchId, entity.RowNumber });
+        payrollQuarantine.HasOne<LegacyImportBatch>()
             .WithMany()
             .HasForeignKey(entity => entity.BatchId)
             .OnDelete(DeleteBehavior.Restrict);
