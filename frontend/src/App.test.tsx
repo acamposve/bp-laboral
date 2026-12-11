@@ -5,38 +5,68 @@ import { describe, expect, it } from "vitest";
 import { App } from "./App";
 import { runAxe } from "./test/axe";
 
-describe("App shell (F0 scaffolding)", () => {
-  it("renders the Spanish heading and skip link", () => {
-    render(
-      <MemoryRouter>
-        <App />
-      </MemoryRouter>,
-    );
+function renderApp(initialPath = "/") {
+  return render(
+    <MemoryRouter initialEntries={[initialPath]}>
+      <App />
+    </MemoryRouter>,
+  );
+}
 
-    const heading = screen.getByRole("heading", { level: 1, name: "BPlaboral" });
-    expect(heading).toBeInTheDocument();
+describe("App shell (F1)", () => {
+  it("renders the dashboard with Spanish heading and skip link", () => {
+    renderApp("/panel");
+
+    expect(screen.getByRole("heading", { level: 1, name: "Panel principal" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Saltar al contenido principal" })).toBeInTheDocument();
+    expect(screen.getByRole("navigation", { name: "Navegación principal" })).toBeInTheDocument();
   });
 
-  it("moves focus to the page heading when focused", () => {
-    render(
-      <MemoryRouter>
-        <App />
-      </MemoryRouter>,
-    );
+  it("renders the sign-in form with associated labels", () => {
+    renderApp("/sesion");
 
-    const heading = screen.getByRole("heading", { level: 1, name: "BPlaboral" });
-    heading.focus();
-    expect(heading).toHaveFocus();
+    const emailInput = screen.getByLabelText("Correo electrónico");
+    const credentialInput = screen.getByLabelText("Contraseña");
+    expect(emailInput).toBeRequired();
+    expect(credentialInput).toHaveAttribute("type", "password");
+    expect(screen.getByRole("button", { name: "Ingresar" })).toBeInTheDocument();
   });
 
-  it("has no axe violations (WCAG 2.2 AA)", async () => {
-    const { container } = render(
-      <MemoryRouter>
-        <App />
-      </MemoryRouter>,
-    );
+  it("renders the tenant context empty state", () => {
+    renderApp("/tenant");
 
+    expect(screen.getByRole("heading", { level: 1, name: "Contexto de empresa" })).toBeInTheDocument();
+    expect(screen.getByText("Sin contexto de tenant")).toBeInTheDocument();
+  });
+
+  it("renders a 404 screen with a way back", () => {
+    renderApp("/ruta-inexistente");
+
+    expect(screen.getByRole("heading", { level: 1, name: "Página no encontrada" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Volver al panel principal" })).toBeInTheDocument();
+  });
+
+  it("marks the active navigation item with aria-current", () => {
+    renderApp("/panel");
+
+    const activeLink = screen.getByRole("link", { name: "Panel" });
+    expect(activeLink).toHaveAttribute("aria-current", "page");
+  });
+
+  it("has no axe violations on the dashboard (WCAG 2.2 AA)", async () => {
+    const { container } = renderApp("/panel");
+    const results = await runAxe(container);
+    expect(results.violations).toEqual([]);
+  });
+
+  it("has no axe violations on the sign-in screen (WCAG 2.2 AA)", async () => {
+    const { container } = renderApp("/sesion");
+    const results = await runAxe(container);
+    expect(results.violations).toEqual([]);
+  });
+
+  it("has no axe violations on the tenant context screen (WCAG 2.2 AA)", async () => {
+    const { container } = renderApp("/tenant");
     const results = await runAxe(container);
     expect(results.violations).toEqual([]);
   });
