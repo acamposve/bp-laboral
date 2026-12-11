@@ -1,0 +1,44 @@
+@model Bplaboral.Application.Performance.PerformanceEvaluationView
+@{
+    ViewData["Title"] = "Nueva evaluación de desempeño";
+}
+
+<h1>Nueva evaluación de desempeño</h1>
+<p>Una evaluación por registro de nómina y periodo (DES-7). Los pesos de objetivos y de competencias deben sumar 200 cada uno.</p>
+
+@if (TempData["PerformanceMessage"] is string message)
+{
+    <p role="status">@message</p>
+}
+
+<form asp-action="Create" method="post">
+    <div class="mb-2">
+        <label for="periodId" class="form-label">Id del periodo de evaluación</label>
+        <input id="periodId" name="periodId" type="number" min="1" class="form-control" required />
+    </div>
+    <div class="mb-2">
+        <label for="payrollEntryId" class="form-label">Id del registro de nómina</label>
+        <input id="payrollEntryId" name="payrollEntryId" type="number" min="1" class="form-control" required />
+    </div>
+    <div class="mb-2">
+        <label for="objectiveName" class="form-label">Nombre del objetivo</label>
+        <input id="objectiveName" name="objectiveName" class="form-control" maxlength="200" required />
+    </div>
+    <div class="mb-2">
+        <label for="objectiveWeight" class="form-label">Peso del objetivo (los pesos suman 200)</label>
+        <input id="objectiveWeight" name="objectiveWeight" type="number" min="0" max="200" class="form-control" required />
+    </div>
+    <div class="mb-2">
+        <label for="taskDescriptions" class="form-label">Tareas (una por línea)</label>
+        <textarea id="taskDescriptions" name="taskDescriptions" class="form-control" rows="3" required></textarea>
+    </div>
+    <div class="mb-2">
+        <label for="competencyName" class="form-label">Nombre de la competencia</label>
+        <input id="competencyName" name="competencyName" class="form-control" maxlength="200" required />
+    </div>
+    <div class="mb-2">
+        <label for="competencyWeight" class="form-label">Peso de la competencia (los pesos suman 200)</label>
+        <input id="competencyWeight" name="competencyWeight" type="number" min="0" max="200" class="form-control" required />
+    </div>
+    <button type="submit" class="btn btn-primary">Crear evaluación</button>
+</form>

@@ -64,6 +64,17 @@ jobs:
           --filter "Category=Accessibility"
           --logger trx --results-directory TestResults
 
+      # AuthenticatedSlice2AccessibilityTests still SKIPs here, by design and without a
+      # false PASS. Provisioning it in CI requires all of the following, none of which
+      # exists yet (documented in PROGRESS_DASHBOARD.html):
+      #   1. A PostgreSQL service container in this job (the app fails closed without it).
+      #   2. `dotnet ef database update` against that container before `dotnet run`.
+      #   3. A synthetic seed path (tenant + user + password hash) — none exists; seeding
+      #      production-like data is forbidden (A-002).
+      #   4. Repository secrets BPLABORAL_A11Y_AUTH_EMAIL / BPLABORAL_A11Y_AUTH_PASSWORD
+      #      holding synthetic-only credentials, mapped into the env block below.
+      # Until those exist the fixture must keep skipping rather than falsely passing.
+
       - name: Run web tests
         run: >-
           dotnet test tests/Bplaboral.WebTests/Bplaboral.WebTests.csproj

@@ -38,6 +38,8 @@ public static class AuthorizationPolicies
     public const string ResultsManage = "Results.Manage";
     public const string BenefitsRead = "Benefits.Read";
     public const string BenefitsManage = "Benefits.Manage";
+    public const string PerformanceRead = "Performance.Read";
+    public const string PerformanceManage = "Performance.Manage";
     public const string SharedCatalogRead = "SharedCatalog.Read";
     public const string ReferenceDataRead = "ReferenceData.Read";
     public const string ReferenceDataManage = "ReferenceData.Manage";
