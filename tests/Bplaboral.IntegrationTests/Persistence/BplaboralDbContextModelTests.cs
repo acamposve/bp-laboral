@@ -55,7 +55,7 @@ public sealed class BplaboralDbContextModelTests
                 && property.PropertyType.GetGenericTypeDefinition() == typeof(DbSet<>))
             .ToArray();
 
-        Assert.Equal(33, dbSets.Length);
+        Assert.Equal(40, dbSets.Length);
         Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.ValuationScoreSnapshots));
         Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.Tenants));
         Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.CatalogItems));
@@ -96,6 +96,8 @@ public sealed class BplaboralDbContextModelTests
             [
                 nameof(AppUser),
                 nameof(BenefitItem),
+                nameof(Bplaboral.Domain.Benefits.BenefitsImportStagingRow),
+                nameof(Bplaboral.Domain.Benefits.BenefitsQuarantineRecord),
                 nameof(CatalogItem),
                 nameof(Company),
                 nameof(CompanyMatrix),
@@ -111,11 +113,16 @@ public sealed class BplaboralDbContextModelTests
                 nameof(Bplaboral.Domain.Departments.JobDescriptionItem),
                 nameof(Bplaboral.Domain.Departments.JobRole),
                 nameof(JobValuation),
+                nameof(Bplaboral.Domain.Benefits.LegacyBenefitArchiveRow),
                 nameof(Bplaboral.Domain.Etl.LegacyImportBatch),
                 nameof(Bplaboral.Domain.Etl.LegacyImportStagingRow),
                 nameof(Bplaboral.Domain.Etl.LegacyImportTarget),
                 nameof(Bplaboral.Domain.Etl.LegacyQuarantineRecord),
                 nameof(Bplaboral.Domain.Payroll.PayrollEntry),
+                nameof(Bplaboral.Domain.Performance.PerformanceCompetency),
+                nameof(Bplaboral.Domain.Performance.PerformanceEvaluation),
+                nameof(Bplaboral.Domain.Performance.PerformanceObjective),
+                nameof(Bplaboral.Domain.Performance.PerformanceTask),
                 nameof(Bplaboral.Domain.Payroll.Period),
                 nameof(SalaryBandParameter),
                 nameof(SalaryScale),

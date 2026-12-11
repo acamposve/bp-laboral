@@ -56,22 +56,22 @@
     <div class="card">
       <h2 id="global-title">Progreso global</h2>
       <svg class="donut" viewBox="0 0 220 220" role="img" aria-labelledby="donut-title donut-desc">
-        <title id="donut-title">Progreso global: 40 de 90 unidades, 44,4 %</title>
-        <desc id="donut-desc">Anillo de progreso: 44,4 % completado y 55,6 % pendiente.</desc>
+        <title id="donut-title">Progreso global: 42 de 90 unidades, 46,7 %</title>
+        <desc id="donut-desc">Anillo de progreso: 46,7 % completado y 53,3 % pendiente.</desc>
         <circle cx="110" cy="110" r="70" fill="none" class="left" stroke-width="24" />
         <circle cx="110" cy="110" r="70" fill="none" class="done" stroke-width="24"
-                stroke-linecap="round" stroke-dasharray="171 269" transform="rotate(-90 110 110)" />
-        <text x="110" y="106" text-anchor="middle" font-size="34">44,4 %</text>
+                stroke-linecap="round" stroke-dasharray="179 269" transform="rotate(-90 110 110)" />
+        <text x="110" y="106" text-anchor="middle" font-size="34">46,7 %</text>
         <text x="110" y="130" text-anchor="middle" class="small">completado</text>
       </svg>
-      <p><strong>40 entregadas</strong> · <strong>50 pendientes</strong> · 90 unidades totales.</p>
+      <p><strong>42 entregadas</strong> · <strong>48 pendientes</strong> · 90 unidades totales.</p>
     </div>
     <div class="card">
       <h2>Resumen</h2>
-      <p class="metric">40 / 90</p>
+      <p class="metric">42 / 90</p>
       <p class="label">unidades de trabajo entregadas</p>
-      <div class="bar" role="img" aria-label="44,4 % completado"><span style="width:44.4%"></span></div>
-      <p class="label">55,6 % pendiente</p>
+      <div class="bar" role="img" aria-label="46,7 % completado"><span style="width:46.7%"></span></div>
+      <p class="label">53,3 % pendiente</p>
       <p>El avance refleja las filas marcadas <strong>Done</strong> en el backlog versionado. Las tareas bloqueadas por gates no se cuentan como entregadas.</p>
     </div>
   </section>
@@ -82,8 +82,8 @@
       <div class="row"><span class="name">Slice 0 · Fundación</span><div class="bar" role="img" aria-label="18 de 21, 85,7 %"><span style="width:85.7%"></span></div><span class="pct">18/21 · 85,7 %</span></div>
       <div class="row"><span class="name">Slice 1 · Core, seguridad y catálogos</span><div class="bar" role="img" aria-label="12 de 16, 75 %"><span style="width:75%"></span></div><span class="pct">12/16 · 75,0 %</span></div>
       <div class="row"><span class="name">Slice 2 · Estructura, nómina, valoración, bandas y resultados</span><div class="bar" role="img" aria-label="9 de 16, 56,3 %"><span style="width:56.25%"></span></div><span class="pct">9/16 · 56,3 % (cierre T2-16 firmado)</span></div>
-      <div class="row"><span class="name">Slice 3 · Beneficios</span><div class="bar" role="img" aria-label="1 de 9, 11,1 %"><span style="width:11.1%"></span></div><span class="pct">1/9 · 11,1 %</span></div>
-      <div class="row"><span class="name">Slice 4 · Desempeño</span><div class="bar" role="img" aria-label="0 de 9, 0 %"><span style="width:0%"></span></div><span class="pct">0/9 · 0 %</span></div>
+      <div class="row"><span class="name">Slice 3 · Beneficios</span><div class="bar" role="img" aria-label="2 de 9, 22,2 %"><span style="width:22.2%"></span></div><span class="pct">2/9 · 22,2 % (BEN-1…BEN-8)</span></div>
+      <div class="row"><span class="name">Slice 4 · Desempeño</span><div class="bar" role="img" aria-label="1 de 9, 11,1 %"><span style="width:11.1%"></span></div><span class="pct">1/9 · 11,1 % (núcleo DES-1…DES-7)</span></div>
       <div class="row"><span class="name">Slice 5 · ETL y cutover</span><div class="bar" role="img" aria-label="0 de 12, 0 %"><span style="width:0%"></span></div><span class="pct">0/12 · 0 %</span></div>
     </div>
   </section>
@@ -101,32 +101,32 @@
       <div class="gate"><strong>D-08</strong><span class="pill partial">Parcial · OPS-10</span></div>
       <div class="gate"><strong>G-EVID</strong><span class="pill ok">Aprobado 2026-12-10</span></div>
     </div>
-    <p class="label">T2-16 fue aceptado por el owner el 2026-12-10 (`SLICE2_CLOSURE_2026-12-10.md`). Slice 3 inició con la matriz de beneficios BEN-1…BEN-6. D-08 conserva pendiente solo el techo presupuestario mensual y el operador on-call de OPS-10; la jurisdicción Venezuela/LOTTT ya está aprobada. La producción no está autorizada.</p>
+    <p class="label">T2-16 fue aceptado por el owner el 2026-12-10 (`SLICE2_CLOSURE_2026-12-10.md`). Slice 3 cerró la cuarentena de huérfanos BEN-7 y el archivo sin activación del modelo antiguo BEN-8 (§12.2/GE-5). Slice 4 arrancó con el núcleo de evaluaciones de desempeño DES-1…DES-7 (DES-5 opción A, bloqueo DES-2, categorías DES-4). D-08 conserva pendiente solo el techo presupuestario mensual y el operador on-call de OPS-10. La producción no está autorizada.</p>
   </section>
 
   <section aria-labelledby="metrics-title">
     <h2 id="metrics-title">Métricas técnicas actuales</h2>
     <div class="grid two">
-      <div class="card"><p class="metric">23</p><p class="label">migraciones EF Core aplicadas en PostgreSQL de pruebas/CI</p></div>
-      <div class="card"><p class="metric">465</p><p class="label">tests backend: 173 unitarios · 24 harness · 119 integración · 149 web</p></div>
+      <div class="card"><p class="metric">24</p><p class="label">migraciones EF Core aplicadas en PostgreSQL de pruebas/CI</p></div>
+      <div class="card"><p class="metric">474</p><p class="label">tests backend: 194 unitarios · 24 harness · 123 integración · 154 web</p></div>
       <div class="card"><p class="metric">PASS</p><p class="label">scanners de secretos/PII · <code>git diff --check</code></p></div>
-      <div class="card"><p class="metric">2/2</p><p class="label">axe público + autenticado PASS en entorno sintético local</p></div>
+      <div class="card"><p class="metric">1/2</p><p class="label">axe público PASS · axe autenticado SKIP en CI (falta aprovisionamiento documentado)</p></div>
     </div>
     <table class="card" style="margin-top:1rem">
       <caption>Detalle de pruebas y calidad</caption>
       <thead><tr><th scope="col">Área</th><th scope="col">Resultado</th></tr></thead>
       <tbody>
-        <tr><th scope="row">Unitarias</th><td>173 passed</td></tr>
+        <tr><th scope="row">Unitarias</th><td>194 passed</td></tr>
         <tr><th scope="row">TestHarness</th><td>24 passed</td></tr>
-        <tr><th scope="row">Integración PostgreSQL</th><td>114 passed</td></tr>
-        <tr><th scope="row">Web/seguridad</th><td>149 passed</td></tr>
+        <tr><th scope="row">Integración PostgreSQL</th><td>123 passed</td></tr>
+        <tr><th scope="row">Web/seguridad</th><td>154 passed</td></tr>
         <tr><th scope="row">Build</th><td>0 warnings · 0 errors</td></tr>
         <tr><th scope="row">Formato</th><td><code>dotnet format --verify-no-changes</code> PASS</td></tr>
       </tbody>
     </table>
   </section>
 
-  <p class="note">Última actualización: 2026-12-10. El dashboard es autocontenido, sin dependencias externas ni datos personales. Los porcentajes se calculan sobre las 90 unidades del backlog; las cifras de pruebas son las de la verificación local con PostgreSQL 18.6.</p>
+  <p class="note">Última actualización: 2026-12-11. El dashboard es autocontenido, sin dependencias externas ni datos personales. Los porcentajes se calculan sobre las 90 unidades del backlog; las cifras de pruebas son las de la verificación local con PostgreSQL 18.6. Pendientes recordados: OPS-10 (techo presupuestario mensual y operador on-call, D-08), carga ETL de producción sin autorizar (G-EVID), aprovisionamiento de axe autenticado en CI (requiere servicio PostgreSQL + migración + seed sintético + secretos) y cutover (Slice 5).</p>
 </main>
 </body>
 </html>

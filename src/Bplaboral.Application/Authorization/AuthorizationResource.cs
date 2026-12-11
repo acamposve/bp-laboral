@@ -21,6 +21,7 @@ public enum AuthorizationResource
     Benefit = 18,
     Job = 13,
     Payroll = 14,
+    Performance = 19,
 }
 
 /// <summary>Generic actions; resource-specific policies may restrict the action set.</summary>

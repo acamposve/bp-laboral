@@ -23,6 +23,7 @@ public static class NavigationCatalog
         new("Bandas salariales", "/bandas", AuthorizationPolicies.SalaryBandsRead),
         new("Resultados", "/resultados", AuthorizationPolicies.ResultsRead),
         new("Beneficios", "/beneficios/matriz", AuthorizationPolicies.BenefitsRead),
+        new("Desempeño", "/desempeno/evaluaciones", AuthorizationPolicies.PerformanceRead),
         new("Mi perfil", "/cuenta/perfil", AuthorizationPolicies.ProfileRead),
     ];
 

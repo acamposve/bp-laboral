@@ -6,6 +6,7 @@ using Bplaboral.Domain.Departments;
 using Bplaboral.Domain.Etl;
 using Bplaboral.Domain.Identity;
 using Bplaboral.Domain.Payroll;
+using Bplaboral.Domain.Performance;
 using Bplaboral.Domain.Tenancy;
 using Bplaboral.Domain.Valuation;
 
@@ -111,6 +112,20 @@ public sealed class BplaboralDbContext : DbContext
     public DbSet<Slice2QuarantineRecord> Slice2ImportQuarantineRecords => this.Set<Slice2QuarantineRecord>();
 
     public DbSet<ImportedValuation> ImportedValuations => this.Set<ImportedValuation>();
+
+    public DbSet<BenefitsImportStagingRow> BenefitsImportStagingRows => this.Set<BenefitsImportStagingRow>();
+
+    public DbSet<BenefitsQuarantineRecord> BenefitsImportQuarantineRecords => this.Set<BenefitsQuarantineRecord>();
+
+    public DbSet<LegacyBenefitArchiveRow> LegacyBenefitArchiveRows => this.Set<LegacyBenefitArchiveRow>();
+
+    public DbSet<PerformanceEvaluation> PerformanceEvaluations => this.Set<PerformanceEvaluation>();
+
+    public DbSet<PerformanceObjective> PerformanceObjectives => this.Set<PerformanceObjective>();
+
+    public DbSet<PerformanceTask> PerformanceTasks => this.Set<PerformanceTask>();
+
+    public DbSet<PerformanceCompetency> PerformanceCompetencies => this.Set<PerformanceCompetency>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -763,6 +778,128 @@ public sealed class BplaboralDbContext : DbContext
             .HasForeignKey(entity => entity.TenantId)
             .OnDelete(DeleteBehavior.Restrict);
         legacyImportTarget.HasQueryFilter(entity =>
+            this.isPlatformAdmin
+            || (this.isAuthenticated
+                && this.tenantKind == TenantKind.Customer
+                && entity.TenantId == this.tenantId));
+
+        var benefitsStaging = modelBuilder.Entity<BenefitsImportStagingRow>();
+        benefitsStaging.ToTable("benefits_import_staging_rows");
+        benefitsStaging.HasKey(entity => entity.Id);
+        benefitsStaging.Property(entity => entity.LegacyRowId).HasMaxLength(100).IsRequired();
+        benefitsStaging.Property(entity => entity.LegacyPeriodId).HasMaxLength(100);
+        benefitsStaging.Property(entity => entity.LegacyPeriodName).HasMaxLength(Period.MaxNameLength);
+        benefitsStaging.Property(entity => entity.Name).HasMaxLength(BenefitsImportStagingRow.MaxNameLength).IsRequired();
+        benefitsStaging.Property(entity => entity.Amount).HasPrecision(18, 2);
+        benefitsStaging.Property(entity => entity.Budget).HasPrecision(18, 2);
+        benefitsStaging.HasIndex(entity => new { entity.BatchId, entity.RowNumber });
+        benefitsStaging.HasOne<LegacyImportBatch>()
+            .WithMany()
+            .HasForeignKey(entity => entity.BatchId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        var benefitsQuarantine = modelBuilder.Entity<BenefitsQuarantineRecord>();
+        benefitsQuarantine.ToTable("benefits_import_quarantine_records");
+        benefitsQuarantine.HasKey(entity => entity.Id);
+        benefitsQuarantine.Property(entity => entity.Reason).HasConversion<int>();
+        benefitsQuarantine.Property(entity => entity.LegacyRowId).HasMaxLength(100);
+        benefitsQuarantine.Property(entity => entity.RawPayload).HasMaxLength(BenefitsQuarantineRecord.MaxRawPayloadLength).IsRequired();
+        benefitsQuarantine.HasIndex(entity => new { entity.BatchId, entity.RowNumber });
+        benefitsQuarantine.HasOne<LegacyImportBatch>()
+            .WithMany()
+            .HasForeignKey(entity => entity.BatchId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        var benefitsArchive = modelBuilder.Entity<LegacyBenefitArchiveRow>();
+        benefitsArchive.ToTable("benefits_legacy_archive");
+        benefitsArchive.HasKey(entity => entity.Id);
+        benefitsArchive.Property(entity => entity.LegacyRowId).HasMaxLength(100).IsRequired();
+        benefitsArchive.Property(entity => entity.LegacyTenantId).HasMaxLength(20).IsRequired();
+        benefitsArchive.Property(entity => entity.LegacyPeriodId).HasMaxLength(100);
+        benefitsArchive.Property(entity => entity.Name).HasMaxLength(BenefitItem.MaxNameLength);
+        benefitsArchive.Property(entity => entity.RawAmount).HasMaxLength(64);
+        benefitsArchive.Property(entity => entity.RawHeadcount).HasMaxLength(64);
+        benefitsArchive.Property(entity => entity.RawFrequency).HasMaxLength(64);
+        benefitsArchive.Property(entity => entity.RawBudget).HasMaxLength(64);
+        benefitsArchive.Property(entity => entity.ArchivedAtUtc).HasColumnType("timestamptz");
+        benefitsArchive.HasIndex(entity => new { entity.BatchId, entity.RowNumber });
+        benefitsArchive.HasOne<LegacyImportBatch>()
+            .WithMany()
+            .HasForeignKey(entity => entity.BatchId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        var performanceEvaluation = modelBuilder.Entity<PerformanceEvaluation>();
+        performanceEvaluation.ToTable("performance_evaluations");
+        performanceEvaluation.HasKey(entity => entity.Id);
+        performanceEvaluation.Property<uint>("xmin").IsRowVersion();
+        performanceEvaluation.HasAlternateKey(entity => new { entity.TenantId, entity.Id });
+        performanceEvaluation.Property(entity => entity.Status).HasConversion<int>();
+        performanceEvaluation.Property(entity => entity.ObjectiveScore).HasColumnType("numeric(7,2)");
+        performanceEvaluation.Property(entity => entity.CompetencyScore).HasColumnType("numeric(7,2)");
+        performanceEvaluation.Property(entity => entity.SalaryBaseSnapshot).HasColumnType("numeric(18,2)");
+        performanceEvaluation.Property(entity => entity.CreatedAt).HasColumnType("timestamptz");
+        performanceEvaluation.Property(entity => entity.UpdatedAt).HasColumnType("timestamptz");
+        // DES-7: one evaluation per payroll entry per period.
+        performanceEvaluation.HasIndex(entity => new { entity.TenantId, entity.PeriodId, entity.PayrollEntryId }).IsUnique();
+        performanceEvaluation.HasOne<Period>()
+            .WithMany()
+            .HasForeignKey(entity => new { entity.TenantId, entity.PeriodId })
+            .HasPrincipalKey(entity => new { entity.TenantId, entity.Id })
+            .OnDelete(DeleteBehavior.Restrict);
+        performanceEvaluation.HasOne<PayrollEntry>()
+            .WithMany()
+            .HasForeignKey(entity => new { entity.TenantId, entity.PayrollEntryId })
+            .HasPrincipalKey(entity => new { entity.TenantId, entity.Id })
+            .OnDelete(DeleteBehavior.Restrict);
+        performanceEvaluation.HasQueryFilter(entity =>
+            this.isPlatformAdmin
+            || (this.isAuthenticated
+                && this.tenantKind == TenantKind.Customer
+                && entity.TenantId == this.tenantId));
+
+        var performanceObjective = modelBuilder.Entity<PerformanceObjective>();
+        performanceObjective.ToTable("performance_objectives");
+        performanceObjective.HasKey(entity => entity.Id);
+        performanceObjective.Property(entity => entity.Name).HasMaxLength(PerformanceObjective.MaxNameLength).IsRequired();
+        performanceObjective.HasIndex(entity => new { entity.TenantId, entity.EvaluationId });
+        performanceObjective.HasOne<PerformanceEvaluation>()
+            .WithMany(evaluation => evaluation.Objectives)
+            .HasForeignKey(entity => new { entity.TenantId, entity.EvaluationId })
+            .HasPrincipalKey(entity => new { entity.TenantId, entity.Id })
+            .OnDelete(DeleteBehavior.Cascade);
+        performanceObjective.HasQueryFilter(entity =>
+            this.isPlatformAdmin
+            || (this.isAuthenticated
+                && this.tenantKind == TenantKind.Customer
+                && entity.TenantId == this.tenantId));
+
+        var performanceTask = modelBuilder.Entity<PerformanceTask>();
+        performanceTask.ToTable("performance_tasks");
+        performanceTask.HasKey(entity => entity.Id);
+        performanceTask.Property(entity => entity.Description).HasMaxLength(PerformanceTask.MaxDescriptionLength).IsRequired();
+        performanceTask.HasIndex(entity => new { entity.TenantId, entity.ObjectiveId });
+        performanceTask.HasOne<PerformanceObjective>()
+            .WithMany(objective => objective.Tasks)
+            .HasForeignKey(entity => new { entity.TenantId, entity.ObjectiveId })
+            .HasPrincipalKey(entity => new { entity.TenantId, entity.Id })
+            .OnDelete(DeleteBehavior.Cascade);
+        performanceTask.HasQueryFilter(entity =>
+            this.isPlatformAdmin
+            || (this.isAuthenticated
+                && this.tenantKind == TenantKind.Customer
+                && entity.TenantId == this.tenantId));
+
+        var performanceCompetency = modelBuilder.Entity<PerformanceCompetency>();
+        performanceCompetency.ToTable("performance_competencies");
+        performanceCompetency.HasKey(entity => entity.Id);
+        performanceCompetency.Property(entity => entity.Name).HasMaxLength(PerformanceCompetency.MaxNameLength).IsRequired();
+        performanceCompetency.HasIndex(entity => new { entity.TenantId, entity.EvaluationId });
+        performanceCompetency.HasOne<PerformanceEvaluation>()
+            .WithMany(evaluation => evaluation.Competencies)
+            .HasForeignKey(entity => new { entity.TenantId, entity.EvaluationId })
+            .HasPrincipalKey(entity => new { entity.TenantId, entity.Id })
+            .OnDelete(DeleteBehavior.Cascade);
+        performanceCompetency.HasQueryFilter(entity =>
             this.isPlatformAdmin
             || (this.isAuthenticated
                 && this.tenantKind == TenantKind.Customer
