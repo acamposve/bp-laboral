@@ -1506,6 +1506,47 @@ namespace Bplaboral.Infrastructure.Migrations
                     b.ToTable("performance_evaluations", (string)null);
                 });
 
+            modelBuilder.Entity("Bplaboral.Domain.Performance.PerformanceImportStagingRow", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("BatchId")
+                        .HasColumnType("bigint");
+
+                    b.Property<decimal>("CompetencyScore")
+                        .HasColumnType("numeric(7,2)");
+
+                    b.Property<string>("LegacyRowId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<decimal>("ObjectiveScore")
+                        .HasColumnType("numeric(7,2)");
+
+                    b.Property<long>("PayrollEntryId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("PeriodId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("RowNumber")
+                        .HasColumnType("integer");
+
+                    b.Property<long>("TenantId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BatchId", "RowNumber");
+
+                    b.ToTable("performance_import_staging_rows", (string)null);
+                });
+
             modelBuilder.Entity("Bplaboral.Domain.Performance.PerformanceObjective", b =>
                 {
                     b.Property<long>("Id")
@@ -1533,6 +1574,91 @@ namespace Bplaboral.Infrastructure.Migrations
                     b.HasIndex("TenantId", "EvaluationId");
 
                     b.ToTable("performance_objectives", (string)null);
+                });
+
+            modelBuilder.Entity("Bplaboral.Domain.Performance.PerformanceQuarantineRecord", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("BatchId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("LegacyRowId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("RawPayload")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
+                    b.Property<int>("Reason")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("RowNumber")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BatchId", "RowNumber");
+
+                    b.ToTable("performance_import_quarantine_records", (string)null);
+                });
+
+            modelBuilder.Entity("Bplaboral.Domain.Performance.PerformanceRevision", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("Category")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Comment")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<decimal>("CompetencyScore")
+                        .HasColumnType("numeric(7,2)");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamptz");
+
+                    b.Property<long>("EvaluationId")
+                        .HasColumnType("bigint");
+
+                    b.Property<decimal>("ObjectiveScore")
+                        .HasColumnType("numeric(7,2)");
+
+                    b.Property<decimal>("SalaryBaseSnapshot")
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<int>("Sequence")
+                        .HasColumnType("integer");
+
+                    b.Property<long>("TenantId")
+                        .HasColumnType("bigint");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("TenantId", "Id");
+
+                    b.HasIndex("TenantId", "EvaluationId", "Sequence")
+                        .IsUnique();
+
+                    b.ToTable("performance_evaluation_revisions", (string)null);
                 });
 
             modelBuilder.Entity("Bplaboral.Domain.Performance.PerformanceTask", b =>
@@ -2237,10 +2363,38 @@ namespace Bplaboral.Infrastructure.Migrations
                     b.Navigation("Period");
                 });
 
+            modelBuilder.Entity("Bplaboral.Domain.Performance.PerformanceImportStagingRow", b =>
+                {
+                    b.HasOne("Bplaboral.Domain.Etl.LegacyImportBatch", null)
+                        .WithMany()
+                        .HasForeignKey("BatchId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Bplaboral.Domain.Performance.PerformanceObjective", b =>
                 {
                     b.HasOne("Bplaboral.Domain.Performance.PerformanceEvaluation", null)
                         .WithMany("Objectives")
+                        .HasForeignKey("TenantId", "EvaluationId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Bplaboral.Domain.Performance.PerformanceQuarantineRecord", b =>
+                {
+                    b.HasOne("Bplaboral.Domain.Etl.LegacyImportBatch", null)
+                        .WithMany()
+                        .HasForeignKey("BatchId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Bplaboral.Domain.Performance.PerformanceRevision", b =>
+                {
+                    b.HasOne("Bplaboral.Domain.Performance.PerformanceEvaluation", null)
+                        .WithMany()
                         .HasForeignKey("TenantId", "EvaluationId")
                         .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Cascade)

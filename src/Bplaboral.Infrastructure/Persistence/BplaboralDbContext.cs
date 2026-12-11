@@ -126,6 +126,9 @@ public sealed class BplaboralDbContext : DbContext
     public DbSet<PerformanceTask> PerformanceTasks => this.Set<PerformanceTask>();
 
     public DbSet<PerformanceCompetency> PerformanceCompetencies => this.Set<PerformanceCompetency>();
+    public DbSet<PerformanceRevision> PerformanceRevisions => this.Set<PerformanceRevision>();
+    public DbSet<PerformanceImportStagingRow> PerformanceImportStagingRows => this.Set<PerformanceImportStagingRow>();
+    public DbSet<PerformanceQuarantineRecord> PerformanceQuarantineRecords => this.Set<PerformanceQuarantineRecord>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -904,6 +907,53 @@ public sealed class BplaboralDbContext : DbContext
             || (this.isAuthenticated
                 && this.tenantKind == TenantKind.Customer
                 && entity.TenantId == this.tenantId));
+
+        var performanceRevision = modelBuilder.Entity<PerformanceRevision>();
+        performanceRevision.ToTable("performance_evaluation_revisions");
+        performanceRevision.HasKey(entity => entity.Id);
+        performanceRevision.Property<uint>("xmin").IsRowVersion();
+        performanceRevision.HasAlternateKey(entity => new { entity.TenantId, entity.Id });
+        performanceRevision.Property(entity => entity.ObjectiveScore).HasColumnType("numeric(7,2)");
+        performanceRevision.Property(entity => entity.CompetencyScore).HasColumnType("numeric(7,2)");
+        performanceRevision.Property(entity => entity.SalaryBaseSnapshot).HasColumnType("numeric(18,2)");
+        performanceRevision.Property(entity => entity.Comment).HasMaxLength(PerformanceRevision.MaxCommentLength);
+        performanceRevision.Property(entity => entity.CreatedAtUtc).HasColumnType("timestamptz");
+        // DES-8: one revision per sequence within an evaluation.
+        performanceRevision.HasIndex(entity => new { entity.TenantId, entity.EvaluationId, entity.Sequence }).IsUnique();
+        performanceRevision.HasOne<PerformanceEvaluation>()
+            .WithMany()
+            .HasForeignKey(entity => new { entity.TenantId, entity.EvaluationId })
+            .HasPrincipalKey(entity => new { entity.TenantId, entity.Id })
+            .OnDelete(DeleteBehavior.Cascade);
+        performanceRevision.HasQueryFilter(entity =>
+            this.isPlatformAdmin
+            || (this.isAuthenticated
+                && this.tenantKind == TenantKind.Customer
+                && entity.TenantId == this.tenantId));
+
+        var performanceImportStaging = modelBuilder.Entity<PerformanceImportStagingRow>();
+        performanceImportStaging.ToTable("performance_import_staging_rows");
+        performanceImportStaging.HasKey(entity => entity.Id);
+        performanceImportStaging.Property(entity => entity.LegacyRowId).HasMaxLength(100).IsRequired();
+        performanceImportStaging.Property(entity => entity.ObjectiveScore).HasColumnType("numeric(7,2)");
+        performanceImportStaging.Property(entity => entity.CompetencyScore).HasColumnType("numeric(7,2)");
+        performanceImportStaging.HasIndex(entity => new { entity.BatchId, entity.RowNumber });
+        performanceImportStaging.HasOne<LegacyImportBatch>()
+            .WithMany()
+            .HasForeignKey(entity => entity.BatchId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        var performanceQuarantine = modelBuilder.Entity<PerformanceQuarantineRecord>();
+        performanceQuarantine.ToTable("performance_import_quarantine_records");
+        performanceQuarantine.HasKey(entity => entity.Id);
+        performanceQuarantine.Property(entity => entity.LegacyRowId).HasMaxLength(100);
+        performanceQuarantine.Property(entity => entity.Reason).HasConversion<int>();
+        performanceQuarantine.Property(entity => entity.RawPayload).HasMaxLength(PerformanceQuarantineRecord.MaxRawPayloadLength).IsRequired();
+        performanceQuarantine.HasIndex(entity => new { entity.BatchId, entity.RowNumber });
+        performanceQuarantine.HasOne<LegacyImportBatch>()
+            .WithMany()
+            .HasForeignKey(entity => entity.BatchId)
+            .OnDelete(DeleteBehavior.Restrict);
 
         base.OnModelCreating(modelBuilder);
     }
