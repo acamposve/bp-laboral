@@ -1363,6 +1363,95 @@ namespace Bplaboral.Infrastructure.Migrations
                     b.ToTable("payroll_entries", (string)null);
                 });
 
+            modelBuilder.Entity("Bplaboral.Domain.Payroll.PayrollImportStagingRow", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<decimal>("AnnualPackage")
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<long>("BatchId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamptz");
+
+                    b.Property<long>("DepartmentId")
+                        .HasColumnType("bigint");
+
+                    b.Property<decimal>("ForeignCurrencyMonthly")
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<bool>("Incomplete")
+                        .HasColumnType("boolean");
+
+                    b.Property<long>("JobRoleId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("LegacyRowId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<decimal>("MonthlySalary")
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<long>("PeriodId")
+                        .HasColumnType("bigint");
+
+                    b.Property<bool>("PrecisionLost")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("RowNumber")
+                        .HasColumnType("integer");
+
+                    b.Property<long>("TenantId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BatchId", "RowNumber");
+
+                    b.ToTable("payroll_import_staging_rows", (string)null);
+                });
+
+            modelBuilder.Entity("Bplaboral.Domain.Payroll.PayrollQuarantineRecord", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("BatchId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("LegacyRowId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("RawPayload")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
+                    b.Property<int>("Reason")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("RowNumber")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BatchId", "RowNumber");
+
+                    b.ToTable("payroll_import_quarantine_records", (string)null);
+                });
+
             modelBuilder.Entity("Bplaboral.Domain.Payroll.Period", b =>
                 {
                     b.Property<long>("Id")
@@ -2309,6 +2398,24 @@ namespace Bplaboral.Infrastructure.Migrations
                     b.Navigation("JobRole");
 
                     b.Navigation("Period");
+                });
+
+            modelBuilder.Entity("Bplaboral.Domain.Payroll.PayrollImportStagingRow", b =>
+                {
+                    b.HasOne("Bplaboral.Domain.Etl.LegacyImportBatch", null)
+                        .WithMany()
+                        .HasForeignKey("BatchId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Bplaboral.Domain.Payroll.PayrollQuarantineRecord", b =>
+                {
+                    b.HasOne("Bplaboral.Domain.Etl.LegacyImportBatch", null)
+                        .WithMany()
+                        .HasForeignKey("BatchId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Bplaboral.Domain.Payroll.Period", b =>
