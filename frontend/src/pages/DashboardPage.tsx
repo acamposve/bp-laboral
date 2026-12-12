@@ -1,45 +1,38 @@
-import { EmptyState } from "../components/Status";
+import { EmptyState, Loading } from "../components/Status";
+import { useSession } from "../session/SessionContext";
 
-/**
- * Initial dashboard (F1): module overview with synthetic-only placeholders. Business
- * modules appear here as their backend slices expose /api/v1 contracts; nothing is
- * fetched yet, so the panel renders an explicit empty state.
- */
 export function DashboardPage() {
+  const { session, loading, error } = useSession();
+
+  if (loading) return <Loading label="Consultando la sesión…" />;
+
   return (
     <section aria-labelledby="panel-titulo">
       <h1 id="panel-titulo" tabIndex={-1}>
         Panel principal
       </h1>
       <div className="panel">
-        <h2 className="panel-title">Módulos de negocio</h2>
-        <table className="data-table">
-          <caption>Módulos disponibles para su tenant (datos sintéticos)</caption>
-          <thead>
-            <tr>
-              <th scope="col">Módulo</th>
-              <th scope="col">Estado</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>Evaluación de desempeño</td>
-              <td>Backend listo — pantalla pendiente (Slice 5)</td>
-            </tr>
-            <tr>
-              <td>Nómina y periodos</td>
-              <td>Backend listo — pantalla pendiente (Slice 5)</td>
-            </tr>
-            <tr>
-              <td>Beneficios</td>
-              <td>Backend listo — pantalla pendiente (Slice 5)</td>
-            </tr>
-          </tbody>
-        </table>
-        <EmptyState
-          title="Sin datos que mostrar todavía"
-          hint="Las pantallas de negocio llegan con las siguientes fases; este panel es la vista inicial del andamiaje F1."
-        />
+        <h2 className="panel-title">Contexto de sesión</h2>
+        {error ? <p role="alert">{error}</p> : null}
+        {session ? (
+          <dl className="data-table">
+            <dt>Identidad</dt>
+            <dd>{session.identity.displayName}</dd>
+            <dt>Tenant</dt>
+            <dd>
+              {session.tenant.tenantId ?? "sin tenant"} · {session.tenant.kind ?? "sin tipo"}
+            </dd>
+            <dt>Roles</dt>
+            <dd>{session.identity.roles.join(", ") || "sin roles"}</dd>
+            <dt>Permisos efectivos</dt>
+            <dd>{session.permissions.length}</dd>
+          </dl>
+        ) : (
+          <EmptyState
+            title="Sesión no iniciada"
+            hint="Inicie sesión para consultar el contexto multi-tenant autorizado."
+          />
+        )}
       </div>
     </section>
   );

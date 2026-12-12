@@ -42,7 +42,7 @@
 | ADRs | **ADR 0001 Accepted** for the .NET LTS baseline; **ADR 0002 Accepted** re-pins SDK `11.0.100`; no other ADRs present | `docs/adr/0001-pin-dotnet-lts.md`, `docs/adr/0002-sdk-11-0-100-pin.md` |
 | Migration reports | **None present** | same |
 | Table map | **Final signed map exists.** 41 keep / 0 owner-confirmation / 33 dead/archive in `table_reconciliation.owner.csv`; 33/33 archive records complete; template remains 74/74 `UNRESOLVED` | `docs/decisions/decision-d-01-final-003.md`; `table_reconciliation.owner.csv`; §2.3 |
-| Tests / CI | **Seven harness axes exist** (465 backend cases + 2 axe scans (public and authenticated fixture) across five test projects, plus Python scanner/evidence tests); CI includes secret/PII scans, dependency audit, migration drift, and 14-day artifact retention (T0-09) | `dotnet test` results; `.github/workflows/*`; §3.7 |
+| Tests / CI | **Seven harness axes exist** (527 backend cases + 2 axe scans (public and authenticated fixture) across five test projects, plus Python scanner/evidence tests); CI includes secret/PII scans, dependency audit, migration drift, and 14-day artifact retention (T0-09) | `dotnet test` results; `.github/workflows/*`; §3.7 |
 | Implementation position | **Slice 0 foundation complete; Slice 1 authorized (2026-12-08).** No business capability is faithfully migrated yet; Domain has only score arithmetic and grade lookup. | §4.1/§4.2; fidelity audit |
 
 ### 1.2 What this plan delivers

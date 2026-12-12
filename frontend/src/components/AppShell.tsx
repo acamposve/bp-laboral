@@ -1,10 +1,10 @@
 import { Link, NavLink, Outlet } from "react-router";
 
-/**
- * Workbench shell (F1): header with Spanish navigation, main landmark and footer.
- * The active nav item is marked with aria-current for screen readers.
- */
+import { useSession } from "../session/SessionContext";
+
 export function AppShell() {
+  const { session, signOut } = useSession();
+
   return (
     <div className="app-shell">
       <a href="#contenido" className="skip-link">
@@ -20,8 +20,19 @@ export function AppShell() {
               <NavLink to="/panel">Panel</NavLink>
             </li>
             <li>
-              <NavLink to="/sesion">Sesión</NavLink>
+              <NavLink to="/tenant">Contexto</NavLink>
             </li>
+            {!session ? (
+              <li>
+                <NavLink to="/sesion">Sesión</NavLink>
+              </li>
+            ) : (
+              <li>
+                <button type="button" className="button" onClick={() => void signOut()}>
+                  Cerrar sesión
+                </button>
+              </li>
+            )}
           </ul>
         </nav>
       </header>

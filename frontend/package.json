@@ -15,7 +15,7 @@
     "lint": "eslint .",
     "format:check": "prettier --check .",
     "test": "vitest run",
-    "generate:api": "openapi-typescript ../src/Bplaboral.Web/openapi.json -o src/api/schema.d.ts",
+    "generate:api": "openapi-typescript openapi.json -o src/api/schema.d.ts",
     "audit": "npm audit --audit-level=high"
   },
   "dependencies": {
