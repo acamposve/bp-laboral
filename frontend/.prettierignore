@@ -1,4 +1,7 @@
 dist
 coverage
+# Generated artifacts: both are produced by the build / `npm run generate:api` and must stay
+# byte-identical to their source, so Prettier never touches them (F9 regression).
+openapi.json
 src/api/schema.d.ts
 package-lock.json

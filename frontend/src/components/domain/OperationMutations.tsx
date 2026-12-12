@@ -13,10 +13,22 @@ import {
   updatePayrollEntry,
 } from "../../api/commands";
 import { getPerformanceDetail } from "../../api/domain";
-import type { BenefitRow, PayrollRow, PerformanceDetail, PerformanceRow, PeriodRow } from "../../api/domain";
+import type {
+  BenefitRow,
+  PayrollRow,
+  PerformanceDetail,
+  PerformanceRow,
+  PeriodRow,
+} from "../../api/domain";
 import { useMutation } from "../../hooks/useMutation";
 import { Banner } from "../Status";
-import { NumberField, SelectField, TextField, parseIntInput, parseDecimalInput } from "../forms/Fields";
+import {
+  NumberField,
+  SelectField,
+  TextField,
+  parseIntInput,
+  parseDecimalInput,
+} from "../forms/Fields";
 import { WritePanel } from "./Mutations";
 
 import type { ReactNode } from "react";
@@ -99,7 +111,13 @@ function SubmitButton({
 
 // ---------------------------------------------------------------- periods
 
-export function PeriodPanel({ periods, onChanged }: { periods: PeriodRow[]; onChanged: () => void }) {
+export function PeriodPanel({
+  periods,
+  onChanged,
+}: {
+  periods: PeriodRow[];
+  onChanged: () => void;
+}) {
   const mutation = useMutation();
   const [kind, setKind] = useState("1");
   const [name, setName] = useState("");
@@ -116,7 +134,8 @@ export function PeriodPanel({ periods, onChanged }: { periods: PeriodRow[]; onCh
     if (name.trim().length === 0) nextErrors.name = "El nombre del periodo es obligatorio.";
     if (startDate === "") nextErrors.start = "Indique la fecha inicial.";
     if (endDate === "") nextErrors.end = "Indique la fecha final.";
-    if (startDate !== "" && endDate !== "" && endDate <= startDate) nextErrors.end = "La fecha final debe ser posterior a la inicial.";
+    if (startDate !== "" && endDate !== "" && endDate <= startDate)
+      nextErrors.end = "La fecha final debe ser posterior a la inicial.";
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
@@ -135,7 +154,10 @@ export function PeriodPanel({ periods, onChanged }: { periods: PeriodRow[]; onCh
   async function close() {
     const periodId = parseIntInput(closing);
     if (periodId === null) return;
-    const result = await mutation.run(() => closePeriod(periodId), "Periodo cerrado; la nómina queda como instantánea.");
+    const result = await mutation.run(
+      () => closePeriod(periodId),
+      "Periodo cerrado; la nómina queda como instantánea.",
+    );
     if (result) {
       setClosing("");
       onChanged();
@@ -150,10 +172,41 @@ export function PeriodPanel({ periods, onChanged }: { periods: PeriodRow[]; onCh
     >
       <Feedback error={mutation.error} success={mutation.success} />
       <form onSubmit={submit} noValidate>
-        <SelectField label="Tipo de periodo" value={kind} onChange={setKind} options={PERIOD_KINDS} required disabled={mutation.pending} />
-        <TextField label="Nombre del periodo" value={name} onChange={setName} required maxLength={200} error={errors.name} disabled={mutation.pending} />
-        <TextField label="Fecha inicial" type="date" value={startDate} onChange={setStartDate} required error={errors.start} disabled={mutation.pending} />
-        <TextField label="Fecha final" type="date" value={endDate} onChange={setEndDate} required error={errors.end} disabled={mutation.pending} />
+        <SelectField
+          label="Tipo de periodo"
+          value={kind}
+          onChange={setKind}
+          options={PERIOD_KINDS}
+          required
+          disabled={mutation.pending}
+        />
+        <TextField
+          label="Nombre del periodo"
+          value={name}
+          onChange={setName}
+          required
+          maxLength={200}
+          error={errors.name}
+          disabled={mutation.pending}
+        />
+        <TextField
+          label="Fecha inicial"
+          type="date"
+          value={startDate}
+          onChange={setStartDate}
+          required
+          error={errors.start}
+          disabled={mutation.pending}
+        />
+        <TextField
+          label="Fecha final"
+          type="date"
+          value={endDate}
+          onChange={setEndDate}
+          required
+          error={errors.end}
+          disabled={mutation.pending}
+        />
         <SubmitButton pending={mutation.pending}>Crear periodo</SubmitButton>
       </form>
       <form
@@ -234,7 +287,8 @@ export function PayrollPanel({
 
     if (monthly === null) nextErrors.monthlySalary = "Indique el salario mensual.";
     if (annual === null) nextErrors.annualPackage = "Indique el paquete anual.";
-    if (tenureYears.trim() !== "" && tenure === null) nextErrors.tenureYears = "La antigüedad debe ser un número entero de años.";
+    if (tenureYears.trim() !== "" && tenure === null)
+      nextErrors.tenureYears = "La antigüedad debe ser un número entero de años.";
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
@@ -324,14 +378,46 @@ export function PayrollPanel({
           onChange={loadForEdit}
           options={[
             { value: "", label: "Nueva entrada" },
-            ...entries.map((entry) => ({ value: String(entry.id), label: `${entry.jobName} · ${entry.periodName}` })),
+            ...entries.map((entry) => ({
+              value: String(entry.id),
+              label: `${entry.jobName} · ${entry.periodName}`,
+            })),
           ]}
           disabled={mutation.pending}
         />
-        <NumberField label="Salario mensual" value={monthlySalary} onChange={setMonthlySalary} required error={errors.monthlySalary} disabled={mutation.pending} />
-        <NumberField label="Paquete anual" hint="Debe ser mayor o igual al salario mensual (FRE-3)." value={annualPackage} onChange={setAnnualPackage} required error={errors.annualPackage} disabled={mutation.pending} />
-        <NumberField label="Monto en moneda extranjera (mensual)" value={foreignCurrency} onChange={setForeignCurrency} disabled={mutation.pending} />
-        <NumberField label="Antigüedad en años (opcional)" value={tenureYears} onChange={setTenureYears} min={0} max={100} step="1" error={errors.tenureYears} disabled={mutation.pending} />
+        <NumberField
+          label="Salario mensual"
+          value={monthlySalary}
+          onChange={setMonthlySalary}
+          required
+          error={errors.monthlySalary}
+          disabled={mutation.pending}
+        />
+        <NumberField
+          label="Paquete anual"
+          hint="Debe ser mayor o igual al salario mensual (FRE-3)."
+          value={annualPackage}
+          onChange={setAnnualPackage}
+          required
+          error={errors.annualPackage}
+          disabled={mutation.pending}
+        />
+        <NumberField
+          label="Monto en moneda extranjera (mensual)"
+          value={foreignCurrency}
+          onChange={setForeignCurrency}
+          disabled={mutation.pending}
+        />
+        <NumberField
+          label="Antigüedad en años (opcional)"
+          value={tenureYears}
+          onChange={setTenureYears}
+          min={0}
+          max={100}
+          step="1"
+          error={errors.tenureYears}
+          disabled={mutation.pending}
+        />
         <SubmitButton pending={mutation.pending}>
           {editing === "" ? "Crear entrada de nómina" : "Guardar entrada de nómina"}
         </SubmitButton>
@@ -362,7 +448,9 @@ export function BenefitPanel({
   const [budget, setBudget] = useState("");
   const [errors, setErrors] = useState<Record<string, string | undefined>>({});
 
-  const benefitPeriods = periods.filter((period) => period.kind === "Benefit" || period.kind === "Payroll");
+  const benefitPeriods = periods.filter(
+    (period) => period.kind === "Benefit" || period.kind === "Payroll",
+  );
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -389,7 +477,10 @@ export function BenefitPanel({
     if (editing !== "") {
       const benefitId = parseIntInput(editing);
       if (benefitId === null) return;
-      const result = await mutation.run(() => updateBenefit(benefitId, payload), "Beneficio actualizado; total y diferencia se derivaron en el servidor.");
+      const result = await mutation.run(
+        () => updateBenefit(benefitId, payload),
+        "Beneficio actualizado; total y diferencia se derivaron en el servidor.",
+      );
       if (result) {
         setEditing("");
         setName("");
@@ -452,7 +543,10 @@ export function BenefitPanel({
         onChange={loadForEdit}
         options={[
           { value: "", label: "Nuevo beneficio" },
-          ...benefits.map((benefit) => ({ value: String(benefit.id), label: `${benefit.name} · ${benefit.periodName}` })),
+          ...benefits.map((benefit) => ({
+            value: String(benefit.id),
+            label: `${benefit.name} · ${benefit.periodName}`,
+          })),
         ]}
         disabled={mutation.pending}
       />
@@ -468,12 +562,57 @@ export function BenefitPanel({
           error={errors.periodId}
           disabled={mutation.pending || editing !== ""}
         />
-        <TextField label="Nombre del beneficio" value={name} onChange={setName} required maxLength={200} error={errors.name} disabled={mutation.pending} />
-        <NumberField label="Monto por persona" value={amount} onChange={setAmount} required error={errors.amount} disabled={mutation.pending} />
-        <NumberField label="Personas" value={headcount} onChange={setHeadcount} required min={0} step="1" error={errors.headcount} disabled={mutation.pending} />
-        <SelectField label="Frecuencia (veces al año)" value={frequency} onChange={setFrequency} options={BENEFIT_FREQUENCIES} required disabled={mutation.pending} />
-        <SelectField label="Tipo" value={kind} onChange={setKind} options={BENEFIT_KINDS} required disabled={mutation.pending} />
-        <NumberField label="Presupuesto" value={budget} onChange={setBudget} required error={errors.budget} disabled={mutation.pending} />
+        <TextField
+          label="Nombre del beneficio"
+          value={name}
+          onChange={setName}
+          required
+          maxLength={200}
+          error={errors.name}
+          disabled={mutation.pending}
+        />
+        <NumberField
+          label="Monto por persona"
+          value={amount}
+          onChange={setAmount}
+          required
+          error={errors.amount}
+          disabled={mutation.pending}
+        />
+        <NumberField
+          label="Personas"
+          value={headcount}
+          onChange={setHeadcount}
+          required
+          min={0}
+          step="1"
+          error={errors.headcount}
+          disabled={mutation.pending}
+        />
+        <SelectField
+          label="Frecuencia (veces al año)"
+          value={frequency}
+          onChange={setFrequency}
+          options={BENEFIT_FREQUENCIES}
+          required
+          disabled={mutation.pending}
+        />
+        <SelectField
+          label="Tipo"
+          value={kind}
+          onChange={setKind}
+          options={BENEFIT_KINDS}
+          required
+          disabled={mutation.pending}
+        />
+        <NumberField
+          label="Presupuesto"
+          value={budget}
+          onChange={setBudget}
+          required
+          error={errors.budget}
+          disabled={mutation.pending}
+        />
         <SubmitButton pending={mutation.pending}>
           {editing === "" ? "Crear beneficio" : "Guardar beneficio"}
         </SubmitButton>
@@ -502,8 +641,12 @@ export function PerformancePanel({
 
   const [periodId, setPeriodId] = useState("");
   const [payrollEntryId, setPayrollEntryId] = useState("");
-  const [objectives, setObjectives] = useState<ObjectiveDraft[]>([{ name: "", weight: "200", tasks: "" }]);
-  const [competencies, setCompetencies] = useState<CompetencyDraft[]>([{ name: "", weight: "200" }]);
+  const [objectives, setObjectives] = useState<ObjectiveDraft[]>([
+    { name: "", weight: "200", tasks: "" },
+  ]);
+  const [competencies, setCompetencies] = useState<CompetencyDraft[]>([
+    { name: "", weight: "200" },
+  ]);
   const [createErrors, setCreateErrors] = useState<Record<string, string | undefined>>({});
 
   const [selected, setSelected] = useState("");
@@ -540,12 +683,16 @@ export function PerformancePanel({
           }),
         );
         value?.competencies.forEach((competency) => {
-          next[`competency-${competency.id}`] = competency.rango === null ? "" : String(competency.rango);
+          next[`competency-${competency.id}`] =
+            competency.rango === null ? "" : String(competency.rango);
         });
         setRatings(next);
       })
       .catch((cause: unknown) => {
-        if (active) setDetailError(cause instanceof Error ? cause.message : "No se pudo cargar la evaluación.");
+        if (active)
+          setDetailError(
+            cause instanceof Error ? cause.message : "No se pudo cargar la evaluación.",
+          );
       });
     return () => {
       active = false;
@@ -572,12 +719,18 @@ export function PerformancePanel({
       }));
     const competencyPayload = competencies
       .filter((competency) => competency.name.trim().length > 0)
-      .map((competency) => ({ name: competency.name.trim(), weight: parseIntInput(competency.weight) ?? 0 }));
+      .map((competency) => ({
+        name: competency.name.trim(),
+        weight: parseIntInput(competency.weight) ?? 0,
+      }));
 
-    if (objectivePayload.length === 0) nextErrors.objectives = "Añada al menos un objetivo con nombre.";
-    if (competencyPayload.length === 0) nextErrors.competencies = "Añada al menos una competencia con nombre.";
+    if (objectivePayload.length === 0)
+      nextErrors.objectives = "Añada al menos un objetivo con nombre.";
+    if (competencyPayload.length === 0)
+      nextErrors.competencies = "Añada al menos una competencia con nombre.";
     setCreateErrors(nextErrors);
-    if (Object.keys(nextErrors).length > 0 || parsedPeriodId === null || parsedPayrollId === null) return;
+    if (Object.keys(nextErrors).length > 0 || parsedPeriodId === null || parsedPayrollId === null)
+      return;
 
     const result = await mutation.run(
       () =>
@@ -623,7 +776,9 @@ export function PerformancePanel({
       setDetail(refreshed);
       onChanged();
     } catch (cause) {
-      setRatingError(cause instanceof Error ? cause.message : "No se pudieron guardar las valoraciones.");
+      setRatingError(
+        cause instanceof Error ? cause.message : "No se pudieron guardar las valoraciones.",
+      );
     } finally {
       setRatingMutation(false);
     }
@@ -636,11 +791,15 @@ export function PerformancePanel({
     setRatingSuccess(null);
     try {
       await finalizePerformanceEvaluation(Number(detail.id));
-      setRatingSuccess("Evaluación finalizada y bloqueada; el servidor recalculó los puntajes (DES-1/DES-2).");
+      setRatingSuccess(
+        "Evaluación finalizada y bloqueada; el servidor recalculó los puntajes (DES-1/DES-2).",
+      );
       setDetail(await getPerformanceDetail(Number(detail.id)));
       onChanged();
     } catch (cause) {
-      setRatingError(cause instanceof Error ? cause.message : "No se pudo finalizar la evaluación.");
+      setRatingError(
+        cause instanceof Error ? cause.message : "No se pudo finalizar la evaluación.",
+      );
     } finally {
       setRatingMutation(false);
     }
@@ -660,7 +819,10 @@ export function PerformancePanel({
           onChange={setPeriodId}
           options={[
             { value: "", label: "Seleccione un periodo" },
-            ...evaluationPeriods.map((period) => ({ value: String(period.id), label: period.name })),
+            ...evaluationPeriods.map((period) => ({
+              value: String(period.id),
+              label: period.name,
+            })),
           ]}
           error={createErrors.periodId}
           disabled={mutation.pending}
@@ -671,7 +833,10 @@ export function PerformancePanel({
           onChange={setPayrollEntryId}
           options={[
             { value: "", label: "Seleccione una entrada" },
-            ...payrollEntries.map((entry) => ({ value: String(entry.id), label: `${entry.jobName} · ${entry.periodName}` })),
+            ...payrollEntries.map((entry) => ({
+              value: String(entry.id),
+              label: `${entry.jobName} · ${entry.periodName}`,
+            })),
           ]}
           error={createErrors.payrollEntryId}
           disabled={mutation.pending}
@@ -688,14 +853,26 @@ export function PerformancePanel({
               <TextField
                 label={`Objetivo ${index + 1}`}
                 value={objective.name}
-                onChange={(value) => setObjectives((current) => current.map((item, position) => (position === index ? { ...item, name: value } : item)))}
+                onChange={(value) =>
+                  setObjectives((current) =>
+                    current.map((item, position) =>
+                      position === index ? { ...item, name: value } : item,
+                    ),
+                  )
+                }
                 maxLength={200}
                 disabled={mutation.pending}
               />
               <NumberField
                 label={`Peso del objetivo ${index + 1}`}
                 value={objective.weight}
-                onChange={(value) => setObjectives((current) => current.map((item, position) => (position === index ? { ...item, weight: value } : item)))}
+                onChange={(value) =>
+                  setObjectives((current) =>
+                    current.map((item, position) =>
+                      position === index ? { ...item, weight: value } : item,
+                    ),
+                  )
+                }
                 min={0}
                 max={200}
                 step="1"
@@ -716,7 +893,11 @@ export function PerformancePanel({
                   aria-describedby={`objetivo-${index}-tareas-hint`}
                   disabled={mutation.pending}
                   onChange={(event) =>
-                    setObjectives((current) => current.map((item, position) => (position === index ? { ...item, tasks: event.target.value } : item)))
+                    setObjectives((current) =>
+                      current.map((item, position) =>
+                        position === index ? { ...item, tasks: event.target.value } : item,
+                      ),
+                    )
                   }
                 />
               </div>
@@ -724,7 +905,9 @@ export function PerformancePanel({
                 className="button button-secondary"
                 type="button"
                 disabled={mutation.pending || objectives.length === 1}
-                onClick={() => setObjectives((current) => current.filter((_, position) => position !== index))}
+                onClick={() =>
+                  setObjectives((current) => current.filter((_, position) => position !== index))
+                }
               >
                 Quitar objetivo {index + 1}
               </button>
@@ -734,7 +917,9 @@ export function PerformancePanel({
             className="button button-secondary"
             type="button"
             disabled={mutation.pending}
-            onClick={() => setObjectives((current) => [...current, { name: "", weight: "0", tasks: "" }])}
+            onClick={() =>
+              setObjectives((current) => [...current, { name: "", weight: "0", tasks: "" }])
+            }
           >
             Añadir objetivo
           </button>
@@ -751,14 +936,26 @@ export function PerformancePanel({
               <TextField
                 label={`Competencia ${index + 1}`}
                 value={competency.name}
-                onChange={(value) => setCompetencies((current) => current.map((item, position) => (position === index ? { ...item, name: value } : item)))}
+                onChange={(value) =>
+                  setCompetencies((current) =>
+                    current.map((item, position) =>
+                      position === index ? { ...item, name: value } : item,
+                    ),
+                  )
+                }
                 maxLength={200}
                 disabled={mutation.pending}
               />
               <NumberField
                 label={`Peso de la competencia ${index + 1}`}
                 value={competency.weight}
-                onChange={(value) => setCompetencies((current) => current.map((item, position) => (position === index ? { ...item, weight: value } : item)))}
+                onChange={(value) =>
+                  setCompetencies((current) =>
+                    current.map((item, position) =>
+                      position === index ? { ...item, weight: value } : item,
+                    ),
+                  )
+                }
                 min={0}
                 max={200}
                 step="1"
@@ -768,7 +965,9 @@ export function PerformancePanel({
                 className="button button-secondary"
                 type="button"
                 disabled={mutation.pending || competencies.length === 1}
-                onClick={() => setCompetencies((current) => current.filter((_, position) => position !== index))}
+                onClick={() =>
+                  setCompetencies((current) => current.filter((_, position) => position !== index))
+                }
               >
                 Quitar competencia {index + 1}
               </button>
@@ -789,85 +988,93 @@ export function PerformancePanel({
       <h3 className="panel-title" style={{ marginTop: "1.5rem" }}>
         Valorar y finalizar
       </h3>
-          <SelectField
-            label="Evaluación"
-            value={selected}
-            onChange={selectEvaluation}
-            options={[
-              { value: "", label: "Seleccione una evaluación" },
-              ...evaluations.map((evaluation) => ({ value: String(evaluation.id), label: `${evaluation.periodName} · ${evaluation.status}` })),
-            ]}
-            disabled={ratingMutation}
-          />
-          {detailError ? <Banner tone="error">{detailError}</Banner> : null}
-          {ratingError ? <Banner tone="error">{ratingError}</Banner> : null}
-          {ratingSuccess ? <Banner tone="info">{ratingSuccess}</Banner> : null}
-          {detail ? (
-            <>
-              <p className="field-hint">
-                Estado: {detail.status === "Finalized" ? "finalizada y bloqueada" : "en borrador"} · categoría: {detail.categoryLabel ?? "n/d"}
+      <SelectField
+        label="Evaluación"
+        value={selected}
+        onChange={selectEvaluation}
+        options={[
+          { value: "", label: "Seleccione una evaluación" },
+          ...evaluations.map((evaluation) => ({
+            value: String(evaluation.id),
+            label: `${evaluation.periodName} · ${evaluation.status}`,
+          })),
+        ]}
+        disabled={ratingMutation}
+      />
+      {detailError ? <Banner tone="error">{detailError}</Banner> : null}
+      {ratingError ? <Banner tone="error">{ratingError}</Banner> : null}
+      {ratingSuccess ? <Banner tone="info">{ratingSuccess}</Banner> : null}
+      {detail ? (
+        <>
+          <p className="field-hint">
+            Estado: {detail.status === "Finalized" ? "finalizada y bloqueada" : "en borrador"} ·
+            categoría: {detail.categoryLabel ?? "n/d"}
+          </p>
+          {detail.objectives.map((objective) => (
+            <div key={objective.id} className="field">
+              <p className="field-label">
+                Objetivo: {objective.name} (peso {objective.weight})
               </p>
-              {detail.objectives.map((objective) => (
-                <div key={objective.id} className="field">
-                  <p className="field-label">
-                    Objetivo: {objective.name} (peso {objective.weight})
-                  </p>
-                  <table className="data-table">
-                    <caption>Tareas del objetivo {objective.name}</caption>
-                    <thead>
-                      <tr>
-                        <th scope="col">Tarea</th>
-                        <th scope="col">Calidad</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {objective.tasks.map((task, index) => (
-                        <tr key={task.id}>
-                          <th scope="row">{task.description}</th>
-                          <td>
-                            <SelectField
-                              label={`Calidad de ${task.description}`}
-                              value={ratings[`task-${task.id}`] ?? ""}
-                              onChange={(value) => setRatings((current) => ({ ...current, [`task-${task.id}`]: value }))}
-                              options={RATING_OPTIONS}
-                              disabled={ratingMutation || detail.status === "Finalized"}
-                            />
-                            <span className="field-hint">{`Tarea ${index + 1}`}</span>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              ))}
-              {detail.competencies.map((competency) => (
-                <SelectField
-                  key={competency.id}
-                  label={`Competencia: ${competency.name} (peso ${competency.weight})`}
-                  value={ratings[`competency-${competency.id}`] ?? ""}
-                  onChange={(value) => setRatings((current) => ({ ...current, [`competency-${competency.id}`]: value }))}
-                  options={RATING_OPTIONS}
-                  disabled={ratingMutation || detail.status === "Finalized"}
-                />
-              ))}
-              <button
-                className="button"
-                type="button"
-                disabled={ratingMutation || detail.status === "Finalized"}
-                onClick={() => void saveRatings()}
-              >
-                {ratingMutation ? "Guardando…" : "Guardar valoraciones"}
-              </button>{" "}
-              <button
-                className="button button-secondary"
-                type="button"
-                disabled={ratingMutation || detail.status === "Finalized"}
-                onClick={() => void finalize()}
-              >
-                Finalizar evaluación
-              </button>
-            </>
-          ) : null}
+              <table className="data-table">
+                <caption>Tareas del objetivo {objective.name}</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Tarea</th>
+                    <th scope="col">Calidad</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {objective.tasks.map((task, index) => (
+                    <tr key={task.id}>
+                      <th scope="row">{task.description}</th>
+                      <td>
+                        <SelectField
+                          label={`Calidad de ${task.description}`}
+                          value={ratings[`task-${task.id}`] ?? ""}
+                          onChange={(value) =>
+                            setRatings((current) => ({ ...current, [`task-${task.id}`]: value }))
+                          }
+                          options={RATING_OPTIONS}
+                          disabled={ratingMutation || detail.status === "Finalized"}
+                        />
+                        <span className="field-hint">{`Tarea ${index + 1}`}</span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ))}
+          {detail.competencies.map((competency) => (
+            <SelectField
+              key={competency.id}
+              label={`Competencia: ${competency.name} (peso ${competency.weight})`}
+              value={ratings[`competency-${competency.id}`] ?? ""}
+              onChange={(value) =>
+                setRatings((current) => ({ ...current, [`competency-${competency.id}`]: value }))
+              }
+              options={RATING_OPTIONS}
+              disabled={ratingMutation || detail.status === "Finalized"}
+            />
+          ))}
+          <button
+            className="button"
+            type="button"
+            disabled={ratingMutation || detail.status === "Finalized"}
+            onClick={() => void saveRatings()}
+          >
+            {ratingMutation ? "Guardando…" : "Guardar valoraciones"}
+          </button>{" "}
+          <button
+            className="button button-secondary"
+            type="button"
+            disabled={ratingMutation || detail.status === "Finalized"}
+            onClick={() => void finalize()}
+          >
+            Finalizar evaluación
+          </button>
+        </>
+      ) : null}
     </WritePanel>
   );
 }

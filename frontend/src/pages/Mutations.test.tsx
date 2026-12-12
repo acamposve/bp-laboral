@@ -35,7 +35,12 @@ describe("F4 authorized mutations", () => {
       http.post(`${base}/api/v1/departments`, async ({ request }) => {
         csrf = request.headers.get("x-csrf-token");
         body = await request.json();
-        return HttpResponse.json({ id: 2, name: "Nómina sintética", category: "Workshop", isActive: true });
+        return HttpResponse.json({
+          id: 2,
+          name: "Nómina sintética",
+          category: "Workshop",
+          isActive: true,
+        });
       }),
     );
 
@@ -67,8 +72,13 @@ describe("F4 authorized mutations", () => {
 
     await user.click(screen.getByRole("button", { name: "Crear departamento" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("El nombre del departamento es obligatorio.");
-    expect(screen.getByLabelText(/Nombre del departamento/)).toHaveAttribute("aria-invalid", "true");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "El nombre del departamento es obligatorio.",
+    );
+    expect(screen.getByLabelText(/Nombre del departamento/)).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
     expect(called).toBe(false);
   });
 
@@ -76,7 +86,10 @@ describe("F4 authorized mutations", () => {
     const user = userEvent.setup();
     server.use(
       http.post(`${base}/api/v1/departments`, () =>
-        HttpResponse.json({ title: "Nombre duplicado", status: 409, detail: "Conflicto." }, { status: 409 }),
+        HttpResponse.json(
+          { title: "Nombre duplicado", status: 409, detail: "Conflicto." },
+          { status: 409 },
+        ),
       ),
     );
 
@@ -97,14 +110,18 @@ describe("F4 authorized mutations", () => {
     renderPage(<OrganizationPage />);
     await screen.findByText("Administración sintética · Administrativo");
 
-    expect(screen.getAllByText(/Las acciones de escritura están deshabilitadas/).length).toBeGreaterThan(0);
+    expect(
+      screen.getAllByText(/Las acciones de escritura están deshabilitadas/).length,
+    ).toBeGreaterThan(0);
     expect(screen.queryByRole("button", { name: "Crear departamento" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Crear cargo" })).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/Nombre del departamento/)).not.toBeInTheDocument();
   });
 
   it("blocks writes when the role lacks the module permission", async () => {
-    setSyntheticSessionOverrides({ permissions: ["Departments.Read", "Jobs.Read", "Valuation.Read"] });
+    setSyntheticSessionOverrides({
+      permissions: ["Departments.Read", "Jobs.Read", "Valuation.Read"],
+    });
 
     renderPage(<OrganizationPage />);
     await screen.findByText("Administración sintética · Administrativo");
@@ -142,7 +159,9 @@ describe("F4 authorized mutations", () => {
     await user.selectOptions(screen.getByLabelText(/Valoración obsoleta/), "201");
     await user.click(screen.getByRole("button", { name: "Recalcular grado" }));
 
-    expect(await screen.findByText("Grado recalculado contra la escala vigente.")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Grado recalculado contra la escala vigente."),
+    ).toBeInTheDocument();
     expect((await runAxe(container)).violations).toEqual([]);
   });
 
@@ -178,11 +197,18 @@ describe("F4 authorized mutations", () => {
     await user.click(screen.getByRole("button", { name: "Crear entrada de nómina" }));
 
     expect(
-      await screen.findByText("Entrada de nómina creada; el factor lo derivó el servidor (NOM-1/NOM-2)."),
+      await screen.findByText(
+        "Entrada de nómina creada; el factor lo derivó el servidor (NOM-1/NOM-2).",
+      ),
     ).toBeInTheDocument();
     expect(body).not.toBeNull();
     expect(body).not.toHaveProperty("factor");
-    expect(body).toMatchObject({ periodId: 1, jobRoleId: 10, monthlySalary: "1200", annualPackage: "14400" });
+    expect(body).toMatchObject({
+      periodId: 1,
+      jobRoleId: 10,
+      monthlySalary: "1200",
+      annualPackage: "14400",
+    });
   });
 
   it("derives benefit totals on the server and never sends them", async () => {
@@ -208,7 +234,9 @@ describe("F4 authorized mutations", () => {
     );
 
     renderPage(<OperationsPage />);
-    await screen.findByRole("table", { name: "Matriz de beneficios con total y diferencia derivados" });
+    await screen.findByRole("table", {
+      name: "Matriz de beneficios con total y diferencia derivados",
+    });
 
     await user.selectOptions(screen.getByLabelText(/^Periodo$/), "2");
     await user.type(screen.getByLabelText(/Nombre del beneficio/), "Beneficio sintético");
@@ -218,7 +246,9 @@ describe("F4 authorized mutations", () => {
     await user.click(screen.getByRole("button", { name: "Crear beneficio" }));
 
     expect(
-      await screen.findByText("Beneficio creado; total y diferencia se derivaron en el servidor (BEN-1)."),
+      await screen.findByText(
+        "Beneficio creado; total y diferencia se derivaron en el servidor (BEN-1).",
+      ),
     ).toBeInTheDocument();
     expect(body).not.toHaveProperty("total");
     expect(body).not.toHaveProperty("difference");
@@ -234,7 +264,9 @@ describe("F4 authorized mutations", () => {
     await user.click(screen.getByRole("button", { name: "Finalizar evaluación" }));
 
     expect(
-      await screen.findByText("Evaluación finalizada y bloqueada; el servidor recalculó los puntajes (DES-1/DES-2)."),
+      await screen.findByText(
+        "Evaluación finalizada y bloqueada; el servidor recalculó los puntajes (DES-1/DES-2).",
+      ),
     ).toBeInTheDocument();
   });
 });

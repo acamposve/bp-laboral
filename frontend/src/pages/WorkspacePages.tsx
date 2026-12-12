@@ -17,6 +17,7 @@ import {
 import { isReadOnly } from "../session/access";
 import { useSession } from "../session/SessionContext";
 import type { ApiSession } from "../api/session";
+import { formatBytes, formatDate } from "../lib/format";
 
 /**
  * F5 read screens that were still Razor-only: account summary, company, user administration and
@@ -80,28 +81,8 @@ const PERMISSION_ACTIONS: Record<string, string> = {
   Update: "Actualizar",
 };
 
-const dateFormatter = new Intl.DateTimeFormat("es-VE", {
-  day: "2-digit",
-  month: "2-digit",
-  year: "numeric",
-});
-
-const byteFormatter = new Intl.NumberFormat("es-VE");
-
 function label(map: Record<string, string>, value: string): string {
   return map[value] ?? value;
-}
-
-/** Display-only formatting of a server timestamp; an absent or unparsable value renders "—". */
-function formatDate(value: string | null | undefined): string {
-  if (!value) return "—";
-  const parsed = new Date(value);
-  return Number.isNaN(parsed.getTime()) ? "—" : dateFormatter.format(parsed);
-}
-
-/** Display-only formatting of a server byte count; the unit is appended, never derived. */
-function formatBytes(value: number | string): string {
-  return `${byteFormatter.format(Number(value))} B`;
 }
 
 /**

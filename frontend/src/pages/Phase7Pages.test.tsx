@@ -528,6 +528,42 @@ describe("F8 import report lookup", () => {
     expect(called).toBe(false);
   });
 
+  it("keeps the report on screen when a later lookup fails", async () => {
+    const user = userEvent.setup();
+    let calls = 0;
+    server.use(
+      http.get(`${base}/api/v1/imports/slice2/:batchId`, () => {
+        calls += 1;
+        return calls === 1
+          ? HttpResponse.json(lookupReport)
+          : HttpResponse.json({ title: "Lote no encontrado", status: 404 }, { status: 404 });
+      }),
+    );
+
+    renderPage(<ImportsPage />);
+    await screen.findByRole("heading", { level: 1, name: "Importaciones" });
+    const panel = screen.getByRole("region", { name: "Importación Slice 2 (estructura)" });
+    const batchInput = await within(panel).findByLabelText("Identificador del lote (GUID)");
+
+    await user.type(batchInput, batchId);
+    await user.click(within(panel).getByRole("button", { name: "Consultar lote" }));
+
+    const report = await within(panel).findByRole("region", {
+      name: "Resultado del lote Slice 2 consultado",
+    });
+    expect(within(report).getByText("7")).toBeInTheDocument();
+
+    // A second identifier that the server rejects: the previous report stays, the error is announced.
+    await user.clear(batchInput);
+    await user.type(batchInput, "55555555-5555-4555-8555-555555555555");
+    await user.click(within(panel).getByRole("button", { name: "Consultar lote" }));
+
+    expect(await within(panel).findByRole("alert")).toHaveTextContent(mutationMessage(404));
+    expect(
+      within(panel).getByRole("region", { name: "Resultado del lote Slice 2 consultado" }),
+    ).toBeInTheDocument();
+  });
+
   it("announces a missing batch through the shared alert", async () => {
     const user = userEvent.setup();
     server.use(

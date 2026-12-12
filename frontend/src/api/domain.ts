@@ -15,7 +15,10 @@ export type CompensationResult = components["schemas"]["ApiCompensationResultVie
 export type PerformanceDetail = components["schemas"]["ApiPerformanceDetailView"];
 
 function failure(status: number): ApiError {
-  return new ApiError(status, status === 403 ? "No tiene permisos para esta sección." : "No se pudieron cargar los datos.");
+  return new ApiError(
+    status,
+    status === 403 ? "No tiene permisos para esta sección." : "No se pudieron cargar los datos.",
+  );
 }
 
 function ensure<T>(data: T | undefined, response: Response): T {
@@ -74,7 +77,9 @@ export async function getResults(periodId: number): Promise<CompensationResult |
 }
 
 /** DES-1…DES-7 detail: objectives, tasks and competencies of one evaluation. */
-export async function getPerformanceDetail(evaluationId: number): Promise<PerformanceDetail | null> {
+export async function getPerformanceDetail(
+  evaluationId: number,
+): Promise<PerformanceDetail | null> {
   const { data, response } = await api.GET("/api/v1/performance/{evaluationId}", {
     params: { path: { evaluationId } },
   });

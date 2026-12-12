@@ -3,7 +3,13 @@ import { http, HttpResponse } from "msw";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { BandsPage, OperationsPage, OrganizationPage, ResultsPage, ValuationPage } from "./DomainPages";
+import {
+  BandsPage,
+  OperationsPage,
+  OrganizationPage,
+  ResultsPage,
+  ValuationPage,
+} from "./DomainPages";
 import { SessionProvider } from "../session/SessionContext";
 import { runAxe } from "../test/axe";
 import { server } from "../test/mocks/server";
@@ -23,8 +29,12 @@ describe("F3 domain pages", () => {
   it("renders the organization tree with a semantic table", async () => {
     const { container } = renderPage(<OrganizationPage />);
 
-    expect(await screen.findByText("Administración sintética · Administrativo")).toBeInTheDocument();
-    expect(screen.getByRole("table", { name: "Cargos de Administración sintética" })).toBeInTheDocument();
+    expect(
+      await screen.findByText("Administración sintética · Administrativo"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("table", { name: "Cargos de Administración sintética" }),
+    ).toBeInTheDocument();
     expect(screen.getByRole("rowheader", { name: "Analista sintético" })).toBeInTheDocument();
     expect((await runAxe(container)).violations).toEqual([]);
   });
@@ -56,10 +66,18 @@ describe("F3 domain pages", () => {
   it("renders periods, payroll, benefits and performance", async () => {
     const { container } = renderPage(<OperationsPage />);
 
-    expect(await screen.findByRole("table", { name: "Periodos de nómina del tenant" })).toBeInTheDocument();
-    expect(screen.getByRole("table", { name: "Entradas de nómina y factor derivado" })).toBeInTheDocument();
-    expect(screen.getByRole("table", { name: "Matriz de beneficios con total y diferencia derivados" })).toBeInTheDocument();
-    expect(screen.getByRole("table", { name: "Evaluaciones de desempeño del tenant" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("table", { name: "Periodos de nómina del tenant" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("table", { name: "Entradas de nómina y factor derivado" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("table", { name: "Matriz de beneficios con total y diferencia derivados" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("table", { name: "Evaluaciones de desempeño del tenant" }),
+    ).toBeInTheDocument();
     expect((await runAxe(container)).violations).toEqual([]);
   });
 

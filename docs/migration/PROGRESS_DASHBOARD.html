@@ -56,23 +56,24 @@
     <div class="card">
       <h2 id="global-title">Progreso global</h2>
       <svg class="donut" viewBox="0 0 220 220" role="img" aria-labelledby="donut-title donut-desc">
-        <title id="donut-title">Progreso global: 45 de 90 unidades, 50,0 %</title>
-        <desc id="donut-desc">Anillo de progreso: 50,0 % completado y 50,0 % pendiente.</desc>
+        <title id="donut-title">Progreso global: 39 de 90 unidades marcadas Done, 43,3 %</title>
+        <desc id="donut-desc">Anillo de progreso: 43,3 % de las unidades figuran como Done en el backlog y 56,7 % restante no lo está.</desc>
         <circle cx="110" cy="110" r="70" fill="none" class="left" stroke-width="24" />
         <circle cx="110" cy="110" r="70" fill="none" class="done" stroke-width="24"
-                stroke-linecap="round" stroke-dasharray="192 269" transform="rotate(-90 110 110)" />
-        <text x="110" y="106" text-anchor="middle" font-size="34">50,0 %</text>
-        <text x="110" y="130" text-anchor="middle" class="small">completado</text>
+                stroke-linecap="round" stroke-dasharray="191 249" transform="rotate(-90 110 110)" />
+        <text x="110" y="106" text-anchor="middle" font-size="34">43,3 %</text>
+        <text x="110" y="130" text-anchor="middle" class="small">Done en el backlog</text>
       </svg>
-      <p><strong>45 entregadas</strong> · <strong>45 pendientes</strong> · 90 unidades totales.</p>
+      <p><strong>39 marcadas Done</strong> · <strong>9 Delivered</strong> · <strong>42 pendientes</strong> · 90 unidades totales.</p>
     </div>
     <div class="card">
       <h2>Resumen</h2>
-      <p class="metric">45 / 90</p>
-      <p class="label">unidades de trabajo entregadas</p>
-      <div class="bar" role="img" aria-label="50,0 % completado"><span style="width:50.0%"></span></div>
-      <p class="label">50,0 % pendiente</p>
-      <p>El avance refleja las filas marcadas <strong>Done</strong> en el backlog versionado. Las tareas bloqueadas por gates no se cuentan como entregadas.</p>
+      <p class="metric">39 / 90</p>
+      <p class="label">unidades de trabajo marcadas Done en el backlog versionado</p>
+      <div class="bar" role="img" aria-label="43,3 % marcado Done"><span style="width:43.3%"></span></div>
+      <p class="label">56,7 % sin marcar Done</p>
+      <p>La cifra se calcula contando las unidades <code>Tn-xx</code> de <code>TASK_BACKLOG.md</code> cuya línea <em>Status</em> empieza por <strong>Done</strong>; <strong>Delivered</strong> se informa aparte porque significa implementado con la aceptación del slice aún pendiente. Con las dos categorías el avance es <strong>53,3 %</strong>.</p>
+      <p class="label">:warning: <strong>El ledger del backlog está desfasado respecto a la implementación.</strong> Su columna de estado se escribió antes de las aprobaciones D-04/D-05 (2026-12-10) y sigue marcando <em>Blocked</em> los módulos de nómina, bandas, resultados, beneficios y desempeño, que ya están implementados y cubiertos por pruebas: las tarjetas F0–F9 de esta página son la evidencia verificable de lo entregado. Re-puntuar el backlog exige revisar la evidencia de cada tarea y, para las aceptaciones, la firma del propietario; no se hace aquí para no afirmar progreso no verificado.</p>
     </div>
   </section>
 
@@ -80,12 +81,13 @@
     <h2 id="slices-title">Desglose por Slice</h2>
     <div class="card">
       <div class="row"><span class="name">Slice 0 · Fundación</span><div class="bar" role="img" aria-label="18 de 21, 85,7 %"><span style="width:85.7%"></span></div><span class="pct">18/21 · 85,7 %</span></div>
-      <div class="row"><span class="name">Slice 1 · Core, seguridad y catálogos</span><div class="bar" role="img" aria-label="12 de 16, 75 %"><span style="width:75%"></span></div><span class="pct">12/16 · 75,0 %</span></div>
-      <div class="row"><span class="name">Slice 2 · Estructura, nómina, valoración, bandas y resultados</span><div class="bar" role="img" aria-label="9 de 16, 56,3 %"><span style="width:56.25%"></span></div><span class="pct">9/16 · 56,3 % (cierre T2-16 firmado)</span></div>
-      <div class="row"><span class="name">Slice 3 · Beneficios</span><div class="bar" role="img" aria-label="2 de 9, 22,2 %"><span style="width:22.2%"></span></div><span class="pct">2/9 · 22,2 % (BEN-1…BEN-8)</span></div>
-      <div class="row"><span class="name">Slice 4 · Desempeño</span><div class="bar" role="img" aria-label="3 de 9, 33,3 %"><span style="width:33.3%"></span></div><span class="pct">3/9 · 33,3 % (DES-1…DES-9 núcleo backend)</span></div>
-      <div class="row"><span class="name">Slice 5 · ETL y cutover</span><div class="bar" role="img" aria-label="0 de 12, 0 %"><span style="width:0%"></span></div><span class="pct">0/12 · 0 %</span></div>
+      <div class="row"><span class="name">Slice 1 · Empresa, identidad, tenancy y catálogos</span><div class="bar" role="img" aria-label="12 de 16, 75,0 %"><span style="width:75.0%"></span></div><span class="pct">12/16 · 75,0 % · 4 Delivered</span></div>
+      <div class="row"><span class="name">Slice 2 · Estructura, descripciones y valoración</span><div class="bar" role="img" aria-label="9 de 16, 56,2 %"><span style="width:56.2%"></span></div><span class="pct">9/16 · 56,2 % · 5 Delivered</span></div>
+      <div class="row"><span class="name">Slice 3 · Nómina, bandas, resultados e indicadores</span><div class="bar" role="img" aria-label="0 de 16, 0,0 %"><span style="width:0.0%"></span></div><span class="pct">0/16 · 0,0 %</span></div>
+      <div class="row"><span class="name">Slice 4 · Beneficios por nivel y periodo</span><div class="bar" role="img" aria-label="0 de 9, 0,0 %"><span style="width:0.0%"></span></div><span class="pct">0/9 · 0,0 %</span></div>
+      <div class="row"><span class="name">Slice 5 · Desempeño y evaluaciones</span><div class="bar" role="img" aria-label="0 de 12, 0,0 %"><span style="width:0.0%"></span></div><span class="pct">0/12 · 0,0 %</span></div>
     </div>
+    <p class="label">Los seis slices y sus recuentos son los de <code>TASK_BACKLOG.md</code> (21 + 16 + 16 + 16 + 9 + 12 = 90 unidades); la suma de las filas coincide con la cifra global de arriba. El desglose anterior agrupaba slices con otros nombres y no cuadraba con el total.</p>
   </section>
 
   <section aria-labelledby="gates-title">
@@ -101,6 +103,8 @@
       <div class="gate"><strong>D-08</strong><span class="pill partial">Parcial · OPS-10</span></div>
       <div class="gate"><strong>D-09</strong><span class="pill ok">Aprobado 2026-12-11</span></div>
       <div class="gate"><strong>G-EVID</strong><span class="pill ok">Aprobado 2026-12-10</span></div>
+      <div class="gate"><strong>R-83</strong><span class="pill partial">Abierto · propietario</span></div>
+      <div class="gate"><strong>R-ACC</strong><span class="pill partial">Abierto · propietario</span></div>
     </div>
     <p class="label">T2-16 fue aceptado por el owner el 2026-12-10 (`SLICE2_CLOSURE_2026-12-10.md`). Slice 3 cerró la cuarentena de huérfanos BEN-7 y el archivo sin activación del modelo antiguo BEN-8 (§12.2/GE-5). Slice 4 completó el núcleo backend de desempeño: DES-1…DES-7 (DES-5 opción A, bloqueo DES-2, categorías DES-4), revisiones normalizadas DES-8 (tabla hija normalizada) y cuarentena DES-9 de filas huérfanas o mal emparentadas. Pipeline ETL de periodos y nómina 2026-12-11 (PER-4/PER-5, NOM-3/4/5): importación por etapas con staging, cuarentena explícita, replay idempotente SHA-256 y rechazo de tenants 83/0/1. <strong>El backend está completo. La pausa de UI quedó levantada el 2026-12-11: D-09 aprobado (A-004) y ADR 0003 aceptado. F0 (andamiaje) y F1 (estética atelier/bench + pantallas base) están implementadas y verificadas: sistema de tokens propio claro/oscuro, navegación en español, estados vacío/carga/error, inicio de sesión, contexto de tenant y panel inicial con tablas semánticas; 8/8 pruebas de componentes con axe (WCAG 2.2 AA) PASS; AppHost + Vite verificado en lanzamiento integrado (recurso frontend en estado Running). Sin comportamiento de negocio conectado al backend todavía.</strong> <strong>Actualización 2026-12-12: F2 (sesión, CSRF y contexto de tenant sobre <code>/api/v1</code>), F3 (vistas de dominio de solo lectura) y F4 (24 mutaciones autorizadas, formularios React y retiro controlado de la UI Razor, UI-6) están entregadas; F2, F3 y F4 ya están en <code>main</code> con CI post-merge en verde. F5 cierra las dos últimas escrituras Razor y añade las lecturas y pantallas de cuenta, empresa, administración y catálogos; F6 unifica la escala decimal de las mutaciones y arregla el job de navegador; F7 añade onboarding, importaciones por etapas con carga multipart y documentos, y retira las últimas superficies de escritura paralelas.</strong> Pendientes operativos: OPS-10 (techo presupuestario mensual y operador on-call/break-glass, D-08 — ver CUTOVER_RUNBOOK.md §6), carga ETL de producción sin autorizar (G-EVID), cutover (Slice 5) y la decisión del propietario sobre escrituras de datos de referencia en el tenant <code>83</code>. La producción no está autorizada.</p>
   </section>
@@ -187,12 +191,25 @@
     </div>
   </section>
 
+  <section aria-labelledby="f9-title">
+    <h2 id="f9-title">F9 · Consistencia del dashboard, pulido final de UI y respeto a las decisiones abiertas</h2>
+    <div class="card">
+      <p><strong>El dashboard ya cuadra consigo mismo.</strong> Las cifras de progreso se contradecían: la tarjeta global decía <strong>45 de 90</strong> (50,0 %) mientras las seis filas de slice sumaban <strong>44 de 83</strong>, el anillo dibujaba ~41 % y las filas agrupaban los slices con nombres distintos a los del backlog. Ahora la cifra global es exactamente la suma de las filas, el anillo se calcula con esa cifra y las seis filas son los slices reales de <code>TASK_BACKLOG.md</code> (21 + 16 + 16 + 16 + 9 + 12 = 90 unidades). Además la regla de cálculo está escrita en la propia página y se puede reproducir.</p>
+      <p><strong>Lo que el ledger no refleja, y no se maquilla.</strong> Contando las unidades cuya línea <em>Status</em> empieza por <strong>Done</strong> salen <strong>39 de 90</strong> (43,3 %), más <strong>9 Delivered</strong> (implementadas con la aceptación del slice pendiente), es decir 53,3 % con ambas categorías. El backlog sigue marcando <em>Blocked</em> la nómina, las bandas, los resultados, los beneficios y el desempeño, que ya están implementados y probados: su columna de estado se escribió antes de las aprobaciones D-04/D-05 del 2026-12-10. Re-puntuar el backlog exige revisar la evidencia de cada tarea y, en las aceptaciones, la firma del propietario; un agente no puede afirmar ese progreso, así que el dashboard lo declara en vez de inventarlo.</p>
+      <p><strong>Pulido final de UI (acotado):</strong> los cuatro ayudantes de formato (<code>money</code>, <code>formatCount</code>, <code>formatDate</code>, <code>formatBytes</code>) estaban duplicados en cuatro archivos; ahora viven en <code>src/lib/format.ts</code>, así que ninguna pantalla puede formatear el mismo valor del servidor de otra manera. Un fallo al consultar un lote ya no borra el informe que había en pantalla: se conserva y el error se anuncia con el banner compartido, de modo que un identificador equivocado no obliga a repetir la consulta buena. La auditoría de la SPA no encuentra texto en inglés ni literales de color fuera de <code>tokens.css</code>.</p>
+      <p><strong>Accesibilidad:</strong> <code>axe-core</code> se ejecuta en cada prueba de componente y en el recorrido autenticado con Playwright sobre 14 rutas <code>/app/*</code>, sin violaciones serias ni críticas. Los estados de error usan <code>role="alert"</code> y los avisos <code>role="status"</code>; las tablas nuevas mantienen <code>caption</code> y <code>scope</code>, y cada región de consulta tiene un nombre accesible propio.</p>
+      <p><strong>Decisiones abiertas respetadas sin cambios:</strong> el bloqueo <em>fail-closed</em> de escritura en los tenants <code>83</code>/<code>0</code>/<code>1</code> sigue intacto y no se abrió ninguna superficie nueva. <strong>R-83</strong> (datos de referencia) y <strong>R-ACC</strong> (perfil/contraseña) continúan abiertas al propietario tal como las fijó F8, y <code>ApiV1GovernanceTests</code> sigue fallando si alguien las abre sin esa decisión. No se ejecutó ninguna acción de producción ni de <em>cutover</em>, y no se leyó ni escribió nada de <code>Legacy/</code>.</p>
+      <p><strong>Pruebas nuevas:</strong> 1 caso Vitest/MSW/axe (el informe se conserva tras una consulta fallida); la suite queda en 72 pruebas de frontend. El backend no cambió en F9, así que sus 771 pruebas se re-ejecutan como verificación de no regresión.</p>
+      <p class="label">El contrato OpenAPI no cambió en F9 (ningún DTO nuevo): se regeneró y quedó idéntico. Siguen sin autorización el cutover (Slice 5) y la carga ETL de producción (G-EVID), y OPS-10 continúa pendiente de las entradas del propietario.</p>
+    </div>
+  </section>
+
   <section aria-labelledby="metrics-title">
     <h2 id="metrics-title">Métricas técnicas actuales</h2>
     <div class="grid two">
-      <div class="card"><p class="metric">27</p><p class="label">migraciones EF Core aplicadas en PostgreSQL 18.6 de pruebas/CI (sin cambios en F8)</p></div>
-      <div class="card"><p class="metric">771</p><p class="label">tests backend: 197 unitarios · 24 harness · 153 integración · 397 web (0 omitidos con <code>BPLABORAL_REQUIRE_POSTGRES=1</code>)</p></div>
-      <div class="card"><p class="metric">71/71</p><p class="label">tests frontend (Vitest + MSW + axe, 7 archivos): PASS · 0 vulnerabilidades npm · <code>tsc</code>, ESLint y <code>vite build</code> PASS (3 ejecuciones consecutivas sin fallos)</p></div>
+      <div class="card"><p class="metric">27</p><p class="label">migraciones EF Core aplicadas en PostgreSQL 18.6 de pruebas/CI (sin cambios en F9)</p></div>
+      <div class="card"><p class="metric">771</p><p class="label">tests backend: 197 unitarios · 24 harness · 153 integración · 397 web (0 omitidos con <code>BPLABORAL_REQUIRE_POSTGRES=1</code>; sin cambios de backend en F9)</p></div>
+      <div class="card"><p class="metric">72/72</p><p class="label">tests frontend (Vitest + MSW + axe, 7 archivos): PASS · 0 vulnerabilidades npm · <code>tsc</code>, ESLint, Prettier y <code>vite build</code> PASS (3 ejecuciones consecutivas sin fallos)</p></div>
       <div class="card"><p class="metric">PASS</p><p class="label">scanners de secretos/PII · <code>check_table_dispositions</code> · <code>git diff --check</code> · <code>dotnet format --verify-no-changes</code> sobre los archivos del PR</p></div>
       <div class="card"><p class="metric">2/2</p><p class="label">axe público + axe autenticado PASS local con PostgreSQL y semilla sintéticos (sin SKIP), 11 rutas <code>/app/*</code>. En CI el autenticado se ejecuta en cuanto el propietario cree los secretos</p></div>
       <div class="card"><p class="metric">42</p><p class="label">mutaciones <code>/api/v1</code> (24 de F4 + 2 de F5 + 11 de F6 + 5 de F7), 3 lecturas nuevas y 61 rutas en el contrato OpenAPI; ninguna escritura fuera de <code>/api/v1</code></p></div>
@@ -206,8 +223,8 @@
         <tr><th scope="row">TestHarness</th><td>24 passed</td></tr>
         <tr><th scope="row">Integración PostgreSQL</th><td>153 passed (<code>BPLABORAL_REQUIRE_POSTGRES=1</code>, 0 omitidas)</td></tr>
         <tr><th scope="row">Web/seguridad</th><td>397 passed (0 omitidas con PostgreSQL configurado; incluye 6 de importación por HTTP real y 8 de gobernanza)</td></tr>
-        <tr><th scope="row">Frontend (Vitest + MSW + axe)</th><td>71 passed · <code>tsc --noEmit</code> PASS · <code>eslint</code> PASS · <code>vite build</code> PASS · <code>npm audit --audit-level=high</code> 0 vulnerabilidades</td></tr>
-        <tr><th scope="row">Accesibilidad (Playwright + axe)</th><td>2 passed: <code>/Home/Privacy</code> y el recorrido autenticado de 14 rutas <code>/app/*</code> sobre la compilación de F8, sin violaciones serias ni críticas</td></tr>
+        <tr><th scope="row">Frontend (Vitest + MSW + axe)</th><td>72 passed · <code>tsc --noEmit</code> PASS · <code>eslint</code> PASS · <code>vite build</code> PASS · <code>npm audit --audit-level=high</code> 0 vulnerabilidades</td></tr>
+        <tr><th scope="row">Accesibilidad (Playwright + axe)</th><td>2 passed: <code>/Home/Privacy</code> y el recorrido autenticado de 14 rutas <code>/app/*</code> sobre la compilación de F9, sin violaciones serias ni críticas</td></tr>
         <tr><th scope="row">Build</th><td>0 warnings · 0 errors (<code>-warnaserror</code>)</td></tr>
         <tr><th scope="row">Formato</th><td><code>dotnet format --verify-no-changes</code> PASS sobre los archivos del PR; <code>src/Bplaboral.ServiceDefaults/Extensions.cs</code> no forma parte del PR y su hallazgo de espacios en blanco es preexistente en el entorno local</td></tr>
         <tr><th scope="row">Verificación manual en vivo</th><td>Sesión por cookie real contra PostgreSQL y almacén de documentos real: onboarding (opciones 200, tenant ya configurado 409 <code>onboarding_alreadyexists</code>, sin <code>X-CSRF-TOKEN</code> 400), documentos (subida multipart 200 sin nombre almacenado ni digest, lista 200, descarga 200 <code>application/pdf</code> con los 55 bytes exactos, desactivación 204 y lista activa vacía), importaciones (403 para un administrador de tenant sin <code>Platform.Manage</code>) y las nueve rutas retiradas sin acción (405). F8 añade la importación completa por HTTP con rol de plataforma, cuarentena, idempotencia e informe recuperable, ejecutada como prueba automatizada contra PostgreSQL efímero</td></tr>
@@ -215,7 +232,7 @@
     </table>
   </section>
 
-  <p class="note">Última actualización: 2026-12-12 (fase F8: importaciones verificadas de punta a punta por HTTP real con rol de plataforma, consulta de lotes en la SPA y gobernanza explícita de las dos secciones que siguen sin API). Dashboard autocontenido, sin dependencias externas ni datos personales. F0–F7 ya están en <code>main</code> (PR #59 a #66, con CI post-merge en verde); F8 se entrega en su propio PR. Porcentajes de unidades: sin cambios, porque las filas de <code>TASK_BACKLOG.md</code> no se re-puntuaron en F8; esta tarjeta refleja sólo métricas verificadas. Backend PostgreSQL 18.6 y frontend Vitest/MSW. <strong>Estado del axe autenticado en CI:</strong> los secretos sintéticos <code>BPLABORAL_A11Y_AUTH_EMAIL</code> / <code>BPLABORAL_A11Y_AUTH_PASSWORD</code> siguen sin existir —no los he configurado en este turno, porque su valor debe crearlo el propietario—, así que el escaneo autenticado aún no ha corrido en CI; el job queda verde sin falso PASS y el guard <code>verify_trx_results.py</code> se activa en cuanto existan. El bloqueo técnico quedó resuelto en F6 (migraciones antes del arranque y <code>ConnectionStrings__Default</code> al PostgreSQL efímero del job). En local el recorrido completo se ejecutó sobre la compilación de F8: 14 rutas autenticadas sin violaciones. <strong>Gates operativos abiertos:</strong> OPS-10 (techo presupuestario mensual y operador on-call/break-glass, D-08); G-EVID y el cutover (Slice 5) sin autorización, de modo que no se ejecuta ninguna carga productiva ni se lee o escribe nada de <code>Legacy/</code>; y las dos decisiones de propietario documentadas en <code>MIGRATION_PLAN.md</code> §6.6 y fijadas por pruebas: <strong>R-83</strong> (escrituras de datos de referencia del tenant <code>83</code> a través de <code>/api/v1</code>, hoy bloqueadas <em>fail-closed</em>) y <strong>R-ACC</strong> (cambio de perfil o contraseña, sin caso de uso).</p>
+  <p class="note">Última actualización: 2026-12-12 (fase F9: cifras del dashboard conciliadas con el backlog, ayudantes de formato unificados, consulta de lote que conserva el informe ante un fallo y verificación de no regresión sobre el trabajo de F8). Dashboard autocontenido, sin dependencias externas ni datos personales. F0–F8 ya están en <code>main</code> (PR #59 a #67, con CI post-merge en verde); F9 se entrega en su propio PR. <strong>Sobre los porcentajes:</strong> por primera vez desde F3 se recalculan, y el resultado <em>no</em> maquilla el ledger: 39 de 90 unidades figuran como <code>Done</code> y 9 como <code>Delivered</code> (53,3 % con ambas), pero el backlog se escribió antes de las aprobaciones D-04/D-05 y sigue marcando bloqueados módulos ya implementados y probados; las tarjetas F0–F9 son la evidencia verificable. Backend PostgreSQL 18.6 y frontend Vitest/MSW. <strong>Estado del axe autenticado en CI:</strong> los secretos sintéticos <code>BPLABORAL_A11Y_AUTH_EMAIL</code> / <code>BPLABORAL_A11Y_AUTH_PASSWORD</code> siguen pendientes de que los cree el propietario —no los he configurado en este turno—, así que el escaneo autenticado aún no ha corrido en CI; el job queda verde sin falso PASS y el guard <code>verify_trx_results.py</code> se activa en cuanto existan. El bloqueo técnico se resolvió en F6 y en local el recorrido completo se ejecutó sobre la compilación de F9: 14 rutas autenticadas sin violaciones. <strong>Gates operativos abiertos:</strong> OPS-10 (techo presupuestario mensual y operador on-call/break-glass, D-08) sin entradas del propietario; G-EVID y el cutover (Slice 5) sin autorización, de modo que no se ejecuta ninguna carga productiva ni se lee o escribe nada de <code>Legacy/</code>; y las decisiones del propietario <strong>R-83</strong> (escrituras de datos de referencia del tenant <code>83</code>) y <strong>R-ACC</strong> (cambio de perfil o contraseña), registradas en <code>MIGRATION_PLAN.md</code> §6.6 y fijadas por <code>ApiV1GovernanceTests</code>: el guard sigue <em>fail-closed</em> y ambas pantallas permanecen en Razor.</p>
 </main>
 </body>
 </html>
