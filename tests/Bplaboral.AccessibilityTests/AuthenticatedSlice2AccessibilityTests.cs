@@ -24,6 +24,8 @@ public sealed class AuthenticatedSlice2AccessibilityTests
     private const string EmailVariable = "BPLABORAL_A11Y_AUTH_EMAIL";
     private const string PasswordVariable = "BPLABORAL_A11Y_AUTH_PASSWORD";
     private const string PathVariable = "BPLABORAL_A11Y_AUTH_PATH";
+    private const string ReferenceEmailVariable = "BPLABORAL_A11Y_REFERENCE_EMAIL";
+    private const string ReferencePasswordVariable = "BPLABORAL_A11Y_REFERENCE_PASSWORD";
 
     /// <summary>Authenticated React routes scanned by default, one per shipped data screen.</summary>
     private static readonly string[] DefaultPaths =
@@ -59,9 +61,60 @@ public sealed class AuthenticatedSlice2AccessibilityTests
         using IPlaywright playwright = await Playwright.CreateAsync();
         await using IBrowser browser = await playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions { Headless = true });
         IPage page = await browser.NewPageAsync();
+
         // UI-6 is complete: the sign-in screen is the SPA route. The form is the same one a person
         // uses, so the scan authenticates through the product rather than with a fixture cookie.
+        await SignInAsync(page, baseUrl, email, syntheticCredential);
+
+        var failures = new List<string>();
+        await ScanAsync(page, baseUrl, paths, failures);
+
+        // R-83: the reference-data screen is only reachable for a platform administrator whose
+        // active tenant is 83, so it needs its own session. Optional by design: without the seeded
+        // credential this pass is skipped and the primary scan above stands on its own.
+        string? referenceEmail = Environment.GetEnvironmentVariable(ReferenceEmailVariable);
+        string? referenceCredential = Environment.GetEnvironmentVariable(ReferencePasswordVariable);
+        if (string.IsNullOrWhiteSpace(referenceEmail) || string.IsNullOrWhiteSpace(referenceCredential))
+        {
+            // xUnit v2 has no diagnostic channel here; the omission is visible in the test output
+            // and the CI seed step, while the primary scan still fails on any serious violation.
+            Console.WriteLine(
+                $"{ReferenceEmailVariable}/{ReferencePasswordVariable} are not configured; " +
+                "the reference-data screen at /app/referencia was not scanned in this run.");
+        }
+        else
+        {
+            IPage referencePage = await browser.NewPageAsync();
+            await SignInAsync(referencePage, baseUrl, referenceEmail, referenceCredential);
+            await ScanAsync(referencePage, baseUrl, ["/app/referencia"], failures);
+        }
+
+        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
+    }
+
+    private static async Task SignInAsync(IPage page, string baseUrl, string email, string syntheticCredential)
+    {
         await page.GotoAsync(baseUrl.TrimEnd('/') + "/app/sesion", new PageGotoOptions { WaitUntil = WaitUntilState.DOMContentLoaded });
+
+        // Wait briefly and then report what was actually served: a bare Playwright timeout does not
+        // say whether the SPA was missing (404 fallback), failed to boot, or simply had no form.
+        try
+        {
+            await page.Locator("#email").WaitForAsync(new LocatorWaitForOptions
+            {
+                State = WaitForSelectorState.Visible,
+                Timeout = 10_000,
+            });
+        }
+        catch (TimeoutException)
+        {
+            string title = await page.TitleAsync();
+            string body = (await page.ContentAsync())?.Trim() ?? string.Empty;
+            throw new InvalidOperationException(
+                $"The sign-in form was not rendered at {page.Url}. Document title: '{title}'. " +
+                $"Served body starts with: {body[..Math.Min(400, body.Length)]}");
+        }
+
         await page.FillAsync("#email", email);
         await page.FillAsync("#credential", syntheticCredential);
         await page.ClickAsync("button[type='submit']");
@@ -69,8 +122,10 @@ public sealed class AuthenticatedSlice2AccessibilityTests
             url => !url.Contains("/app/sesion", StringComparison.OrdinalIgnoreCase),
             new PageWaitForURLOptions { Timeout = 15_000 });
         await page.WaitForLoadStateAsync(LoadState.DOMContentLoaded);
+    }
 
-        var failures = new List<string>();
+    private static async Task ScanAsync(IPage page, string baseUrl, string[] paths, List<string> failures)
+    {
         foreach (string path in paths)
         {
             // A-004/UI-6: the scanned routes are React routes under /app; the old Razor routes
@@ -92,8 +147,6 @@ public sealed class AuthenticatedSlice2AccessibilityTests
             failures.AddRange(blocking.Select(violation =>
                 $"{path} → {violation.Id} ({violation.Impact}): {violation.Help} [{string.Join(", ", violation.Nodes.Select(node => node.Target))}]"));
         }
-
-        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
     }
 
     private static string[] ResolvePaths()

@@ -84,6 +84,12 @@ if (!app.Environment.IsDevelopment())
     app.UseHttpsRedirection();
 }
 
+// The SPA is served from the physical web root, not only from the static-web-assets manifest: the
+// manifest is generated before the Vite output is copied, so relying on it alone served index.html
+// while its hashed bundle 404'd (the SPA then never mounted, which the accessibility scan caught).
+// UseStaticFiles short-circuits before routing, so these files win over the manifest entry.
+app.UseStaticFiles();
+
 app.UseRouting();
 app.UseRateLimiter();
 app.UseAuthentication();

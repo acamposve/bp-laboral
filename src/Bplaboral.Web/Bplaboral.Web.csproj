@@ -28,6 +28,11 @@
   <!-- A-004: copy the generated Vite output into the web root before static asset discovery.
        The folder is git-ignored; dist/ itself is never committed. -->
   <Target Name="CopySpaToWebRoot" BeforeTargets="Build" Condition="Exists('$(MSBuildProjectDirectory)/../../frontend/dist/index.html')">
+    <!-- The Vite output is fingerprinted: index.html names one hashed bundle per build. Copying on
+         top of a previous build left stale assets behind, and the static-web-assets manifest — which
+         is computed before this target runs — could keep describing the old hash. Clearing the
+         folder keeps disk, manifest and HTML in agreement. -->
+    <RemoveDir Directories="$(MSBuildProjectDirectory)/wwwroot/app" />
     <ItemGroup>
       <SpaRootFiles Include="$(MSBuildProjectDirectory)/../../frontend/dist/**/*" />
     </ItemGroup>
