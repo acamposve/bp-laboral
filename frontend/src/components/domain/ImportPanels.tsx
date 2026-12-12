@@ -1,9 +1,15 @@
 import { useId, useRef, useState } from "react";
 
-import { importBenefits, importSlice2 } from "../../api/commands";
+import {
+  getBenefitsReport,
+  getSlice2Report,
+  importBenefits,
+  importSlice2,
+} from "../../api/commands";
 import type { ImportReportCommand } from "../../api/commands";
 import { useMutation } from "../../hooks/useMutation";
 import { Banner } from "../Status";
+import { TextField } from "../forms/Fields";
 import { WritePanel } from "./Mutations";
 
 import type { ReactNode, RefObject } from "react";
@@ -198,6 +204,75 @@ function ImportReportView({
   );
 }
 
+/**
+ * Looks a previous batch up by its identifier (F8). The upload already answers with the report, so
+ * this is how an operator reopens a batch after a reload without re-uploading the file. The client
+ * only checks the shape of an identifier; whether the batch exists, and every number in it, comes
+ * from the server.
+ */
+function ImportReportLookup({
+  kind,
+  scope,
+  reportTitle,
+  showEntities,
+}: {
+  kind: "slice2" | "benefits";
+  /** Panel name, so the two lookup regions never share an accessible name (axe landmark-unique). */
+  scope: string;
+  reportTitle: string;
+  showEntities: boolean;
+}) {
+  const mutation = useMutation();
+  const headingId = useId();
+  const [batchId, setBatchId] = useState("");
+  const [fieldError, setFieldError] = useState<string | null>(null);
+  const [report, setReport] = useState<ImportReportCommand | null>(null);
+
+  const lookup = kind === "slice2" ? getSlice2Report : getBenefitsReport;
+
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const value = batchId.trim();
+    // Shape only: a GUID. The server decides whether the batch exists.
+    if (
+      !/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(value)
+    ) {
+      setFieldError("Escriba el identificador del lote con formato GUID.");
+      return;
+    }
+    setFieldError(null);
+    const result = await mutation.run(() => lookup(value), "Lote consultado.");
+    setReport(result);
+  }
+
+  return (
+    <section aria-labelledby={headingId} style={{ marginTop: "1.5rem" }}>
+      <h3 id={headingId} className="panel-title">
+        Consultar un lote por identificador · {scope}
+      </h3>
+      <p className="field-hint">
+        Recupera el informe de un lote ya procesado, sin volver a subir el archivo. El identificador
+        es el que devolvió la importación.
+      </p>
+      <form onSubmit={(event) => void submit(event)} noValidate>
+        <TextField
+          label="Identificador del lote (GUID)"
+          value={batchId}
+          onChange={setBatchId}
+          hint="Por ejemplo 11111111-1111-4111-8111-111111111111."
+          error={fieldError ?? undefined}
+          disabled={mutation.pending}
+        />
+        <Feedback error={mutation.error} success={mutation.success} />
+        <SubmitButton pending={mutation.pending}>Consultar lote</SubmitButton>
+      </form>
+      {report ? (
+        <ImportReportView title={reportTitle} report={report} showEntities={showEntities} />
+      ) : null}
+    </section>
+  );
+}
+
 export function Slice2ImportPanel() {
   const mutation = useMutation();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -245,6 +320,12 @@ export function Slice2ImportPanel() {
           showEntities={false}
         />
       ) : null}
+      <ImportReportLookup
+        kind="slice2"
+        scope="Slice 2"
+        reportTitle="Resultado del lote Slice 2 consultado"
+        showEntities={false}
+      />
     </WritePanel>
   );
 }
@@ -298,6 +379,12 @@ export function BenefitsImportPanel() {
           showEntities
         />
       ) : null}
+      <ImportReportLookup
+        kind="benefits"
+        scope="Beneficios"
+        reportTitle="Resultado del lote de beneficios consultado"
+        showEntities
+      />
     </WritePanel>
   );
 }
