@@ -154,17 +154,23 @@ jobs:
       # creates them, the seed and the authenticated fixture cannot run; the steps below are
       # gated on their presence so the job stays green without a false PASS, and the guard
       # step enforces the no-skip rule as soon as the secrets exist (A-004 rule 5).
+      # The step must receive the secrets it inspects: declaring HAS_EMAIL/HAS_PASSWORD while the
+      # script tested the env vars themselves made this output permanently false, which silently
+      # skipped both the seed and the no-skip guard (F11 defect). The values are masked by GitHub
+      # and only their presence is echoed.
       - name: Detect synthetic credential secrets
         id: a11y_secrets
         env:
-          HAS_EMAIL: ${{ secrets.BPLABORAL_A11Y_AUTH_EMAIL != '' }}
-          HAS_PASSWORD: ${{ secrets.BPLABORAL_A11Y_AUTH_PASSWORD != '' }}
+          A11Y_EMAIL: ${{ secrets.BPLABORAL_A11Y_AUTH_EMAIL }}
+          A11Y_PASSWORD: ${{ secrets.BPLABORAL_A11Y_AUTH_PASSWORD }}
         run: |
-          if [ -n "$BPLABORAL_A11Y_AUTH_EMAIL" ] && [ -n "$BPLABORAL_A11Y_AUTH_PASSWORD" ]; then
+          if [ -n "$A11Y_EMAIL" ] && [ -n "$A11Y_PASSWORD" ]; then
             echo "available=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::Synthetic authenticated axe credentials detected; the seed and the no-skip guard will run."
           else
             echo "available=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Authenticated axe provisioning pending: repository secrets BPLABORAL_A11Y_AUTH_EMAIL / BPLABORAL_A11Y_AUTH_PASSWORD (synthetic-only values) are not configured yet."
+            echo "::error::Repository secrets BPLABORAL_A11Y_AUTH_EMAIL / BPLABORAL_A11Y_AUTH_PASSWORD are missing: the authenticated axe scan cannot run, so this job must not report a green accessibility result."
+            exit 1
           fi
 
       # R-83 needs a different principal by design: the write guard only exempts a PlatformAdmin

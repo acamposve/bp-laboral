@@ -95,6 +95,26 @@ public sealed class AuthenticatedSlice2AccessibilityTests
     private static async Task SignInAsync(IPage page, string baseUrl, string email, string syntheticCredential)
     {
         await page.GotoAsync(baseUrl.TrimEnd('/') + "/app/sesion", new PageGotoOptions { WaitUntil = WaitUntilState.DOMContentLoaded });
+
+        // Wait briefly and then report what was actually served: a bare Playwright timeout does not
+        // say whether the SPA was missing (404 fallback), failed to boot, or simply had no form.
+        try
+        {
+            await page.Locator("#email").WaitForAsync(new LocatorWaitForOptions
+            {
+                State = WaitForSelectorState.Visible,
+                Timeout = 10_000,
+            });
+        }
+        catch (TimeoutException)
+        {
+            string title = await page.TitleAsync();
+            string body = (await page.ContentAsync())?.Trim() ?? string.Empty;
+            throw new InvalidOperationException(
+                $"The sign-in form was not rendered at {page.Url}. Document title: '{title}'. " +
+                $"Served body starts with: {body[..Math.Min(400, body.Length)]}");
+        }
+
         await page.FillAsync("#email", email);
         await page.FillAsync("#credential", syntheticCredential);
         await page.ClickAsync("button[type='submit']");
