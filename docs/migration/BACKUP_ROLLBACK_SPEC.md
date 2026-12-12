@@ -24,11 +24,12 @@
 | RTO / service SLA | **4 hours** | Restore must be rehearsed against a production-sized synthetic dataset |
 | Backup retention | **7 days** | At most one or two retained backups under a 15-day cadence, so the newest backup must be verified before it is needed |
 | Budget ceiling | **USD 20/month** | Rules out managed replication and a second region (OPS-10) |
+| On-call / break-glass operator | **Alex Campos Velazquez** | Sole holder of the break-glass envelope; every restore described here is executed by that operator, and the credential stays in approved secret storage — never in this repository |
 
 These values are recorded in `CUTOVER_RUNBOOK.md` §6; the G-EVID production-load authorization is
 still open, so none of them authorizes a production backup or restore.
 
-## 1. Purpose and non-goals
+## 2. Purpose and non-goals
 
 **Purpose:** define separate, testable procedures for rolling back the application and rolling back database/data/file state, including post-switch writes, checksum/row-count verification, no-dual-write enforcement, and safe drill rules.
 
@@ -37,11 +38,11 @@ still open, so none of them authorizes a production backup or restore.
 - Not a production runbook. It does not authorise production access or destructive tests.
 - Not a schema migration design; D-01 remains open.
 - Not a re-negotiation of the approved objectives; RPO 15 days / RTO 4 hours / retention 7 days are owner decisions (D-08, 2026-12-12).
-- Not a backup-vendor or storage selection; D-08 remains open.
+- Not a backup-vendor or storage selection; the approved hosting is a single DigitalOcean droplet (§1), and no additional provider is contracted.
 - Not a data-repair or ETL procedure; D-01/D-04/D-05 remain open.
 - Not a claim that legacy or target rollback has been exercised in production.
 
-## 2. Definitions
+## 3. Definitions
 
 | Term | Meaning |
 |---|---|
@@ -52,7 +53,7 @@ still open, so none of them authorizes a production backup or restore.
 | **Writer epoch/lease** | A monotonic ownership marker that permits exactly one authoritative writer for a resource at a time. |
 | **Post-switch delta** | Writes/files created after the cutover instant that are not present in the pre-cutover backup. |
 
-## 3. Principles
+## 4. Principles
 
 1. **Application and data rollback are separate plans.** One may be possible without the other; never assume a redeploy restores data.
 2. **One authoritative writer per resource.** Disable the old writer before enabling the new one; reverse deliberately on rollback. No silent dual writes.
@@ -63,13 +64,13 @@ still open, so none of them authorizes a production backup or restore.
 7. **No secrets/PII in drill artifacts.** Use synthetic data; redact logs; never copy production rows into drill reports.
 8. **Fail safe.** If ownership, backup integrity, or post-switch delta cannot be proven, stop and escalate rather than guess.
 
-## 4. Backup inputs and preconditions
+## 5. Backup inputs and preconditions
 
 | Input | Requirement | Gate/status |
 |---|---|---|
 | Application artifact | Immutable version/image/digest of the currently deployed and previous version | G-NET resolved (ADR 0002); produced by the target .NET application |
 | Configuration snapshot | Non-secret configuration versions; secret references (never values) | T0-11; D-08 |
-| Database backup | Pre-cutover full backup plus WAL/PITR capability for the target restore window | D-01/D-08 |
+| Database backup | Pre-cutover full backup. **No WAL/PITR is contracted** under the approved USD 20/month ceiling and the 7-day retention, so the target restore window is "the newest backup" (§1, §12) | D-01, D-08 (2026-12-12) |
 | Schema version | Exact migration/version identifier; target and previous compatibility matrix | D-01 |
 | Data baseline | Per-table row counts, PK ranges, deterministic checksums, sequence values, schema fingerprint | D-01 |
 | File manifest | File IDs, sizes, hashes, tenant refs, storage locations (no client filenames) | D-01/D-08 |
@@ -83,7 +84,7 @@ still open, so none of them authorizes a production backup or restore.
 - A backup is not accepted until a restore verification has passed on an isolated target.
 - The 2024 dump is evidence, not a production backup; it must not be used for production restore.
 
-## 5. Application rollback procedure (separate from data)
+## 6. Application rollback procedure (separate from data)
 
 ### 5.1 Preconditions
 
@@ -112,7 +113,7 @@ still open, so none of them authorizes a production backup or restore.
 - Background jobs must be idempotent and safe to pause/resume.
 - No rollback by re-enabling the legacy writer while the `.NET` writer remains active.
 
-## 6. Database/data rollback procedure (separate from application)
+## 7. Database/data rollback procedure (separate from application)
 
 ### 6.1 Preconditions
 
@@ -126,7 +127,7 @@ still open, so none of them authorizes a production backup or restore.
 
 1. **Freeze writers:** disable legacy and `.NET` writers for affected resources; confirm writer epoch/lease.
 2. **Capture delta:** snapshot post-switch write identifiers/files (IDs, timestamps, operation types) without exposing PII.
-3. **Restore to isolated target:** restore the pre-cutover backup/PITR to a new database; do not overwrite production.
+3. **Restore to isolated target:** restore the pre-cutover full backup to a new database; no PITR step exists because none is contracted (§12). Never overwrite production.
 4. **Verify restore:** counts, checksums, sequences, schema fingerprint, constraints, encoding, zero-date substitutions, orphan checks.
 5. **Reconcile delta:** decide with the owner: replay, forward-fix, accept loss with explicit approval, or extend cutover. Never silent discard.
 6. **Switch connection:** point the application to the restored target only after verification and approval.
@@ -141,7 +142,7 @@ still open, so none of them authorizes a production backup or restore.
 - **Audit:** post-switch security events are preserved separately from the restored database where possible; do not lose evidence by restoring over it.
 - **No silent loss:** any data/file discard is recorded with rationale, scope, owner, and compensating action.
 
-## 7. No-dual-write enforcement
+## 8. No-dual-write enforcement
 
 | Control | Requirement |
 |---|---|
@@ -154,7 +155,7 @@ still open, so none of them authorizes a production backup or restore.
 | Detection | Audit/outbox/lease conflict alerts; a duplicate writer is a Sev-1 and fails closed |
 | Evidence | Ownership transition record with actor, time, resource, epoch, and verification result |
 
-## 8. Restore verification: counts, checksums, and constraints
+## 9. Restore verification: counts, checksums, and constraints
 
 ### 8.1 Baseline captured before cutover
 
@@ -186,14 +187,14 @@ For each migrated table:
 - Store only aggregate checksums, counts, and version identifiers in drill reports.
 - If a checksum requires a PII column to detect corruption, use an approved keyed hash and record only the aggregate; never print the input.
 
-## 9. Drill rules by environment
+## 10. Drill rules by environment
 
 | Environment | Allowed drill | Data | Prohibited |
 |---|---|---|---|
 | **Local (Aspire)** | Full backup/restore into fresh local PostgreSQL; application rollback rehearsal; checksum verification; timed | Synthetic only | Production data/secrets; destructive host actions; exposing ports publicly |
 | **CI** | Automated ephemeral backup/restore test; migration/rollback compatibility; checksum/row-count assertions | Synthetic fixtures | Persistent state; production access; real credentials |
 | **Staging** | Approved restore/rollback rehearsal on isolated staging resources; UAT; timed RTO measurement | Synthetic or owner-approved sanitized data; no unapproved PII | Production writes; shared production secrets; destructive production actions |
-| **Production** | Only after D-08 and cutover approval; controlled runbook with backups, maintenance, observers, rollback criteria | Real data under approved policy | Unapproved destructive test; drill without backup/approval; dual writers |
+| **Production** | Only after the cutover approval (D-08 is decided; G-EVID is not); controlled runbook with backups, maintenance, observers, rollback criteria | Real data under approved policy | Unapproved destructive test; drill without backup/approval; dual writers |
 
 ### 9.1 Local drill checklist
 
@@ -216,9 +217,9 @@ For each migrated table:
 
 ### 9.3 Production drill prohibition
 
-Until D-08 and cutover gates are approved, no production restore, failover, destructive test, or dual-write experiment is authorised. A production rollback is an incident/change procedure, not a drill.
+Until the cutover gate (G-EVID; D-08 is decided) is approved, no production restore, failover, destructive test, or dual-write experiment is authorised. A production rollback is an incident/change procedure, not a drill.
 
-## 10. Scenario matrix
+## 11. Scenario matrix
 
 | Scenario | Application rollback | Data rollback | Post-switch writes | Files | Primary risk |
 |---|---|---|---|---|---|
@@ -229,20 +230,22 @@ Until D-08 and cutover gates are approved, no production restore, failover, dest
 | File storage failure | App rollback | Maybe | Preserve | Restore/reconcile | orphan/missing files |
 | Partial module failure | Module flag/previous artifact | Module tables only if safe | Preserve/audit | Preserve | cross-module inconsistency |
 
-## 11. RPO/RTO and retention placeholders (D-08 open)
+## 12. RPO/RTO and retention values in the drill scripts (D-08 decided)
 
-| Item | Status | Placeholder |
+| Item | Status | Value the drill must use |
 |---|---|---|
-| Recovery point objective (RPO) | **Open (D-08)** | `[OWNER_RPO]` |
-| Recovery time objective (RTO) | **Open (D-08)** | `[OWNER_RTO]` |
-| Backup frequency/retention | **Open (D-08)** | `[OWNER_RETENTION]` |
-| PITR window | **Open (D-08)** | `[OWNER_PITR_WINDOW]` |
-| Restore target capacity | **Open (D-08)** | `[OWNER_CAPACITY]` |
-| Drill cadence | **Open (D-08)** | `[OWNER_DRILL_CADENCE]` |
+| Recovery point objective (RPO) | **Decided 2026-12-12** | 15 days — the drill must show that losing the last 15 days is the stated, accepted exposure |
+| Recovery time objective (RTO) | **Decided 2026-12-12** | 4 hours from incident declaration to restored service |
+| Backup frequency / retention | **Decided 2026-12-12** | A backup every 15 days, retaining **7 days** — so the drill restores the newest backup, which is the only one that will exist at runtime |
+| PITR window | **Not approved** | No point-in-time recovery is contracted under the USD 20/month ceiling; the drill must not assume one |
+| Restore target capacity | **Open — derived at first drill** | Measured on the droplet during the drill; no figure exists in this repository yet |
+| Drill cadence | **Open — owner calendar** | The operator named in §1 schedules it; the runbook requires one before cutover week |
 
-No measured time is a commitment until D-08 is signed and a staging drill records actual results.
+The RPO, RTO and retention figures are owner decisions; the remaining two rows are measured or
+scheduled by the operator, not invented here. No measured time is a commitment until a staging drill
+records actual results.
 
-## 12. Required verification for T0-14
+## 13. Required verification for T0-14
 
 - PostgreSQL integration: backup/restore into a fresh database; counts/checksums/sequences/constraints match.
 - Application rollback rehearsal with previous artifact (or simulated version flag) and schema compatibility check.
@@ -260,13 +263,13 @@ No measured time is a commitment until D-08 is signed and a staging drill record
 - Backup: **0.366 s**; restore: **0.320 s**.
 - One post-switch synthetic row was inserted after backup; restore returned to 5 rows, so the delta was detected and **not replayed**. Disposition requires owner decision; no silent loss.
 - Test-only writer-lease, file-manifest (missing/changed/orphan), and post-switch-delta harnesses pass (3/3).
-- No RPO/RTO/retention claim is made; D-08 remains open.
+- No RPO/RTO/retention claim beyond the approved figures in §1 (RPO 15 days, RTO 4 hours, retention 7 days) and §12.
 
-## 13. Implementation boundary
+## 14. Implementation boundary
 
 T0-14 local execution is delivered by `scripts/backup_restore_drill.py` and `tests/Bplaboral.TestHarness/Operations/RollbackDrillHarness.cs`. It creates no production backup job or schema. Production objectives remain **Blocked (D-08)**; G-NET is resolved by ADR 0002.
 
-## 14. Evidence
+## 15. Evidence
 
 - `constitution.md:97` (deterministic/idempotent ETL, restoration drill), `:100` (no production writes without authorization), `:142-147` (one writer, rollback exercised, separate app/data plans).
 - `MIGRATION_PLAN.md` §3.8.1 (writer/cutover ownership), §5.2 (ETL protocol), §6.4 (allowed progress).

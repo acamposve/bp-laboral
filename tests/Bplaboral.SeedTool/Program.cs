@@ -13,11 +13,24 @@ namespace Bplaboral.SeedTool;
 /// (amendment A-002: synthetic-only fixtures; no production-like data is ever seeded).
 /// Credentials are supplied by the CI environment at run time and are never committed.
 /// Usage: dotnet run --project tests/Bplaboral.SeedTool -- seed-a11y --connection &lt;cs&gt; --email &lt;e&gt; --password &lt;p&gt;
+///        [--reference-email &lt;e&gt; --reference-password &lt;p&gt;]
 /// </summary>
+/// <remarks>
+/// With <c>--reference-email</c>/<c>--reference-password</c> the tool also seeds the shared-catalog
+/// administrator: a <see cref="UserRole.PlatformAdmin"/> in reference tenant <c>83</c>. That account
+/// is what makes <c>/app/referencia</c> (R-83) scannable with a real session: the write guard only
+/// exempts a platform administrator whose active tenant is <c>83</c>, and the authentication service
+/// only lets a platform administrator sign in from a reference tenant. The credential is generated
+/// per CI run by the workflow and masked; it is never a repository secret and never printed here.
+/// </remarks>
 internal static class Program
 {
     private const string SyntheticTenantName = "A11Y Synthetic Tenant (CI-only, synthetic)";
     private const string SyntheticCompanyName = "A11Y Synthetic Company (CI-only, synthetic)";
+    private const string ReferenceTenantName = "Reference catalogs (synthetic seed, CI-only)";
+
+    /// <summary>A-003: the reference tenant that owns the shared catalogs.</summary>
+    private const long ReferenceTenantId = 83;
 
     private static async Task<int> Main(string[] args)
     {
@@ -78,7 +91,62 @@ internal static class Program
         await dbContext.SaveChangesAsync();
 
         Console.WriteLine($"a11y-seed: synthetic tenant 9001, user id={user.Id} and company seeded.");
+
+        string? referenceEmail = GetOption(args, "--reference-email");
+        string? referenceCredential = GetOption(args, "--reference-password");
+        if (!string.IsNullOrWhiteSpace(referenceEmail) && !string.IsNullOrWhiteSpace(referenceCredential))
+        {
+            if (!await SeedReferenceAdministratorAsync(dbContext, referenceEmail, referenceCredential, now))
+            {
+                return 1;
+            }
+        }
+
         return 0;
+    }
+
+    /// <summary>
+    /// Seeds tenant <c>83</c> (reference/test kind) with a platform administrator so the R-83 screen
+    /// can be scanned through the real sign-in path. Synthetic-only: the tenant exists in the
+    /// ephemeral database, never in production, and the credential comes from the CI run.
+    /// </summary>
+    private static async Task<bool> SeedReferenceAdministratorAsync(
+        BplaboralDbContext dbContext,
+        string email,
+        string credential,
+        DateTimeOffset now)
+    {
+        string normalized = email.ToUpperInvariant();
+        if (await dbContext.AppUsers.AnyAsync(user => user.NormalizedEmail == normalized))
+        {
+            Console.WriteLine("a11y-seed: reference administrator already present; nothing to do.");
+            return true;
+        }
+
+        var hasher = new Pbkdf2PasswordHasher();
+
+        if (!await dbContext.Tenants.AnyAsync(tenant => tenant.Id == ReferenceTenantId))
+        {
+            dbContext.Tenants.Add(Tenant.CreateReferenceTest(ReferenceTenantId, ReferenceTenantName, now));
+            await dbContext.SaveChangesAsync();
+        }
+
+        var administrator = AppUser.Create(
+            tenantId: ReferenceTenantId,
+            email: email,
+            normalizedEmail: normalized,
+            passwordHash: hasher.Hash(credential),
+            role: UserRole.PlatformAdmin,
+            isTrial: false,
+            trialEndsAtUtc: null,
+            requiresPasswordReset: false,
+            now);
+        dbContext.AppUsers.Add(administrator);
+        await dbContext.SaveChangesAsync();
+
+        Console.WriteLine(
+            $"a11y-seed: reference tenant {ReferenceTenantId} and platform administrator id={administrator.Id} seeded.");
+        return true;
     }
 
     private static string? GetOption(string[] args, string name)

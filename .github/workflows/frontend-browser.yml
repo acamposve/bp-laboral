@@ -167,16 +167,26 @@ jobs:
             echo "::notice::Authenticated axe provisioning pending: repository secrets BPLABORAL_A11Y_AUTH_EMAIL / BPLABORAL_A11Y_AUTH_PASSWORD (synthetic-only values) are not configured yet."
           fi
 
-      - name: Seed synthetic accessibility tenant and user
+      # R-83 needs a different principal by design: the write guard only exempts a PlatformAdmin
+      # whose active tenant is 83, and the authentication service only lets a PlatformAdmin sign in
+      # from a reference tenant. The password is generated per run, masked, and never leaves the
+      # job's ephemeral database; no additional repository secret is required.
+      - name: Seed synthetic accessibility tenant and users
         if: steps.a11y_secrets.outputs.available == 'true'
         env:
           BPLABORAL_A11Y_AUTH_EMAIL: ${{ secrets.BPLABORAL_A11Y_AUTH_EMAIL }}
           BPLABORAL_A11Y_AUTH_PASSWORD: ${{ secrets.BPLABORAL_A11Y_AUTH_PASSWORD }}
+          BPLABORAL_A11Y_REFERENCE_EMAIL: a11y-reference-admin@example.invalid
         run: |
+          reference_credential="$(openssl rand -hex 24)"
+          echo "::add-mask::$reference_credential"
+          echo "BPLABORAL_A11Y_REFERENCE_PASSWORD=$reference_credential" >> "$GITHUB_ENV"
           dotnet run --project tests/Bplaboral.SeedTool --no-build --configuration Release -- seed-a11y \
             --connection "$BPLABORAL_TEST_POSTGRES" \
             --email "$BPLABORAL_A11Y_AUTH_EMAIL" \
-            --password "$BPLABORAL_A11Y_AUTH_PASSWORD"
+            --password "$BPLABORAL_A11Y_AUTH_PASSWORD" \
+            --reference-email "$BPLABORAL_A11Y_REFERENCE_EMAIL" \
+            --reference-password "$reference_credential"
 
       - name: Run accessibility tests
         env:
@@ -184,6 +194,10 @@ jobs:
           BPLABORAL_A11Y_AUTH_BASE_URL: http://127.0.0.1:5080
           BPLABORAL_A11Y_AUTH_EMAIL: ${{ secrets.BPLABORAL_A11Y_AUTH_EMAIL }}
           BPLABORAL_A11Y_AUTH_PASSWORD: ${{ secrets.BPLABORAL_A11Y_AUTH_PASSWORD }}
+          # Set by the seed step above (masked). When it is absent the R-83 screen is not scanned
+          # and the primary authenticated scan still runs and fails on any violation.
+          BPLABORAL_A11Y_REFERENCE_EMAIL: a11y-reference-admin@example.invalid
+          BPLABORAL_A11Y_REFERENCE_PASSWORD: ${{ env.BPLABORAL_A11Y_REFERENCE_PASSWORD }}
         run: >-
           dotnet test tests/Bplaboral.AccessibilityTests/Bplaboral.AccessibilityTests.csproj
           --no-build --no-restore --configuration Release
