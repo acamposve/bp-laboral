@@ -8,27 +8,41 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Bplaboral.WebTests;
 
-/// <summary>Results screens are explicitly policied and require antiforgery for input mutations.</summary>
+/// <summary>
+/// Results coverage after the Razor retirement (A-004/UI-6): the results screens are the React
+/// results screen and their old URLs answer one permanent redirect with no content; the
+/// /api/v1 results read fails closed without a database; the sales/budget input — which still has
+/// no API command — keeps its antiforgery-protected form action.
+/// </summary>
 public sealed class ResultsEndpointTests
 {
     [Fact]
-    public async Task Results_require_authentication()
+    public async Task Results_screens_redirect_permanently_to_the_react_results_screen()
     {
         using WebApplicationFactory<Program> factory = CreateFactory();
-        using HttpClient client = factory.CreateClient();
+        using HttpClient client = factory.CreateClient(
+            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
 
-        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/resultados")).StatusCode);
-        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/resultados/1")).StatusCode);
+        HttpResponseMessage index = await client.GetAsync("/resultados");
+        Assert.Equal(HttpStatusCode.MovedPermanently, index.StatusCode);
+        Assert.Equal("/app/resultados", index.Headers.Location?.ToString());
+        Assert.Empty(await index.Content.ReadAsStringAsync());
+
+        HttpResponseMessage show = await client.GetAsync("/resultados/1");
+        Assert.Equal(HttpStatusCode.MovedPermanently, show.StatusCode);
+        Assert.Equal("/app/resultados", show.Headers.Location?.ToString());
+        Assert.Empty(await show.Content.ReadAsStringAsync());
     }
 
     [Fact]
-    public async Task Results_fail_closed_without_database()
+    public async Task Results_read_fails_closed_without_database()
     {
         using WebApplicationFactory<Program> factory = CreateFactory();
         using HttpClient client = CreateClient(factory, "customer-a");
 
-        Assert.Equal(HttpStatusCode.ServiceUnavailable, (await client.GetAsync("/resultados")).StatusCode);
-        Assert.Equal(HttpStatusCode.ServiceUnavailable, (await client.GetAsync("/resultados/1")).StatusCode);
+        HttpResponseMessage response = await client.GetAsync("/api/v1/results/1");
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
     }
 
     [Fact]

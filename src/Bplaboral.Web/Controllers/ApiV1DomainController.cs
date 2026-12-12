@@ -70,6 +70,7 @@ public sealed class ApiV1DomainController : ControllerBase
             JobValuationView? latest = await valuations.GetLatestAsync(job.Id, cancellationToken);
             rows.Add(new ApiValuationRowView(
                 job.Id,
+                latest?.Id,
                 job.Name,
                 job.DepartmentName,
                 job.Category == DepartmentCategory.Administrative
@@ -203,6 +204,62 @@ public sealed class ApiV1DomainController : ControllerBase
             row.SalaryBaseSnapshot,
             row.CategoryLabel,
             row.FinalizedAtUtc)).ToArray());
+    }
+
+    /// <summary>DES-1…DES-7 detail used by the rating form; objectives and competencies stay separate.</summary>
+    [HttpGet("performance/{evaluationId:long}")]
+    [Authorize(Policy = AuthorizationPolicies.PerformanceRead)]
+    [ProducesResponseType(typeof(ApiPerformanceDetailView), StatusCodes.Status200OK)]
+    public async Task<ActionResult<ApiPerformanceDetailView>> PerformanceDetail(
+        long evaluationId,
+        CancellationToken cancellationToken)
+    {
+        IPerformanceEvaluationService? service = this.services.GetService<IPerformanceEvaluationService>();
+        if (service is null) return this.ServiceUnavailable();
+
+        PerformanceEvaluationView? evaluation = await service.GetAsync(evaluationId, cancellationToken);
+        if (evaluation is null)
+        {
+            return this.NotFound();
+        }
+
+        return this.Ok(new ApiPerformanceDetailView(
+            evaluation.Id,
+            evaluation.PeriodId,
+            evaluation.PeriodName,
+            evaluation.PayrollEntryId,
+            evaluation.Status,
+            evaluation.ObjectiveScore,
+            evaluation.CompetencyScore,
+            evaluation.SalaryBaseSnapshot,
+            evaluation.CategoryLabel,
+            evaluation.FinalizedAtUtc,
+            evaluation.Objectives.Select(objective => new ApiPerformanceObjectiveView(
+                objective.Id,
+                objective.Name,
+                objective.Weight,
+                objective.Tasks.Select(task => new ApiPerformanceTaskView(
+                    task.Id,
+                    task.ObjectiveId,
+                    task.Description,
+                    task.Quality)).ToArray())).ToArray(),
+            evaluation.Competencies.Select(competency => new ApiPerformanceCompetencyView(
+                competency.Id,
+                competency.Name,
+                competency.Weight,
+                competency.Rango)).ToArray()));
+    }
+
+    /// <summary>
+    /// The closed factor catalog for one category (14 administrative / 12 workshop factors).
+    /// The SPA renders one input per factor; factor names are never a client-side decision.
+    /// </summary>
+    [HttpGet("valuations/factors/{category}")]
+    [Authorize(Policy = AuthorizationPolicies.ValuationRead)]
+    [ProducesResponseType(typeof(IReadOnlyList<string>), StatusCodes.Status200OK)]
+    public ActionResult<IReadOnlyList<string>> ValuationFactors(ValuationCategory category)
+    {
+        return this.Ok(ValuationFactorCatalog.For(category));
     }
 
     [HttpGet("results/{periodId:long}")]

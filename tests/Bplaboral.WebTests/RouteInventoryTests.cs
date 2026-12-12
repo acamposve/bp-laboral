@@ -101,14 +101,14 @@ public sealed class RouteInventoryTests
             Query(("ca", "2"), ("new", "1"), ("ban", "1")),
             out string? workshop,
             out _));
-        Assert.Equal("/organizacion/cargos/nuevo?categoria=taller", workshop);
+        Assert.Equal("/app/estructura?categoria=taller", workshop);
 
         Assert.True(LegacyRouteTargetBuilder.TryBuild(
             Route("R-049"),
             Query(("id", "42"), ("nombre", "display-only")),
             out string? description,
             out _));
-        Assert.Equal("/organizacion/cargos/42/descripcion?categoria=administrativo", description);
+        Assert.Equal("/app/estructura?categoria=administrativo", description);
 
         Assert.False(LegacyRouteTargetBuilder.TryBuild(
             Route("R-042"),
@@ -130,7 +130,7 @@ public sealed class RouteInventoryTests
             out string? location,
             out _));
 
-        Assert.Equal("/compensacion/nomina", location);
+        Assert.Equal("/app/operaciones", location);
         Assert.DoesNotContain("deleteid", location, StringComparison.Ordinal);
         Assert.DoesNotContain("returnUrl", location, StringComparison.Ordinal);
     }

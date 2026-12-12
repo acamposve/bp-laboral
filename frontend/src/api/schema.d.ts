@@ -165,6 +165,1071 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/departments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ApiCreateDepartmentRequest"];
+                    "text/json": components["schemas"]["ApiCreateDepartmentRequest"];
+                    "application/*+json": components["schemas"]["ApiCreateDepartmentRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiDepartmentCommandView"];
+                        "application/json": components["schemas"]["ApiDepartmentCommandView"];
+                        "text/json": components["schemas"]["ApiDepartmentCommandView"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/departments/{departmentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    departmentId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ApiRenameRequest"];
+                    "text/json": components["schemas"]["ApiRenameRequest"];
+                    "application/*+json": components["schemas"]["ApiRenameRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiDepartmentCommandView"];
+                        "application/json": components["schemas"]["ApiDepartmentCommandView"];
+                        "text/json": components["schemas"]["ApiDepartmentCommandView"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/departments/{departmentId}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    departmentId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiDepartmentCommandView"];
+                        "application/json": components["schemas"]["ApiDepartmentCommandView"];
+                        "text/json": components["schemas"]["ApiDepartmentCommandView"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ApiCreateJobRequest"];
+                    "text/json": components["schemas"]["ApiCreateJobRequest"];
+                    "application/*+json": components["schemas"]["ApiCreateJobRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiJobCommandView"];
+                        "application/json": components["schemas"]["ApiJobCommandView"];
+                        "text/json": components["schemas"]["ApiJobCommandView"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/jobs/{jobId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    jobId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ApiUpdateJobRequest"];
+                    "text/json": components["schemas"]["ApiUpdateJobRequest"];
+                    "application/*+json": components["schemas"]["ApiUpdateJobRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiJobCommandView"];
+                        "application/json": components["schemas"]["ApiJobCommandView"];
+                        "text/json": components["schemas"]["ApiJobCommandView"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/jobs/{jobId}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    jobId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiJobCommandView"];
+                        "application/json": components["schemas"]["ApiJobCommandView"];
+                        "text/json": components["schemas"]["ApiJobCommandView"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/jobs/{jobId}/description/{section}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    jobId: number;
+                    section: components["schemas"]["JobDescriptionSection"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ApiSaveDescriptionSectionRequest"];
+                    "text/json": components["schemas"]["ApiSaveDescriptionSectionRequest"];
+                    "application/*+json": components["schemas"]["ApiSaveDescriptionSectionRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiJobDescriptionCommandView"];
+                        "application/json": components["schemas"]["ApiJobDescriptionCommandView"];
+                        "text/json": components["schemas"]["ApiJobDescriptionCommandView"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/jobs/{jobId}/description/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    jobId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiJobDescriptionCommandView"];
+                        "application/json": components["schemas"]["ApiJobDescriptionCommandView"];
+                        "text/json": components["schemas"]["ApiJobDescriptionCommandView"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/jobs/{jobId}/description/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    jobId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiJobDescriptionCommandView"];
+                        "application/json": components["schemas"]["ApiJobDescriptionCommandView"];
+                        "text/json": components["schemas"]["ApiJobDescriptionCommandView"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/jobs/{jobId}/parent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    jobId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ApiAssignParentRequest"];
+                    "text/json": components["schemas"]["ApiAssignParentRequest"];
+                    "application/*+json": components["schemas"]["ApiAssignParentRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiJobHierarchyCommandView"];
+                        "application/json": components["schemas"]["ApiJobHierarchyCommandView"];
+                        "text/json": components["schemas"]["ApiJobHierarchyCommandView"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/valuations/{jobRoleId}/detailed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    jobRoleId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ApiSaveDetailedValuationRequest"];
+                    "text/json": components["schemas"]["ApiSaveDetailedValuationRequest"];
+                    "application/*+json": components["schemas"]["ApiSaveDetailedValuationRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiValuationCommandView"];
+                        "application/json": components["schemas"]["ApiValuationCommandView"];
+                        "text/json": components["schemas"]["ApiValuationCommandView"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/valuations/{jobRoleId}/direct": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    jobRoleId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ApiSaveDirectValuationRequest"];
+                    "text/json": components["schemas"]["ApiSaveDirectValuationRequest"];
+                    "application/*+json": components["schemas"]["ApiSaveDirectValuationRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiValuationCommandView"];
+                        "application/json": components["schemas"]["ApiValuationCommandView"];
+                        "text/json": components["schemas"]["ApiValuationCommandView"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/valuations/{valuationId}/recalculate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    valuationId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiValuationCommandView"];
+                        "application/json": components["schemas"]["ApiValuationCommandView"];
+                        "text/json": components["schemas"]["ApiValuationCommandView"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/periods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ApiCreatePeriodRequest"];
+                    "text/json": components["schemas"]["ApiCreatePeriodRequest"];
+                    "application/*+json": components["schemas"]["ApiCreatePeriodRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiPeriodView"];
+                        "application/json": components["schemas"]["ApiPeriodView"];
+                        "text/json": components["schemas"]["ApiPeriodView"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/periods/{periodId}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    periodId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiPeriodView"];
+                        "application/json": components["schemas"]["ApiPeriodView"];
+                        "text/json": components["schemas"]["ApiPeriodView"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/periods/{periodId}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    periodId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiPeriodView"];
+                        "application/json": components["schemas"]["ApiPeriodView"];
+                        "text/json": components["schemas"]["ApiPeriodView"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ApiCreatePayrollEntryRequest"];
+                    "text/json": components["schemas"]["ApiCreatePayrollEntryRequest"];
+                    "application/*+json": components["schemas"]["ApiCreatePayrollEntryRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiPayrollEntryView"];
+                        "application/json": components["schemas"]["ApiPayrollEntryView"];
+                        "text/json": components["schemas"]["ApiPayrollEntryView"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/{entryId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    entryId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ApiUpdatePayrollEntryRequest"];
+                    "text/json": components["schemas"]["ApiUpdatePayrollEntryRequest"];
+                    "application/*+json": components["schemas"]["ApiUpdatePayrollEntryRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiPayrollEntryView"];
+                        "application/json": components["schemas"]["ApiPayrollEntryView"];
+                        "text/json": components["schemas"]["ApiPayrollEntryView"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/benefits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiBenefitRowView"][];
+                        "application/json": components["schemas"]["ApiBenefitRowView"][];
+                        "text/json": components["schemas"]["ApiBenefitRowView"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ApiCreateBenefitRequest"];
+                    "text/json": components["schemas"]["ApiCreateBenefitRequest"];
+                    "application/*+json": components["schemas"]["ApiCreateBenefitRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiBenefitRowView"];
+                        "application/json": components["schemas"]["ApiBenefitRowView"];
+                        "text/json": components["schemas"]["ApiBenefitRowView"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/benefits/{benefitId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    benefitId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ApiBenefitRequest"];
+                    "text/json": components["schemas"]["ApiBenefitRequest"];
+                    "application/*+json": components["schemas"]["ApiBenefitRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiBenefitRowView"];
+                        "application/json": components["schemas"]["ApiBenefitRowView"];
+                        "text/json": components["schemas"]["ApiBenefitRowView"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/performance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiPerformanceRowView"][];
+                        "application/json": components["schemas"]["ApiPerformanceRowView"][];
+                        "text/json": components["schemas"]["ApiPerformanceRowView"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ApiCreatePerformanceEvaluationRequest"];
+                    "text/json": components["schemas"]["ApiCreatePerformanceEvaluationRequest"];
+                    "application/*+json": components["schemas"]["ApiCreatePerformanceEvaluationRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiPerformanceRowView"];
+                        "application/json": components["schemas"]["ApiPerformanceRowView"];
+                        "text/json": components["schemas"]["ApiPerformanceRowView"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/performance/{evaluationId}/tasks/{taskId}/rating": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    evaluationId: number;
+                    taskId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ApiRateTaskRequest"];
+                    "text/json": components["schemas"]["ApiRateTaskRequest"];
+                    "application/*+json": components["schemas"]["ApiRateTaskRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiPerformanceRowView"];
+                        "application/json": components["schemas"]["ApiPerformanceRowView"];
+                        "text/json": components["schemas"]["ApiPerformanceRowView"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/performance/{evaluationId}/competencies/{competencyId}/rating": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    evaluationId: number;
+                    competencyId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ApiRateCompetencyRequest"];
+                    "text/json": components["schemas"]["ApiRateCompetencyRequest"];
+                    "application/*+json": components["schemas"]["ApiRateCompetencyRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiPerformanceRowView"];
+                        "application/json": components["schemas"]["ApiPerformanceRowView"];
+                        "text/json": components["schemas"]["ApiPerformanceRowView"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/performance/{evaluationId}/finalize": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    evaluationId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiPerformanceRowView"];
+                        "application/json": components["schemas"]["ApiPerformanceRowView"];
+                        "text/json": components["schemas"]["ApiPerformanceRowView"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organization": {
         parameters: {
             query?: never;
@@ -356,7 +1421,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/benefits": {
+    "/api/v1/performance/{evaluationId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -367,7 +1432,9 @@ export interface paths {
             parameters: {
                 query?: never;
                 header?: never;
-                path?: never;
+                path: {
+                    evaluationId: number;
+                };
                 cookie?: never;
             };
             requestBody?: never;
@@ -378,9 +1445,9 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/plain": components["schemas"]["ApiBenefitRowView"][];
-                        "application/json": components["schemas"]["ApiBenefitRowView"][];
-                        "text/json": components["schemas"]["ApiBenefitRowView"][];
+                        "text/plain": components["schemas"]["ApiPerformanceDetailView"];
+                        "application/json": components["schemas"]["ApiPerformanceDetailView"];
+                        "text/json": components["schemas"]["ApiPerformanceDetailView"];
                     };
                 };
             };
@@ -393,7 +1460,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/performance": {
+    "/api/v1/valuations/factors/{category}": {
         parameters: {
             query?: never;
             header?: never;
@@ -404,7 +1471,9 @@ export interface paths {
             parameters: {
                 query?: never;
                 header?: never;
-                path?: never;
+                path: {
+                    category: components["schemas"]["ValuationCategory"];
+                };
                 cookie?: never;
             };
             requestBody?: never;
@@ -415,9 +1484,9 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/plain": components["schemas"]["ApiPerformanceRowView"][];
-                        "application/json": components["schemas"]["ApiPerformanceRowView"][];
-                        "text/json": components["schemas"]["ApiPerformanceRowView"][];
+                        "text/plain": string[];
+                        "application/json": string[];
+                        "text/json": string[];
                     };
                 };
             };
@@ -547,6 +1616,21 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        ApiAssignParentRequest: {
+            /** Format: int64 */
+            parentJobId?: (number | string | (null)) | null;
+        };
+        ApiBenefitRequest: {
+            name: string;
+            /** Format: double */
+            amount?: number | string;
+            /** Format: int32 */
+            headcount?: number | string;
+            frequency: components["schemas"]["BenefitFrequency"];
+            kind: components["schemas"]["BenefitKind"];
+            /** Format: double */
+            budget?: number | string;
+        };
         ApiBenefitRowView: {
             /** Format: int64 */
             id: number | string;
@@ -604,14 +1688,114 @@ export interface components {
             budgetDifference: string;
             rows: components["schemas"]["ApiCompensationResultRowView"][];
         };
+        ApiCompetencyRequest: {
+            name: string;
+            /** Format: int32 */
+            weight?: number | string;
+        };
+        ApiCreateBenefitRequest: {
+            /** Format: int64 */
+            periodId: number | string;
+            name: string;
+            /** Format: double */
+            amount?: number | string;
+            /** Format: int32 */
+            headcount?: number | string;
+            frequency: components["schemas"]["BenefitFrequency"];
+            kind: components["schemas"]["BenefitKind"];
+            /** Format: double */
+            budget?: number | string;
+        };
+        ApiCreateDepartmentRequest: {
+            name: string;
+            category: components["schemas"]["DepartmentCategory"];
+        };
+        ApiCreateJobRequest: {
+            /** Format: int64 */
+            departmentId: number | string;
+            name: string;
+            /** Format: int32 */
+            score?: (number | string | (null)) | null;
+            grade?: string | null;
+        };
+        ApiCreatePayrollEntryRequest: {
+            /** Format: int64 */
+            periodId: number | string;
+            /** Format: int64 */
+            jobRoleId: number | string;
+            /** Format: double */
+            monthlySalary?: number | string;
+            /** Format: double */
+            annualPackage?: number | string;
+            /** Format: double */
+            foreignCurrencyMonthly?: number | string;
+            /** Format: int32 */
+            tenureYears?: (number | string | (null)) | null;
+        };
+        ApiCreatePerformanceEvaluationRequest: {
+            /** Format: int64 */
+            periodId: number | string;
+            /** Format: int64 */
+            payrollEntryId: number | string;
+            objectives: components["schemas"]["ApiObjectiveRequest"][];
+            competencies: components["schemas"]["ApiCompetencyRequest"][];
+        };
+        ApiCreatePeriodRequest: {
+            kind: components["schemas"]["PeriodKind"];
+            name: string;
+            /** Format: date */
+            startDate: string;
+            /** Format: date */
+            endDate: string;
+        };
         ApiCsrfView: {
             token: string;
+        };
+        ApiDepartmentCommandView: {
+            /** Format: int64 */
+            id: number | string;
+            name: string;
+            category: string;
+            isActive: boolean;
         };
         ApiIdentityView: {
             /** Format: int64 */
             userId: number | string;
             displayName: string;
             roles: string[];
+        };
+        ApiJobCommandView: {
+            /** Format: int64 */
+            id: number | string;
+            /** Format: int64 */
+            departmentId: number | string;
+            departmentName: string;
+            name: string;
+            category: string;
+            /** Format: int32 */
+            score: (number | string | (null)) | null;
+            grade: string | null;
+            isActive: boolean;
+        };
+        ApiJobDescriptionCommandView: {
+            /** Format: int64 */
+            jobId: number | string;
+            status: string;
+            /** Format: int32 */
+            itemCount: number | string;
+        };
+        ApiJobHierarchyCommandView: {
+            /** Format: int64 */
+            jobId: number | string;
+            /** Format: int64 */
+            parentJobId: (number | string | (null)) | null;
+            parentName: string | null;
+        };
+        ApiObjectiveRequest: {
+            name: string;
+            /** Format: int32 */
+            weight?: number | string;
+            taskDescriptions: string[];
         };
         ApiOrganizationDepartmentView: {
             /** Format: int64 */
@@ -653,6 +1837,44 @@ export interface components {
             /** Format: int32 */
             tenureYears: (number | string | (null)) | null;
         };
+        ApiPerformanceCompetencyView: {
+            /** Format: int64 */
+            id: number | string;
+            name: string;
+            /** Format: int32 */
+            weight: number | string;
+            /** Format: int32 */
+            rango: (number | string | (null)) | null;
+        };
+        ApiPerformanceDetailView: {
+            /** Format: int64 */
+            id: number | string;
+            /** Format: int64 */
+            periodId: number | string;
+            periodName: string;
+            /** Format: int64 */
+            payrollEntryId: number | string;
+            status: string;
+            /** Format: double */
+            objectiveScore: (number | string | (null)) | null;
+            /** Format: double */
+            competencyScore: (number | string | (null)) | null;
+            /** Format: double */
+            salaryBaseSnapshot: (number | string | (null)) | null;
+            categoryLabel: string | null;
+            /** Format: date-time */
+            finalizedAtUtc: string | null;
+            objectives: components["schemas"]["ApiPerformanceObjectiveView"][];
+            competencies: components["schemas"]["ApiPerformanceCompetencyView"][];
+        };
+        ApiPerformanceObjectiveView: {
+            /** Format: int64 */
+            id: number | string;
+            name: string;
+            /** Format: int32 */
+            weight: number | string;
+            tasks: components["schemas"]["ApiPerformanceTaskView"][];
+        };
         ApiPerformanceRowView: {
             /** Format: int64 */
             id: number | string;
@@ -670,6 +1892,15 @@ export interface components {
             /** Format: date-time */
             finalizedAtUtc: string | null;
         };
+        ApiPerformanceTaskView: {
+            /** Format: int64 */
+            id: number | string;
+            /** Format: int64 */
+            objectiveId: number | string;
+            description: string;
+            /** Format: int32 */
+            quality: (number | string | (null)) | null;
+        };
         ApiPeriodView: {
             /** Format: int64 */
             id: number | string;
@@ -680,6 +1911,17 @@ export interface components {
             startDate: string;
             /** Format: date */
             endDate: string;
+        };
+        ApiRateCompetencyRequest: {
+            /** Format: int32 */
+            rango?: number | string;
+        };
+        ApiRateTaskRequest: {
+            /** Format: int32 */
+            quality?: number | string;
+        };
+        ApiRenameRequest: {
+            name: string;
         };
         ApiSalaryBandRowView: {
             /** Format: int32 */
@@ -715,6 +1957,20 @@ export interface components {
             population: number | string;
             rows: components["schemas"]["ApiSalaryBandRowView"][];
         };
+        ApiSaveDescriptionSectionRequest: {
+            texts: string[];
+        };
+        ApiSaveDetailedValuationRequest: {
+            factors: {
+                [key: string]: (number | string | (null)) | null;
+            };
+            acreditacion?: boolean;
+        };
+        ApiSaveDirectValuationRequest: {
+            /** Format: int32 */
+            score?: number | string;
+            acreditacion?: boolean;
+        };
         ApiSessionView: {
             identity: components["schemas"]["ApiIdentityView"];
             tenant: components["schemas"]["ApiTenantView"];
@@ -736,9 +1992,39 @@ export interface components {
             isReference: boolean;
             isReadOnly: boolean;
         };
+        ApiUpdateJobRequest: {
+            name?: string | null;
+            /** Format: int32 */
+            score?: (number | string | (null)) | null;
+            grade?: string | null;
+        };
+        ApiUpdatePayrollEntryRequest: {
+            /** Format: double */
+            monthlySalary?: number | string;
+            /** Format: double */
+            annualPackage?: number | string;
+            /** Format: double */
+            foreignCurrencyMonthly?: number | string;
+            /** Format: int32 */
+            tenureYears?: (number | string | (null)) | null;
+        };
+        ApiValuationCommandView: {
+            /** Format: int64 */
+            valuationId: number | string;
+            /** Format: int64 */
+            jobRoleId: number | string;
+            /** Format: int32 */
+            score: (number | string | (null)) | null;
+            grade: string | null;
+            provenance: string;
+            gradeStatus: string;
+            isStale: boolean;
+        };
         ApiValuationRowView: {
             /** Format: int64 */
             jobRoleId: number | string;
+            /** Format: int64 */
+            valuationId: (number | string | (null)) | null;
             jobName: string;
             departmentName: string;
             category: string;
@@ -752,9 +2038,13 @@ export interface components {
             /** Format: date-time */
             evaluatedAtUtc: string | null;
         };
+        BenefitFrequency: number;
+        BenefitKind: number;
         CatalogType: number;
+        DepartmentCategory: number;
         /** Format: binary */
         IFormFile: string;
+        JobDescriptionSection: number;
         PeriodKind: number;
         ProblemDetails: {
             type?: string | null;

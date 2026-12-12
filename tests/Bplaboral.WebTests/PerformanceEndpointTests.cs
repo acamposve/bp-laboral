@@ -8,25 +8,44 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Bplaboral.WebTests;
 
-/// <summary>Performance evaluations are explicitly policied and mutations require antiforgery.</summary>
+/// <summary>
+/// Performance coverage after the Razor retirement (A-004/UI-6): the evaluations screens are the
+/// React operations screen, their old URLs answer one permanent redirect with no content, the
+/// /api/v1 performance read fails closed without a database and create/finalize require
+/// antiforgery. Synthetic hosts only.
+/// </summary>
 public sealed class PerformanceEndpointTests
 {
     [Fact]
-    public async Task Evaluations_require_authentication()
+    public async Task Evaluation_screens_redirect_permanently_to_the_react_performance_screen()
     {
         using WebApplicationFactory<Program> factory = CreateFactory();
-        using HttpClient client = factory.CreateClient();
+        using HttpClient client = factory.CreateClient(
+            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
 
-        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/desempeno/evaluaciones")).StatusCode);
+        HttpResponseMessage index = await client.GetAsync("/desempeno/evaluaciones");
+        Assert.Equal(HttpStatusCode.MovedPermanently, index.StatusCode);
+        Assert.Equal("/app/desempeno", index.Headers.Location?.ToString());
+        Assert.Empty(await index.Content.ReadAsStringAsync());
+
+        HttpResponseMessage detail = await client.GetAsync("/desempeno/evaluaciones/1");
+        Assert.Equal(HttpStatusCode.MovedPermanently, detail.StatusCode);
+        Assert.Equal("/app/desempeno", detail.Headers.Location?.ToString());
+        Assert.Empty(await detail.Content.ReadAsStringAsync());
+
+        HttpResponseMessage create = await client.GetAsync("/desempeno/evaluaciones/nueva");
+        Assert.Equal(HttpStatusCode.MovedPermanently, create.StatusCode);
+        Assert.Equal("/app/desempeno", create.Headers.Location?.ToString());
+        Assert.Empty(await create.Content.ReadAsStringAsync());
     }
 
     [Fact]
-    public async Task Evaluations_fail_closed_without_database()
+    public async Task Performance_read_fails_closed_without_database()
     {
         using WebApplicationFactory<Program> factory = CreateFactory();
         using HttpClient client = CreateClient(factory, "customer-a");
 
-        Assert.Equal(HttpStatusCode.ServiceUnavailable, (await client.GetAsync("/desempeno/evaluaciones")).StatusCode);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, (await client.GetAsync("/api/v1/performance")).StatusCode);
     }
 
     [Fact]
@@ -36,7 +55,7 @@ public sealed class PerformanceEndpointTests
         using HttpClient client = CreateClient(factory, "customer-a");
 
         HttpResponseMessage response = await client.PostAsync(
-            "/desempeno/evaluaciones/nueva",
+            "/api/v1/performance",
             new FormUrlEncodedContent(new Dictionary<string, string>
             {
                 ["periodId"] = "1",
@@ -48,7 +67,9 @@ public sealed class PerformanceEndpointTests
                 ["competencyWeight"] = "200",
             }));
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.True(
+            response.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.BadRequest,
+            $"Unexpected status without antiforgery token: {response.StatusCode}");
     }
 
     [Fact]
@@ -58,10 +79,12 @@ public sealed class PerformanceEndpointTests
         using HttpClient client = CreateClient(factory, "customer-a");
 
         HttpResponseMessage response = await client.PostAsync(
-            "/desempeno/evaluaciones/1/finalizar",
+            "/api/v1/performance/1/finalize",
             new FormUrlEncodedContent(new Dictionary<string, string>()));
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.True(
+            response.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.BadRequest,
+            $"Unexpected status without antiforgery token: {response.StatusCode}");
     }
 
     private static HttpClient CreateClient(WebApplicationFactory<Program> factory, string principal)

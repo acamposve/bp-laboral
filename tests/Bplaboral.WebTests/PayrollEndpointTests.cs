@@ -10,58 +10,68 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Bplaboral.WebTests;
 
 /// <summary>
-/// T2-09 web/security coverage: payroll screens are policy-gated (Payroll.Read /
-/// Payroll.Manage) and mutations are antiforgery-protected. Synthetic hosts only.
+/// T2-09 web/security coverage after the Razor retirement (A-004/UI-6): the payroll screens are
+/// the React operations screen, the retired URLs answer one permanent redirect with no content,
+/// Payroll.Read is enforced on the /api/v1 payroll read and every payroll mutation requires
+/// antiforgery. Synthetic hosts only.
 /// </summary>
 public sealed class PayrollEndpointTests
 {
     [Fact]
-    public async Task Index_requires_authentication()
+    public async Task Payroll_screens_redirect_permanently_to_the_react_operations_screen()
     {
         using WebApplicationFactory<Program> factory = CreateFactory();
-        using HttpClient client = factory.CreateClient();
+        using HttpClient client = factory.CreateClient(
+            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
 
-        HttpResponseMessage response = await client.GetAsync("/nominas");
+        HttpResponseMessage periods = await client.GetAsync("/nominas");
+        Assert.Equal(HttpStatusCode.MovedPermanently, periods.StatusCode);
+        Assert.Equal("/app/operaciones", periods.Headers.Location?.ToString());
+        Assert.Empty(await periods.Content.ReadAsStringAsync());
 
-        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        HttpResponseMessage entries = await client.GetAsync("/nominas/1");
+        Assert.Equal(HttpStatusCode.MovedPermanently, entries.StatusCode);
+        Assert.Equal("/app/operaciones", entries.Headers.Location?.ToString());
+        Assert.Empty(await entries.Content.ReadAsStringAsync());
     }
 
     [Fact]
-    public async Task Index_rejected_without_payroll_read_permission()
+    public async Task Payroll_read_is_forbidden_without_payroll_read_permission()
     {
         using WebApplicationFactory<Program> factory = CreateFactory();
-        using HttpClient client = factory.CreateClient();
+        using HttpClient client = CreateClient(factory, "customer-nojobs");
 
-        using HttpRequestMessage request = new(HttpMethod.Get, "/nominas");
-        request.Headers.Add("X-Test-Principal", "customer-nojobs");
-        HttpResponseMessage response = await client.SendAsync(request);
+        HttpResponseMessage response = await client.GetAsync("/api/v1/payroll/1");
 
-        Assert.True(
-            response.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.BadRequest,
-            $"Unexpected status without Payroll.Read: {response.StatusCode}");
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
 
     [Fact]
     public async Task CreateEntry_without_antiforgery_token_is_rejected()
     {
         using WebApplicationFactory<Program> factory = CreateFactory();
-        using HttpClient client = factory.CreateClient();
+        using HttpClient client = CreateClient(factory, "customer-a");
 
-        using HttpRequestMessage request = new(HttpMethod.Post, "/nominas/1/entradas")
-        {
-            Content = new FormUrlEncodedContent(new Dictionary<string, string>
+        HttpResponseMessage response = await client.PostAsync(
+            "/api/v1/payroll",
+            new FormUrlEncodedContent(new Dictionary<string, string>
             {
+                ["periodId"] = "1",
                 ["jobRoleId"] = "1",
                 ["monthlySalary"] = "1000",
                 ["annualPackage"] = "15000",
-            }),
-        };
-        request.Headers.Add("X-Test-Principal", "customer-a");
-        HttpResponseMessage response = await client.SendAsync(request);
+            }));
 
         Assert.True(
             response.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.BadRequest,
             $"Unexpected status without antiforgery token: {response.StatusCode}");
+    }
+
+    private static HttpClient CreateClient(WebApplicationFactory<Program> factory, string principal)
+    {
+        HttpClient client = factory.CreateClient();
+        client.DefaultRequestHeaders.Add(TestAuthenticationHandler.PrincipalHeader, principal);
+        return client;
     }
 
     private static WebApplicationFactory<Program> CreateFactory()
@@ -73,14 +83,16 @@ public sealed class PayrollEndpointTests
                 builder.ConfigureTestServices(services =>
                 {
                     services.AddAuthentication(TestAuthenticationHandler.SchemeName)
-                        .AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, TestAuthenticationHandler>(
+                        .AddScheme<AuthenticationSchemeOptions, TestAuthenticationHandler>(
                             TestAuthenticationHandler.SchemeName,
                             _ => { });
 
-                    services.Configure<Microsoft.AspNetCore.Authentication.AuthenticationOptions>(options =>
+                    services.Configure<AuthenticationOptions>(options =>
                     {
+                        options.DefaultScheme = TestAuthenticationHandler.SchemeName;
                         options.DefaultAuthenticateScheme = TestAuthenticationHandler.SchemeName;
                         options.DefaultChallengeScheme = TestAuthenticationHandler.SchemeName;
+                        options.DefaultForbidScheme = TestAuthenticationHandler.SchemeName;
                     });
                 });
             });

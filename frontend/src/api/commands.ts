@@ -1,0 +1,257 @@
+import { api } from "./client";
+import { ApiError } from "./session";
+
+import type { components } from "./schema";
+
+export type DepartmentCommand = components["schemas"]["ApiDepartmentCommandView"];
+export type JobCommand = components["schemas"]["ApiJobCommandView"];
+export type JobDescriptionCommand = components["schemas"]["ApiJobDescriptionCommandView"];
+export type JobHierarchyCommand = components["schemas"]["ApiJobHierarchyCommandView"];
+export type ValuationCommand = components["schemas"]["ApiValuationCommandView"];
+export type PeriodCommand = components["schemas"]["ApiPeriodView"];
+export type PayrollCommand = components["schemas"]["ApiPayrollEntryView"];
+export type BenefitCommand = components["schemas"]["ApiBenefitRowView"];
+export type PerformanceCommand = components["schemas"]["ApiPerformanceRowView"];
+
+export type CreateDepartmentInput = components["schemas"]["ApiCreateDepartmentRequest"];
+export type CreateJobInput = components["schemas"]["ApiCreateJobRequest"];
+export type UpdateJobInput = components["schemas"]["ApiUpdateJobRequest"];
+export type DetailedValuationInput = components["schemas"]["ApiSaveDetailedValuationRequest"];
+export type DirectValuationInput = components["schemas"]["ApiSaveDirectValuationRequest"];
+export type CreatePeriodInput = components["schemas"]["ApiCreatePeriodRequest"];
+export type CreatePayrollInput = components["schemas"]["ApiCreatePayrollEntryRequest"];
+export type UpdatePayrollInput = components["schemas"]["ApiUpdatePayrollEntryRequest"];
+export type CreateBenefitInput = components["schemas"]["ApiCreateBenefitRequest"];
+export type UpdateBenefitInput = components["schemas"]["ApiBenefitRequest"];
+export type CreatePerformanceInput = components["schemas"]["ApiCreatePerformanceEvaluationRequest"];
+
+/**
+ * Status-to-message map for authorized mutations. The server returns sanitized
+ * `ProblemDetails`; the SPA renders its own Spanish text from the status code so no server
+ * detail, SQL or exception text is ever displayed (A-004 rule 3).
+ */
+export function mutationMessage(status: number): string {
+  switch (status) {
+    case 400:
+      return "Revise los datos enviados: hay valores no válidos.";
+    case 401:
+      return "La sesión no está iniciada o expiró.";
+    case 403:
+      return "No tiene permisos para esta operación o el tenant es de solo lectura.";
+    case 404:
+      return "El registro ya no existe en el tenant activo.";
+    case 409:
+      return "La operación entra en conflicto con el estado actual del registro.";
+    default:
+      return "No se pudo completar la operación. Intente nuevamente.";
+  }
+}
+
+function fail(status: number): ApiError {
+  return new ApiError(status, mutationMessage(status));
+}
+
+function ensure<T>(data: T | undefined, response: Response): T {
+  if (!response.ok || data === undefined) throw fail(response.status);
+  return data;
+}
+
+// ---------------------------------------------------------------- departments
+
+export async function createDepartment(input: CreateDepartmentInput): Promise<DepartmentCommand> {
+  const { data, response } = await api.POST("/api/v1/departments", { body: input });
+  return ensure(data, response);
+}
+
+export async function renameDepartment(departmentId: number, name: string): Promise<DepartmentCommand> {
+  const { data, response } = await api.PATCH("/api/v1/departments/{departmentId}", {
+    params: { path: { departmentId } },
+    body: { name },
+  });
+  return ensure(data, response);
+}
+
+export async function deactivateDepartment(departmentId: number): Promise<DepartmentCommand> {
+  const { data, response } = await api.POST("/api/v1/departments/{departmentId}/deactivate", {
+    params: { path: { departmentId } },
+  });
+  return ensure(data, response);
+}
+
+// ---------------------------------------------------------------- jobs
+
+export async function createJob(input: CreateJobInput): Promise<JobCommand> {
+  const { data, response } = await api.POST("/api/v1/jobs", { body: input });
+  return ensure(data, response);
+}
+
+export async function updateJob(jobId: number, input: UpdateJobInput): Promise<JobCommand> {
+  const { data, response } = await api.PATCH("/api/v1/jobs/{jobId}", {
+    params: { path: { jobId } },
+    body: input,
+  });
+  return ensure(data, response);
+}
+
+export async function deactivateJob(jobId: number): Promise<JobCommand> {
+  const { data, response } = await api.POST("/api/v1/jobs/{jobId}/deactivate", {
+    params: { path: { jobId } },
+  });
+  return ensure(data, response);
+}
+
+/** Ordered plain-text items for one description section; the server replaces them atomically. */
+export async function saveDescriptionSection(
+  jobId: number,
+  section: number,
+  texts: string[],
+): Promise<JobDescriptionCommand> {
+  const { data, response } = await api.PUT("/api/v1/jobs/{jobId}/description/{section}", {
+    params: { path: { jobId, section } },
+    body: { texts },
+  });
+  return ensure(data, response);
+}
+
+export async function setDescriptionStatus(
+  jobId: number,
+  status: "complete" | "draft",
+): Promise<JobDescriptionCommand> {
+  const { data, response } =
+    status === "complete"
+      ? await api.POST("/api/v1/jobs/{jobId}/description/complete", { params: { path: { jobId } } })
+      : await api.POST("/api/v1/jobs/{jobId}/description/draft", { params: { path: { jobId } } });
+  return ensure(data, response);
+}
+
+export async function assignReportingLine(
+  jobId: number,
+  parentJobId: number | null,
+): Promise<JobHierarchyCommand> {
+  const { data, response } = await api.PUT("/api/v1/jobs/{jobId}/parent", {
+    params: { path: { jobId } },
+    body: { parentJobId },
+  });
+  return ensure(data, response);
+}
+
+// ---------------------------------------------------------------- valuation
+
+export async function saveDetailedValuation(
+  jobRoleId: number,
+  input: DetailedValuationInput,
+): Promise<ValuationCommand> {
+  const { data, response } = await api.POST("/api/v1/valuations/{jobRoleId}/detailed", {
+    params: { path: { jobRoleId } },
+    body: input,
+  });
+  return ensure(data, response);
+}
+
+export async function saveDirectValuation(
+  jobRoleId: number,
+  input: DirectValuationInput,
+): Promise<ValuationCommand> {
+  const { data, response } = await api.POST("/api/v1/valuations/{jobRoleId}/direct", {
+    params: { path: { jobRoleId } },
+    body: input,
+  });
+  return ensure(data, response);
+}
+
+/** D-02/D-03: re-derives a stale grade from the current company/category scale. */
+export async function recalculateValuationGrade(valuationId: number): Promise<ValuationCommand> {
+  const { data, response } = await api.POST("/api/v1/valuations/{valuationId}/recalculate", {
+    params: { path: { valuationId } },
+  });
+  return ensure(data, response);
+}
+
+// ---------------------------------------------------------------- periods and payroll
+
+export async function createPeriod(input: CreatePeriodInput): Promise<PeriodCommand> {
+  const { data, response } = await api.POST("/api/v1/periods", { body: input });
+  return ensure(data, response);
+}
+
+export async function closePeriod(periodId: number): Promise<PeriodCommand> {
+  const { data, response } = await api.POST("/api/v1/periods/{periodId}/close", {
+    params: { path: { periodId } },
+  });
+  return ensure(data, response);
+}
+
+export async function createPayrollEntry(input: CreatePayrollInput): Promise<PayrollCommand> {
+  const { data, response } = await api.POST("/api/v1/payroll", { body: input });
+  return ensure(data, response);
+}
+
+export async function updatePayrollEntry(
+  entryId: number,
+  input: UpdatePayrollInput,
+): Promise<PayrollCommand> {
+  const { data, response } = await api.PUT("/api/v1/payroll/{entryId}", {
+    params: { path: { entryId } },
+    body: input,
+  });
+  return ensure(data, response);
+}
+
+// ---------------------------------------------------------------- benefits
+
+export async function createBenefit(input: CreateBenefitInput): Promise<BenefitCommand> {
+  const { data, response } = await api.POST("/api/v1/benefits", { body: input });
+  return ensure(data, response);
+}
+
+export async function updateBenefit(benefitId: number, input: UpdateBenefitInput): Promise<BenefitCommand> {
+  const { data, response } = await api.PUT("/api/v1/benefits/{benefitId}", {
+    params: { path: { benefitId } },
+    body: input,
+  });
+  return ensure(data, response);
+}
+
+// ---------------------------------------------------------------- performance
+
+export async function createPerformanceEvaluation(
+  input: CreatePerformanceInput,
+): Promise<PerformanceCommand> {
+  const { data, response } = await api.POST("/api/v1/performance", { body: input });
+  return ensure(data, response);
+}
+
+export async function ratePerformanceTask(
+  evaluationId: number,
+  taskId: number,
+  quality: number,
+): Promise<PerformanceCommand> {
+  const { data, response } = await api.POST("/api/v1/performance/{evaluationId}/tasks/{taskId}/rating", {
+    params: { path: { evaluationId, taskId } },
+    body: { quality },
+  });
+  return ensure(data, response);
+}
+
+export async function ratePerformanceCompetency(
+  evaluationId: number,
+  competencyId: number,
+  rango: number,
+): Promise<PerformanceCommand> {
+  const { data, response } = await api.POST(
+    "/api/v1/performance/{evaluationId}/competencies/{competencyId}/rating",
+    {
+      params: { path: { evaluationId, competencyId } },
+      body: { rango },
+    },
+  );
+  return ensure(data, response);
+}
+
+/** DES-1/DES-2: the server recomputes both scores and locks the evaluation. */
+export async function finalizePerformanceEvaluation(evaluationId: number): Promise<PerformanceCommand> {
+  const { data, response } = await api.POST("/api/v1/performance/{evaluationId}/finalize", {
+    params: { path: { evaluationId } },
+  });
+  return ensure(data, response);
+}

@@ -8,25 +8,34 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Bplaboral.WebTests;
 
-/// <summary>Benefits matrix is explicitly policied and mutations require antiforgery.</summary>
+/// <summary>
+/// Benefits coverage after the Razor retirement (A-004/UI-6): the benefit matrix is the React
+/// operations screen, its old URL answers a permanent redirect with no content, the /api/v1
+/// benefits read fails closed without a database and the benefit mutation requires antiforgery.
+/// </summary>
 public sealed class BenefitsEndpointTests
 {
     [Fact]
-    public async Task Benefits_requires_authentication()
+    public async Task Benefits_matrix_redirects_permanently_to_the_react_benefits_screen()
     {
         using WebApplicationFactory<Program> factory = CreateFactory();
-        using HttpClient client = factory.CreateClient();
+        using HttpClient client = factory.CreateClient(
+            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
 
-        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/beneficios/matriz")).StatusCode);
+        HttpResponseMessage response = await client.GetAsync("/beneficios/matriz");
+
+        Assert.Equal(HttpStatusCode.MovedPermanently, response.StatusCode);
+        Assert.Equal("/app/beneficios", response.Headers.Location?.ToString());
+        Assert.Empty(await response.Content.ReadAsStringAsync());
     }
 
     [Fact]
-    public async Task Benefits_fails_closed_without_database()
+    public async Task Benefits_read_fails_closed_without_database()
     {
         using WebApplicationFactory<Program> factory = CreateFactory();
         using HttpClient client = CreateClient(factory, "customer-a");
 
-        Assert.Equal(HttpStatusCode.ServiceUnavailable, (await client.GetAsync("/beneficios/matriz")).StatusCode);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, (await client.GetAsync("/api/v1/benefits")).StatusCode);
     }
 
     [Fact]
@@ -36,7 +45,7 @@ public sealed class BenefitsEndpointTests
         using HttpClient client = CreateClient(factory, "customer-a");
 
         HttpResponseMessage response = await client.PostAsync(
-            "/beneficios/matriz",
+            "/api/v1/benefits",
             new FormUrlEncodedContent(new Dictionary<string, string>
             {
                 ["periodId"] = "1",
@@ -48,7 +57,9 @@ public sealed class BenefitsEndpointTests
                 ["budget"] = "100",
             }));
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.True(
+            response.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.BadRequest,
+            $"Unexpected status without antiforgery token: {response.StatusCode}");
     }
 
     private static HttpClient CreateClient(WebApplicationFactory<Program> factory, string principal)

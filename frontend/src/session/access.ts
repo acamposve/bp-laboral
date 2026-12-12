@@ -1,0 +1,38 @@
+import type { ApiSession } from "../api/session";
+
+/** A permission name from the closed server catalog (`AuthorizationPolicies`). */
+export type Permission =
+  | "Departments.Manage"
+  | "Jobs.Manage"
+  | "Valuation.Manage"
+  | "Payroll.Manage"
+  | "Benefits.Manage"
+  | "Performance.Manage"
+  | "Roles.Manage";
+
+export function hasPermission(session: ApiSession | null, permission: Permission): boolean {
+  return session?.permissions.includes(permission) ?? false;
+}
+
+/**
+ * A-003 / D-06: tenants `83`, `0` and `1` are reference/read-only. The server rejects their
+ * writes fail-closed; the SPA additionally never offers the control (UX only, never the
+ * authorization decision).
+ */
+export function isReadOnly(session: ApiSession | null): boolean {
+  return session?.tenant.isReadOnly === true || session?.tenant.isReference === true;
+}
+
+/** True only when the session holds the permission *and* the tenant accepts writes. */
+export function canWrite(session: ApiSession | null, permission: Permission): boolean {
+  return hasPermission(session, permission) && !isReadOnly(session);
+}
+
+/** Reason shown next to a disabled write control. */
+export function writeBlockReason(session: ApiSession | null): string {
+  if (isReadOnly(session)) {
+    return "Contexto de referencia: solo lectura. Las acciones de escritura están deshabilitadas.";
+  }
+
+  return "Su rol no incluye permiso de escritura sobre este módulo.";
+}

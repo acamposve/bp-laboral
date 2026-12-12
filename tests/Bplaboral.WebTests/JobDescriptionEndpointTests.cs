@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text;
 
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
@@ -10,35 +11,25 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Bplaboral.WebTests;
 
 /// <summary>
-/// T2-07 web/security coverage: the description editor is policy-gated (Jobs.Read /
-/// Jobs.Manage) and mutations are antiforgery-protected. Synthetic hosts only.
+/// T2-07 web/security coverage after the Razor retirement (A-004/UI-6): the description editor is
+/// the React structure screen, the retired route answers a permanent redirect with no content,
+/// and the equivalent write requires Jobs.Manage plus antiforgery on /api/v1. Synthetic hosts
+/// only.
 /// </summary>
 public sealed class JobDescriptionEndpointTests
 {
     [Fact]
-    public async Task Edit_requires_authentication()
+    public async Task Description_editor_redirects_permanently_to_the_react_structure_screen()
     {
         using WebApplicationFactory<Program> factory = CreateFactory();
-        using HttpClient client = factory.CreateClient();
+        using HttpClient client = factory.CreateClient(
+            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
 
         HttpResponseMessage response = await client.GetAsync("/cargos/1/descripcion");
 
-        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
-    }
-
-    [Fact]
-    public async Task Edit_rejected_without_jobs_read_permission()
-    {
-        using WebApplicationFactory<Program> factory = CreateFactory();
-        using HttpClient client = factory.CreateClient();
-
-        using HttpRequestMessage request = new(HttpMethod.Get, "/cargos/1/descripcion");
-        request.Headers.Add("X-Test-Principal", "customer-nojobs");
-        HttpResponseMessage response = await client.SendAsync(request);
-
-        Assert.True(
-            response.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.BadRequest,
-            $"Unexpected status without Jobs.Read: {response.StatusCode}");
+        Assert.Equal(HttpStatusCode.MovedPermanently, response.StatusCode);
+        Assert.Equal("/app/estructura", response.Headers.Location?.ToString());
+        Assert.Empty(await response.Content.ReadAsStringAsync());
     }
 
     [Fact]
@@ -47,13 +38,12 @@ public sealed class JobDescriptionEndpointTests
         using WebApplicationFactory<Program> factory = CreateFactory();
         using HttpClient client = factory.CreateClient();
 
-        using HttpRequestMessage request = new(HttpMethod.Post, "/cargos/1/descripcion/seccion")
+        using HttpRequestMessage request = new(HttpMethod.Put, "/api/v1/jobs/1/description/1")
         {
-            Content = new FormUrlEncodedContent(new Dictionary<string, string>
-            {
-                ["section"] = "1",
-                ["texts[0]"] = "Texto sintético",
-            }),
+            Content = new StringContent(
+                "{\"texts\":[\"Texto sintético\"]}",
+                Encoding.UTF8,
+                "application/json"),
         };
         request.Headers.Add("X-Test-Principal", "customer-a");
         HttpResponseMessage response = await client.SendAsync(request);
@@ -72,14 +62,16 @@ public sealed class JobDescriptionEndpointTests
                 builder.ConfigureTestServices(services =>
                 {
                     services.AddAuthentication(TestAuthenticationHandler.SchemeName)
-                        .AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, TestAuthenticationHandler>(
+                        .AddScheme<AuthenticationSchemeOptions, TestAuthenticationHandler>(
                             TestAuthenticationHandler.SchemeName,
                             _ => { });
 
-                    services.Configure<Microsoft.AspNetCore.Authentication.AuthenticationOptions>(options =>
+                    services.Configure<AuthenticationOptions>(options =>
                     {
+                        options.DefaultScheme = TestAuthenticationHandler.SchemeName;
                         options.DefaultAuthenticateScheme = TestAuthenticationHandler.SchemeName;
                         options.DefaultChallengeScheme = TestAuthenticationHandler.SchemeName;
+                        options.DefaultForbidScheme = TestAuthenticationHandler.SchemeName;
                     });
                 });
             });

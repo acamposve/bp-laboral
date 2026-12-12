@@ -102,7 +102,7 @@
       <div class="gate"><strong>D-09</strong><span class="pill ok">Aprobado 2026-12-11</span></div>
       <div class="gate"><strong>G-EVID</strong><span class="pill ok">Aprobado 2026-12-10</span></div>
     </div>
-    <p class="label">T2-16 fue aceptado por el owner el 2026-12-10 (`SLICE2_CLOSURE_2026-12-10.md`). Slice 3 cerró la cuarentena de huérfanos BEN-7 y el archivo sin activación del modelo antiguo BEN-8 (§12.2/GE-5). Slice 4 completó el núcleo backend de desempeño: DES-1…DES-7 (DES-5 opción A, bloqueo DES-2, categorías DES-4), revisiones normalizadas DES-8 (tabla hija normalizada) y cuarentena DES-9 de filas huérfanas o mal emparentadas. Pipeline ETL de periodos y nómina 2026-12-11 (PER-4/PER-5, NOM-3/4/5): importación por etapas con staging, cuarentena explícita, replay idempotente SHA-256 y rechazo de tenants 83/0/1. <strong>El backend está completo. La pausa de UI quedó levantada el 2026-12-11: D-09 aprobado (A-004) y ADR 0003 aceptado. F0 (andamiaje) y F1 (estética atelier/bench + pantallas base) están implementadas y verificadas: sistema de tokens propio claro/oscuro, navegación en español, estados vacío/carga/error, inicio de sesión, contexto de tenant y panel inicial con tablas semánticas; 8/8 pruebas de componentes con axe (WCAG 2.2 AA) PASS; AppHost + Vite verificado en lanzamiento integrado (recurso frontend en estado Running). Sin comportamiento de negocio conectado al backend todavía.</strong> Pendientes operativos: OPS-10 (techo presupuestario mensual y operador on-call/break-glass, D-08 — ver CUTOVER_RUNBOOK.md §6), carga ETL de producción sin autorizar (G-EVID) y cutover (Slice 5). La producción no está autorizada.</p>
+    <p class="label">T2-16 fue aceptado por el owner el 2026-12-10 (`SLICE2_CLOSURE_2026-12-10.md`). Slice 3 cerró la cuarentena de huérfanos BEN-7 y el archivo sin activación del modelo antiguo BEN-8 (§12.2/GE-5). Slice 4 completó el núcleo backend de desempeño: DES-1…DES-7 (DES-5 opción A, bloqueo DES-2, categorías DES-4), revisiones normalizadas DES-8 (tabla hija normalizada) y cuarentena DES-9 de filas huérfanas o mal emparentadas. Pipeline ETL de periodos y nómina 2026-12-11 (PER-4/PER-5, NOM-3/4/5): importación por etapas con staging, cuarentena explícita, replay idempotente SHA-256 y rechazo de tenants 83/0/1. <strong>El backend está completo. La pausa de UI quedó levantada el 2026-12-11: D-09 aprobado (A-004) y ADR 0003 aceptado. F0 (andamiaje) y F1 (estética atelier/bench + pantallas base) están implementadas y verificadas: sistema de tokens propio claro/oscuro, navegación en español, estados vacío/carga/error, inicio de sesión, contexto de tenant y panel inicial con tablas semánticas; 8/8 pruebas de componentes con axe (WCAG 2.2 AA) PASS; AppHost + Vite verificado en lanzamiento integrado (recurso frontend en estado Running). Sin comportamiento de negocio conectado al backend todavía.</strong> <strong>Actualización 2026-12-12: F2 (sesión, CSRF y contexto de tenant sobre <code>/api/v1</code>), F3 (vistas de dominio de solo lectura) y F4 (24 mutaciones autorizadas, formularios React y retiro controlado de la UI Razor, UI-6) están entregadas; F2 y F3 ya están en <code>main</code> con CI post-merge en verde.</strong> Pendientes operativos: OPS-10 (techo presupuestario mensual y operador on-call/break-glass, D-08 — ver CUTOVER_RUNBOOK.md §6), carga ETL de producción sin autorizar (G-EVID) y cutover (Slice 5). La producción no está autorizada.</p>
   </section>
 
   <section aria-labelledby="f2-title">
@@ -125,14 +125,26 @@
     </div>
   </section>
 
+  <section aria-labelledby="f4-title">
+    <h2 id="f4-title">F4 · Mutaciones autorizadas y retiro de UI Razor (UI-6)</h2>
+    <div class="card">
+      <p><strong>Mutaciones <code>/api/v1</code>:</strong> 24 acciones de escritura en <code>ApiV1CommandsController</code> — departamentos (alta, renombrado, desactivación), cargos (alta, edición, desactivación) y descripciones (sección, borrador/completo, línea de reporte), valoración detallada y directa más recálculo de grado obsoleto, periodos (alta, cierre, reapertura administrativa), entradas de nómina (alta y edición), beneficios (alta y edición) y evaluaciones de desempeño (alta, valoración de tareas y competencias, finalización). Dos lecturas nuevas acompañan a los formularios: catálogo cerrado de factores por categoría y detalle de una evaluación.</p>
+      <p><strong>Controles aplicados en cada mutación:</strong> política <code>*.Manage</code> explícita por acción (default-deny), <code>X-CSRF-TOKEN</code> obligatorio, tenant resuelto siempre en servidor (ningún DTO acepta <code>idEmpresa</code>), rechazo <em>fail-closed</em> de escritura en tenants de referencia <code>83</code>/<code>0</code>/<code>1</code> mediante <code>ReferenceTenantWriteGuardMiddleware</code> antes del model binding, y <code>ProblemDetails</code> saneadas con código estable.</p>
+      <p><strong>Formularios React:</strong> paneles de escritura por módulo en <code>/app/estructura</code>, <code>/app/valoracion</code>, <code>/app/operaciones</code>, <code>/app/beneficios</code> y <code>/app/desempeno</code>, con <code>label</code> asociado, <code>aria-describedby</code>/<code>aria-invalid</code> por campo, <code>role="alert"</code> para errores de API y validación, bloqueo del botón durante el envío y estado de solo lectura explícito (sin controles) en tenants <code>83</code>/<code>0</code>/<code>1</code> o sin permiso.</p>
+      <p><strong>Retiro UI-6:</strong> 16 vistas Razor y 8 controladores de módulo eliminados; tabla de redirecciones 301 (<code>ReactRouteRedirects</code>) con una fila por acción retirada; 24 destinos del catálogo legacy reapuntados a las rutas React en un solo salto; navegación Razor alineada a <code>/app/*</code>. Permanecen como Razor sólo las pantallas sin equivalente React (cuenta, empresa, administración, catálogos, importaciones) y dos escrituras sin comando <code>/api/v1</code>: parámetros de bandas y ventas/presupuesto, ambas también bajo el guard de tenant de referencia.</p>
+      <p><strong>Pruebas:</strong> 77 casos .NET nuevos de mutaciones (401 sin sesión, 403 sin permiso, 400 sin/con CSRF inválido, 403 en <code>83</code>/<code>0</code>/<code>1</code>, validación saneada y llegada a la capa de aplicación), 13 casos de redirección y 9 pruebas Vitest/MSW/axe de flujos de escritura, errores y estados deshabilitados. Datos 100 % sintéticos.</p>
+      <p class="label">La reapertura de periodo (PER-2) exige además <code>Roles.Manage</code>: un operador de nómina no puede reabrir una instantánea cerrada por su cuenta. El gradiente de bandas y el presupuesto de resultados siguen sin comando JSON; es el único hueco de escritura que queda en Razor.</p>
+    </div>
+  </section>
+
   <section aria-labelledby="metrics-title">
     <h2 id="metrics-title">Métricas técnicas actuales</h2>
     <div class="grid two">
-      <div class="card"><p class="metric">29</p><p class="label">migraciones EF Core aplicadas en PostgreSQL de pruebas/CI</p></div>
-      <div class="card"><p class="metric">535</p><p class="label">tests backend: 197 unitarios · 24 harness · 145 integración · 169 web</p></div>
-      <div class="card"><p class="metric">17/17</p><p class="label">tests frontend F2/F3 (Vitest + MSW + axe): PASS · 0 vulnerabilidades npm</p></div>
-      <div class="card"><p class="metric">PASS</p><p class="label">scanners de secretos/PII · <code>git diff --check</code></p></div>
-      <div class="card"><p class="metric">2/2</p><p class="label">axe público + axe autenticado PASS local con PostgreSQL sintético; CI autenticado depende de los secretos BPLABORAL_A11Y_AUTH_EMAIL / BPLABORAL_A11Y_AUTH_PASSWORD</p></div>
+      <div class="card"><p class="metric">27</p><p class="label">migraciones EF Core aplicadas en PostgreSQL 18.6 de pruebas/CI (sin cambios en F4)</p></div>
+      <div class="card"><p class="metric">635</p><p class="label">tests backend: 197 unitarios · 24 harness · 145 integración · 269 web</p></div>
+      <div class="card"><p class="metric">26/26</p><p class="label">tests frontend F2/F3/F4 (Vitest + MSW + axe): PASS · 0 vulnerabilidades npm</p></div>
+      <div class="card"><p class="metric">PASS</p><p class="label">scanners de secretos/PII · <code>git diff --check</code> · <code>dotnet format --verify-no-changes</code> sobre los archivos tocados</p></div>
+      <div class="card"><p class="metric">2/2</p><p class="label">axe público + axe autenticado PASS local con PostgreSQL y semilla sintéticos (sin SKIP); en CI el autenticado sigue dependiendo de los secretos BPLABORAL_A11Y_AUTH_EMAIL / BPLABORAL_A11Y_AUTH_PASSWORD</p></div>
     </div>
     <table class="card" style="margin-top:1rem">
       <caption>Detalle de pruebas y calidad</caption>
@@ -140,16 +152,17 @@
       <tbody>
         <tr><th scope="row">Unitarias</th><td>197 passed</td></tr>
         <tr><th scope="row">TestHarness</th><td>24 passed</td></tr>
-        <tr><th scope="row">Integración PostgreSQL</th><td>145 passed</td></tr>
-        <tr><th scope="row">Web/seguridad</th><td>169 passed</td></tr>
-        <tr><th scope="row">Frontend F2/F3 (Vitest + MSW + axe)</th><td>17 passed · <code>tsc --noEmit</code> PASS · <code>eslint</code> PASS · <code>vite build</code> PASS · <code>npm audit --audit-level=high</code> 0 vulnerabilidades</td></tr>
-        <tr><th scope="row">Build</th><td>0 warnings · 0 errors</td></tr>
-        <tr><th scope="row">Formato</th><td><code>dotnet format --verify-no-changes</code> PASS</td></tr>
+        <tr><th scope="row">Integración PostgreSQL</th><td>145 passed (<code>BPLABORAL_REQUIRE_POSTGRES=1</code>, 0 omitidas)</td></tr>
+        <tr><th scope="row">Web/seguridad</th><td>269 passed (0 omitidas con PostgreSQL configurado)</td></tr>
+        <tr><th scope="row">Frontend F2/F3/F4 (Vitest + MSW + axe)</th><td>26 passed · <code>tsc --noEmit</code> PASS · <code>eslint</code> PASS · <code>vite build</code> PASS · <code>npm audit --audit-level=high</code> 0 vulnerabilidades</td></tr>
+        <tr><th scope="row">Accesibilidad (Playwright + axe)</th><td>2 passed: <code>/Home/Privacy</code> y <code>/app/valoracion</code> autenticada. El escaneo autenticado detectó un contraste insuficiente en el pie de la SPA (<code>color-contrast</code>, serio), corregido en <code>tokens.css</code></td></tr>
+        <tr><th scope="row">Build</th><td>0 warnings · 0 errors (<code>-warnaserror</code>)</td></tr>
+        <tr><th scope="row">Formato</th><td><code>dotnet format --verify-no-changes</code> PASS sobre los archivos modificados</td></tr>
       </tbody>
     </table>
   </section>
 
-  <p class="note">Última actualización: 2026-12-11 (fase F3: vistas de dominio sobre /api/v1). Dashboard autocontenido, sin dependencias externas ni datos personales. Porcentajes sobre 90 unidades; backend PostgreSQL 18.6 y frontend Vitest/MSW. F0/F1 están en main; F2 conecta la SPA /app con /api/v1. Pendientes: OPS-10 (techo presupuestario y operador on-call, D-08), G-EVID/cutover y Slice 3–5. Axe autenticado local 2/2; CI espera secretos sintéticos del owner.</p>
+  <p class="note">Última actualización: 2026-12-12 (fase F4: mutaciones autorizadas sobre /api/v1 y retiro controlado de la UI Razor). Dashboard autocontenido, sin dependencias externas ni datos personales. F0, F1, F2 y F3 ya están en <code>main</code> (PR #59, #60, #61 y #62, con CI post-merge en verde); F4 se entrega en su propio PR. Porcentajes de unidades: sin cambios, porque las filas de <code>TASK_BACKLOG.md</code> no se re-puntuaron en F4; esta tarjeta refleja sólo métricas verificadas. Backend PostgreSQL 18.6 y frontend Vitest/MSW. Axe público y autenticado 2/2 en local con semilla sintética; en CI el escaneo autenticado sigue bloqueado hasta que el owner cree los secretos sintéticos. Pendientes operativos: OPS-10 (techo presupuestario mensual y operador on-call/break-glass, D-08 — ver CUTOVER_RUNBOOK.md §6), G-EVID / carga ETL de producción sin autorizar y el cutover (Slice 5). Huecos de alcance conocidos: parámetros de bandas y ventas/presupuesto aún sin comando <code>/api/v1</code>, y las pantallas de cuenta, empresa, administración, catálogos e importaciones siguen en Razor (UI-2 y siguientes).</p>
 </main>
 </body>
 </html>

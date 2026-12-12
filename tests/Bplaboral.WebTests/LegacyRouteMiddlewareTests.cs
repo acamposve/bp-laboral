@@ -66,7 +66,7 @@ public sealed class LegacyRouteMiddlewareTests
         var authenticated = CreateContext("/dashboard", QueryString.Empty, authenticated: true);
         await middleware.InvokeAsync(authenticated);
         Assert.Equal(StatusCodes.Status302Found, authenticated.Response.StatusCode);
-        Assert.Equal("/panel", authenticated.Response.Headers.Location.ToString());
+        Assert.Equal("/app/panel", authenticated.Response.Headers.Location.ToString());
     }
 
     [Theory]

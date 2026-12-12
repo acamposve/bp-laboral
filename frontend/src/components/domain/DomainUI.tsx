@@ -1,34 +1,52 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { ReactNode } from "react";
 
 import { Banner, Loading } from "../Status";
 
+type DomainState<T> = {
+  status: "loading" | "ready" | "error";
+  data: T | null;
+  error: string | null;
+};
+
+/**
+ * Loads one read projection and exposes `reload` so a successful mutation can refresh the panel
+ * without a full page navigation. `reload` is the only place that synchronously flips the
+ * status back to `loading`, which keeps the effect free of synchronous state updates.
+ */
 export function useDomainData<T>(loader: () => Promise<T>, deps: unknown[] = []) {
-  const [data, setData] = useState<T | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [state, setState] = useState<DomainState<T>>({ status: "loading", data: null, error: null });
+  const [revision, setRevision] = useState(0);
 
   useEffect(() => {
     let active = true;
     void Promise.resolve()
       .then(loader)
       .then((value) => {
-        if (active) setData(value);
+        if (active) setState({ status: "ready", data: value, error: null });
       })
       .catch((cause: unknown) => {
-        if (active) setError(cause instanceof Error ? cause.message : "No se pudieron cargar los datos.");
-      })
-      .finally(() => {
-        if (active) setLoading(false);
+        if (active) {
+          setState({
+            status: "error",
+            data: null,
+            error: cause instanceof Error ? cause.message : "No se pudieron cargar los datos.",
+          });
+        }
       });
     return () => {
       active = false;
     };
     // The caller supplies a stable list of primitive dependencies.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps);
+  }, [...deps, revision]);
 
-  return { data, loading, error };
+  const reload = useCallback(() => {
+    setState((current) => ({ status: "loading", data: current.data, error: null }));
+    setRevision((value) => value + 1);
+  }, []);
+
+  return { data: state.data, loading: state.status === "loading", error: state.error, reload };
 }
 
 export function PageHeader({ title, description }: { title: string; description: string }) {

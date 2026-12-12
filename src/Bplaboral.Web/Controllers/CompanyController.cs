@@ -18,6 +18,9 @@ namespace Bplaboral.Web.Controllers;
 [Route("empresa")]
 public sealed class CompanyController : Controller
 {
+    // A-004/UI-6: the dashboard is the React route /app/panel; the Razor dashboard is retired.
+    private const string DashboardScreen = "/app/panel";
+
     private readonly IServiceProvider services;
 
     public CompanyController(IServiceProvider services)
@@ -82,7 +85,7 @@ public sealed class CompanyController : Controller
         }
 
         this.TempData["OnboardingMessage"] = "Empresa configurada correctamente.";
-        return this.RedirectToAction("Index", "Home");
+        return this.Redirect(DashboardScreen);
     }
 
     [HttpGet("perfil")]

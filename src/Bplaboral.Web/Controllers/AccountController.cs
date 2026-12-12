@@ -22,6 +22,12 @@ public sealed class AccountController : Controller
 {
     private const string GenericLoginError = "Correo o contraseña incorrectos, o la cuenta no está disponible.";
     private const string GenericRegistrationError = "No se pudo completar el registro.";
+
+    // A-004/UI-6: the dashboard and the sign-in screen are React routes. The Razor sign-in page
+    // is frozen and must not redirect back to the retired Razor dashboard.
+    private const string DashboardScreen = "/app/panel";
+    private const string SignInScreen = "/app/sesion";
+
     private readonly IServiceProvider services;
 
     public AccountController(IServiceProvider services)
@@ -35,7 +41,7 @@ public sealed class AccountController : Controller
     {
         if (this.User.Identity?.IsAuthenticated == true)
         {
-            return this.RedirectToAction("Index", "Home");
+            return this.Redirect(DashboardScreen);
         }
 
         return this.View(new LoginViewModel());
@@ -81,7 +87,7 @@ public sealed class AccountController : Controller
             principal,
             new AuthenticationProperties { IsPersistent = false });
 
-        return this.RedirectToAction("Index", "Home");
+        return this.Redirect(DashboardScreen);
     }
 
     [HttpPost("salir")]
@@ -90,7 +96,7 @@ public sealed class AccountController : Controller
     public async Task<IActionResult> Logout()
     {
         await this.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-        return this.RedirectToAction("Index", "Home");
+        return this.Redirect(SignInScreen);
     }
 
     [HttpGet("registro")]
