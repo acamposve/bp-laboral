@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | **Technical diagnosis and proposal — no business logic changed** |
+| Status | **Technical diagnosis; owner decisions G-01…G-08 closed 2026-12-12 (§11) with the implementation plan in §12 — no business logic changed** |
 | Scope | The 13 units listed in `BACKLOG_RECONCILIATION_2026-12-12.md` §4.3, plus the caveats recorded in the backlog |
 | Baseline | `main` `ab6a978` (PR #71 merged); F4–F11 evidence already reconciled |
 | Audience | Owner review before any implementation slice is authorized |
@@ -10,6 +10,10 @@
 
 > **No PII or secrets.** This report cites table/column names, code paths and aggregate
 > counts only. No worker, salary, company, credential or production value is reproduced.
+
+> **Decision status:** sections 1–10 are the pre-decision diagnosis. The owner closed the scope
+> on 2026-12-12: §11 records G-01…G-08 and the final disposition of each unit; §12 is the
+> bounded implementation plan for the authorized work.
 
 ## 1. Executive summary
 
@@ -328,3 +332,67 @@ grep -rn 'nivel_organizativo\|Percentile\|Indicator' src/Bplaboral.Domain src/Bp
 # Legacy indicators/percentiles still unmapped
 grep -n 'R-066\|R-069\|R-070\|R-073' src/Bplaboral.Web/Routing/LegacyRouteCatalog.cs
 ```
+## 11. Owner decisions (2026-12-12)
+
+The owner closed the eight decisions in this order. “Deferred” means the unit stays in the
+ledger but is **out of the implementation scope**, not that it is done.
+
+| ID | Decision | Choice | Consequence |
+|---|---|---|---|
+| G-01 | Payroll subject: job vs worker | **A — job-level** | `PayrollEntry` keeps linking tenant/period/department/`JobRole`; no worker identity, no worker-level parity. T3-01 is re-worded to job-level; T3-10/T3-11/T5-08 operate on job rows. |
+| G-02 | Organizational levels + benefit catalog + assignment | **A — period-row model** | T4-01/T4-02/T4-04 are deferred; the benefit matrix keeps its current shape; T4-06 keeps no level axis; T4-08 is limited to the current formula. |
+| G-03 | Competency catalog shared with `83` | **A — per-evaluation names** | T5-01 is deferred; the generic `CatalogItem` competency catalog is not linked to evaluations. |
+| G-04 | Salary-increase workflow | **A — no workflow** | T5-08 is deferred; DES-6 snapshot stays and payroll changes remain a manual authorized step. |
+| G-05 | Indicators and percentiles | **B — small job-level catalog + legacy quartiles** | T3-10 and T3-11 become ready: indicators at job level; quartiles 25/50/75 with `99 = todos`, labelled **“cuartil”**, never “percentile”. R-066/R-069/R-070/R-073 remain `501` until those PRs ship. |
+| G-06 | Reports and exports | **B — CSV only** | T3-15 becomes ready with a column allowlist, tenant scope, permission and download audit; no XLSX/PDF and no new dependency. |
+| G-07 | Import CSV archive and retention | **A — no archive** | T3-05 caveat is closed as accepted: imports stream in memory; no salary CSV at rest, no purge job. |
+| G-08 | Historical backfill and bands/results ETL | **B — local synthetic backfill only** | T3-13 becomes ready with a month-code mapping table and an unresolved-code report, run only locally against synthetic data. Production backfill/ETL (T3-14) stays deferred until a C decision plus G-EVID/cutover. |
+
+### 11.1 Final disposition of the 19 open units
+
+| Disposition | Units | Count |
+|---|---|---:|
+| **Ready — implementation authorized** | T3-10, T3-11, T3-12, T3-13, T3-15, T4-08, T5-11 | 7 |
+| **Deferred — out of scope by decision** | T3-14 (G-08), T4-01, T4-02, T4-04 (G-02), T5-01 (G-03), T5-08 (G-04) | 6 |
+| **Acceptance / production** | T0-04, T0-11, T0-15, T3-16, T4-09, T5-12 | 6 |
+| **Total open** | — | **19** |
+
+> `T0-15` keeps its historical `Ready` status because it is an acceptance review; it is
+> counted in the six acceptance/production units, not in the seven implementation-ready ones.
+
+`Done` (39) and `Delivered` (32) do not change: **no unit is promoted by this decision record**.
+The deferred units are formally re-scoped, not marked done.
+
+### 11.2 Caveats closed or updated
+
+| Caveat | Disposition |
+|---|---|
+| T3-01 worker identity/retention | Closed by G-01 A: job-level payroll accepted; worker-level is out of scope. |
+| T3-05 uploaded CSV retention | Closed by G-07 A: streaming without archive accepted. |
+| T4-06 level axis in the benefit matrix | Closed by G-02 A: the period-row matrix is the approved model; no level axis. |
+| T3-07 band edit audit | Remains a Wave-1 implementation item (PR-1); not closed by scope. |
+| T3-06 masking of sensitive values | **Still open**: it was not part of G-01…G-08. Recommended default is no masking for roles already authorized to read payroll/results; a separate decision is required if masking is desired. |
+
+## 12. Implementation plan for the authorized work
+
+Seven small PRs after this decision record. Each one is independently reviewable, testable and
+reversible; none changes formulas beyond the definitions approved in G-05.
+
+| PR | Units | Scope | Schema | Key tests | Acceptance |
+|---|---|---|---|---|---|
+| **PR-0** | G-01…G-08 | This document, `TASK_BACKLOG.md`, dashboard; no code | None | Link/scanner checks | Owner approves the decision record |
+| **PR-1** | T3-07 | Salary-band edit audit: append-only rows with actor, action, old/new; pass the authenticated actor into `SalaryBandService.SetAsync` | Additive migration (`SalaryBandAudit`) | PG: audit row, tenant scope, no audit on failure; web: 401/403/CSRF unchanged | Every successful band edit has one audit row; failures write nothing |
+| **PR-2** | T3-12 | Golden masters for payroll/bands/results using `GoldenMasterComparer`; synthetic fixtures for factor, band boundaries, half-open buckets, compa-ratio and `n/d` | None (test-only) | Deterministic comparator runs; no production data | Owner signs the expected outputs; cases reproduce |
+| **PR-3** | T5-11, T4-08 | Golden masters for performance (weights, rango 1–5, categories, unrated) and benefits (current formula, zero/negative difference) | None (test-only) | Same harness; synthetic fixtures | Expected outputs signed; current formula only (G-02 A) |
+| **PR-4** | T3-10 | Job-level indicator catalog: headcount, salary sum/avg/min/max, total cost, compa-ratio, tenure; definitions/units/null/rounding signed in the PR | None | Domain unit + PostgreSQL + web read policy | Numbers reconcile with the results matrix; only job-level |
+| **PR-5** | T3-11 | Legacy quartiles: 25/50/75 with `99 = todos`; the PR first confirms whether the legacy cuts are population quartiles or percentages of the maximum annual package; labels **“cuartil”**; table with a chart alternative if a chart is added | None | Boundary/empty cases; tenant scope; accessibility | Boundaries exact and non-overlapping; no “percentile” label |
+| **PR-6** | T3-15 | Streaming CSV export with column allowlist, tenant scope and a download-audit row; **first increment: results** (`Results.Read`), payroll CSV as a follow-up in the same task | Additive migration (`ExportAudit`) | Tenant isolation, CSV-injection escaping, audit, 401/403 | CSV only; no XLSX/PDF; audit row per download |
+| **PR-7** | T3-13 | Local-only backfill: month-code mapping table, unresolved-code report, synthetic fixture, `SeedTool`/test harness path; no HTTP write endpoint | Additive mapping table | Determinism, unresolved report, no production path | Runs locally against synthetic data; production untouched |
+
+**Order and dependencies:** PR-1, PR-2 and PR-3 (Wave 1) can merge independently. PR-4 and PR-5
+share the results/bands data but not schema, so they can be reviewed in parallel; PR-5 depends on
+the G-05 labels. PR-6 is independent. PR-7 is independent but should land after PR-2 so the
+backfill can reuse the golden fixtures.
+
+**Not planned:** T3-14 (bands/results production ETL), T4-01/T4-02/T4-04, T5-01 and T5-08.
+Reviving any of them requires a new decision (C) and, for T3-14, G-EVID/cutover authorization.

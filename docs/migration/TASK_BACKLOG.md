@@ -2,15 +2,15 @@
 
 | Field | Value |
 |---|---|
-| Status | **Engineering migration closed through F11; backlog reconciled 2026-12-12 (39 Done / 32 Delivered / 19 open). Slice acceptance, production ETL and cutover remain open** |
-| Version | 0.47 |
+| Status | **Engineering migration closed through F11; backlog reconciled 2026-12-12 and scope closed by G-01…G-08 (39 Done / 32 Delivered / 7 ready / 6 deferred / 6 acceptance-production). Slice acceptance, production ETL and cutover remain open** |
+| Version | 0.48 |
 | Date | 2026-12-12 |
 | Companion plan | [`MIGRATION_PLAN.md`](./MIGRATION_PLAN.md) |
 | Audit record | [`AUDIT_2026-12-06.md`](./AUDIT_2026-12-06.md); remediation audit [`AUDIT_2026-12-07_REMEDIATION.md`](./AUDIT_2026-12-07_REMEDIATION.md) |
 | Persistence baseline | [`PERSISTENCE_BASELINE.md`](./PERSISTENCE_BASELINE.md) |
 | Governing document | [`constitution.md`](../../constitution.md) (amendments A-001, A-002); ADRs [`0001`](../adr/0001-pin-dotnet-lts.md) and [`0002`](../adr/0002-sdk-11-0-100-pin.md) |
 | Total tasks | **84** top-level (S0: 15, S1: 16, S2: 16, S3: 16, S4: 9, S5: 12), plus **6** child tasks from splits (T0-05b, T0-06a, T0-06b, T0-07a, T0-11b, T0-13b) = **90 units** |
-| Changes made | 2026-12-12 (0.47): **Backlog reconciliation from F4–F11 evidence (RC-2026-12-12)** — 23 technical units moved from Blocked to Delivered after verifying code path, tests and merged work in `main` at `2d1fd42`; `Done` stays 39, `Delivered` rises to 32 and open falls to 19 (90 units). Acceptance units (T0-15/T3-16/T4-09/T5-12), production units (T0-04/T0-11) and the 13 units without complete implementation evidence are explicitly not re-scored; no slice, formula, tenant policy or production gate is closed. Details: [`BACKLOG_RECONCILIATION_2026-12-12.md`](./BACKLOG_RECONCILIATION_2026-12-12.md). 2026-12-11 (0.46): **Payroll/period ETL pipeline and final backend audit (UI paused)** — staged legacy payroll import (PER-4 overlapping/duplicate periods quarantined; PER-5 periodo=0 staged with no period invented; NOM-3 zero-salary rows staged incomplete with null factor; NOM-4 salary-range violations warned and quarantined; NOM-5 truncated cents preserved with precision_lost=true), SHA-256 idempotent replay, reference tenants 83/0/1 rejected (migration AddPayrollImportStagingAndQuarantine, 28 total; 3 integration tests). **Backend status: all backend/domain/ETL units are Done; the only remaining work is the new UI (paused by owner) and operational gates D-08/OPS-10 + G-EVID cutover.** 2026-12-11 (0.45): **FK audit and ETL completion (UI paused)** — full DeleteBehavior audit of all 61 FKs in the model: 4 navigation FKs with implicit Cascade where domain rules require Restrict were fixed (PayrollEntry→Period/Department/JobRole, BenefitItem→Period; migration RestrictPayrollAndBenefitParentDeletes, 27 total); 4 new integration tests verify parent-delete blocking with active children (NOM/BEN). 2026-12-11 (0.44): **Domain-rule verification (UI paused)** — T5-02 invariant enforced: performance evaluations now Restrict (not Cascade) on payroll-entry/period parent deletes (migration RestrictPerformanceEvaluationParentDeletes, 26 total); 4 new domain/integration tests (NOM/PER/BEN): payroll delete blocked with live evaluations, revision cascade + tenant scoping, benefit invariants. 2026-12-11 (0.43): **Backend ETL consolidation and Slice 5 prep (UI paused)** — multi-tenant isolation tests for reference tenants 83/0/1 (customer context sees none of them; platform admin sees all), xmin optimistic-concurrency test on the performance aggregate, ETL staging/quarantine idempotency consolidation test, and cutover runbook draft (CUTOVER_RUNBOOK.md, no production execution; D-08/G-EVID remain open). 2026-12-10 (0.42): **Slice 3 benefits first unit** — BEN-1…BEN-6 matrix with server-derived totals/difference, explicit headcount, default latest Benefit period, `Benefits.Read/Manage`, migration and tests. 2026-12-10 (0.41): **T2-16 accepted** — Slice 2 closure evidence signed by the owner; OPS-10 budget ceiling/on-call remain open. 2026-12-10 (0.40): **T2-13 delivered** — deterministic staged ETL for departments/jobs/valuations with quarantine and idempotent replay; authenticated axe fixture added (env-gated). 2026-12-10 (0.39): **T2-14/T2-15 delivered** — golden-master score/grade boundaries and Slice 2 UI polish/tenure; T2-13 ETL remains gated by G-EVID production authorization and T2-16 awaits owner sign-off. 2026-12-10 (0.38): **T2-11/T2-12 delivered** — stale-grade scale versioning and audited re-derivation; RES-1…RES-7 results view with half-open maximum ranges, compa-ratio, sales/budget and tenure. 2026-12-10 (0.37): **T2-09/T2-10 delivered** — detailed valuation with provenance/derived grade, direct valuation, BAN-1…BAN-7 annual/monthly bands, no legacy copies overwritten. 2026-12-08 (0.36): **T1-12 delivered** — platform-admin reference catalog CRUD limited to 83/0/1, shared rows only on 83, normalized uniqueness, explicit policies/antiforgery and `AddReferenceCatalogAdmin`. 2026-12-08 (0.35): **T1-11 delivered** — read-only shared catalog service/API restricted to active shared rows owned by tenant 83; no customer mutation path; no schema change. 2026-12-08 (0.34): **T1-10 delivered** — tenant-scoped user list/create/update/deactivate, role ceilings, self-protection, explicit password reset, audit and `AddUserAdministration`. 2026-12-08 (0.33): **T1-09 delivered** — normalized `UserDepartmentAccess`, tenant-consistent composite FKs, explicit department policies, legacy comma-list parser/quarantine and `AddDepartmentScope`. 2026-12-08 (0.32): **T1-04 delivered** — tenant-scoped company profile, audited changes, salary-scale bands with explicit gap/overlap/salary validation and `AddCompanyProfileScales`. 2026-12-08 (0.31): **T1-03 delivered** — transactional company onboarding, admin link, shared sector/product links, default matrices and tenant/role checks. 2026-12-08 (0.30): **T1-05/T1-06 delivered** — login/logout, lockout, status/trial server-side, PBKDF2, reset-only legacy gate, 30-day least-privilege trial, reference-tenant denial and `AddIdentityTrial`. 2026-12-08 (0.29): **T1-07/T1-08 delivered** — explicit resource/action policy catalog, permission requirement/handler, 30-flag legacy mapping (22/8 superseded), policy-derived menu and explicit-policy middleware. 2026-12-08 (0.28): **A-003 rebaseline** — D-02/D-06/D-07 resolved; T0-06b conventions/migration closed administratively; T0-06 parent Done; T0-10, T1-01 and T1-02 delivered; T1-03…T1-13 are Ready by prerequisite; T1-14…T1-16 remain prerequisite/ETL gated. No scope change. 2026-12-07 (0.27): **Remediation reconciliation** — child-task count corrected from 5 to 6; stale `D-01` blocker references removed from T0-06b, T2-06 and T2-07 (D-01 approved 2026-12-06); T0-15 moved from Blocked to Ready for owner acceptance while T0-04 remains an optional refresh; added the 90-unit completion accounting. No task was marked Done, no gate was closed, and no scope or acceptance criterion was changed. 2026-12-06 (0.26): **D-03 approved** — pure grade derivation with inclusive bands, explicit gap/overlap/scale/category states, canonical/direct provenance, and incomplete non-calculability; persistence/re-grade integration remains gated by D-02. 2026-12-06 (0.25): **T0-12 route result formally approved** — 19/19 route tests, 0 failed, 0 skipped; `T0-12-ROUTES-001-APPROVAL` recorded; no route or gate change. 2026-12-06 (0.24): **D-01 final approved** — 41 keep / 0 owner-confirmation / 33 dead/archive; 33/33 archive records complete; D-01 closed on snapshot `aaf49d36…`; T0-04 remains only an optional operational refresh. 2026-12-06 (0.23): **T2-08 Done** — canonical PostgreSQL persistence, integer/max-1000 rules, decimal rejection, and direct/incomplete provenance implemented under T2-08-PERSISTENCE-001; D-02/D-04 remain partially open outside T2-08. 2026-12-06 (0.22): **T0-03 approved** — 74-table owner worklist signed 36 keep / 11 owner-confirmation / 27 dead/archive; 27 archive/retention/recoverability records complete; D-01 table-map baseline approved, 11 final business/migration decisions and T0-04 fresh snapshot remain open. 2026-12-06 (0.21): **T0-03 evidence worklist expanded** — 74 rows now carry context/name-reference evidence, plan-33 marker, and blank retention/recoverability fields; all dispositions remain UNRESOLVED. 2026-12-06 (0.20): **T2-08 pure score service implemented** — owner decision T2-08-SCORE-PURE-001 applied; 14/12 factor catalog, null/zero/negative/unknown/overflow behavior, and tests; persistence/limits/rounding remain blocked by D-02/D-04. T0-03 decision D-01-TABLE-MAP-001 recorded but the 11 owner-confirmation rows and archive fields are still missing. 2026-12-06 (0.19): **T0-14 local drill executed and closed** — synthetic PostgreSQL backup/restore, checksum/count verification, post-switch delta detection, writer-lease and file-manifest harnesses; D-08 production policy remains open. 2026-12-06 (0.18): **T0-12 executed and closed** — approved 100-route compatibility catalogue, canonical-host/HTTPS guard, internal redirects, query mapping, 404 policy deferral, and route tests. 2026-12-06 (0.17): **T0-13b executed and closed** — allow-listed log schema, safe scope fields, exception-message removal, W3C trace-context acceptance, metrics-label policy, and EF sensitive-logging test. 2026-12-06 (0.16): **T0-11b executed and closed** — fail-closed runtime configuration validation for deployed environments, non-sensitive failure codes, and startup tests; hosted CI verified; production secret-store selection remains D-08. 2026-12-06 (0.15): **T0-09 executed and closed** — secret/PII scanners with unit tests, dependency vulnerability audit, migration-drift check, branch-protection-compatible job names, and 14-day artifact retention; hosted CI verified. 2026-12-06 (0.14): **T0-09 gates implemented** — secret/PII scanners with unit tests, dependency vulnerability audit, migration-drift check, branch-protection-compatible job names, and 14-day artifact retention. 2026-12-06 (0.13): **T0-08 executed and closed** — deterministic synthetic-only scenario generator, PII/secret guard coverage, and PostgreSQL JSONB load into a disposable fixture schema; no business schema or data-policy decision created. 2026-12-06 (0.12): **T0-07 executed and closed** — golden-master comparator, deterministic ETL rerun harness, cross-tenant matrix, synthetic-fixture guard, and Playwright/axe accessibility scan; CI wired; T0-08/T0-09 unblocked. T0-05b acceptance evidence recorded. 2026-12-06 (0.11): **T0-06a executed and closed** — EF Core/Npgsql baseline, typed options, conditional registration, empty baseline migration, pinned `dotnet-ef` 10.0.15, and PostgreSQL-backed tests. No decision gate was closed and no business schema was created. |
+| Changes made | 2026-12-12 (0.48): **Owner scope decisions G-01…G-08 recorded** — job-level payroll (G-01 A), period-row benefits without levels (G-02 A), per-evaluation competencies without catalog (G-03 A), no salary-increase workflow (G-04 A), job-level indicators + legacy quartiles (G-05 B), CSV exports (G-06 B), no import CSV archive (G-07 A) and local synthetic backfill only (G-08 B). Disposition: 7 units Ready for implementation, 6 Deferred, 6 remain in acceptance/production; `Done` 39 and `Delivered` 32 unchanged. Details: [`BACKLOG_GAP_ANALYSIS_2026-12-12.md`](./BACKLOG_GAP_ANALYSIS_2026-12-12.md) §11–§12. 2026-12-12 (0.47): **Backlog reconciliation from F4–F11 evidence (RC-2026-12-12)** — 23 technical units moved from Blocked to Delivered after verifying code path, tests and merged work in `main` at `2d1fd42`; `Done` stays 39, `Delivered` rises to 32 and open falls to 19 (90 units). Acceptance units (T0-15/T3-16/T4-09/T5-12), production units (T0-04/T0-11) and the 13 units without complete implementation evidence are explicitly not re-scored; no slice, formula, tenant policy or production gate is closed. Details: [`BACKLOG_RECONCILIATION_2026-12-12.md`](./BACKLOG_RECONCILIATION_2026-12-12.md). 2026-12-11 (0.46): **Payroll/period ETL pipeline and final backend audit (UI paused)** — staged legacy payroll import (PER-4 overlapping/duplicate periods quarantined; PER-5 periodo=0 staged with no period invented; NOM-3 zero-salary rows staged incomplete with null factor; NOM-4 salary-range violations warned and quarantined; NOM-5 truncated cents preserved with precision_lost=true), SHA-256 idempotent replay, reference tenants 83/0/1 rejected (migration AddPayrollImportStagingAndQuarantine, 28 total; 3 integration tests). **Backend status: all backend/domain/ETL units are Done; the only remaining work is the new UI (paused by owner) and operational gates D-08/OPS-10 + G-EVID cutover.** 2026-12-11 (0.45): **FK audit and ETL completion (UI paused)** — full DeleteBehavior audit of all 61 FKs in the model: 4 navigation FKs with implicit Cascade where domain rules require Restrict were fixed (PayrollEntry→Period/Department/JobRole, BenefitItem→Period; migration RestrictPayrollAndBenefitParentDeletes, 27 total); 4 new integration tests verify parent-delete blocking with active children (NOM/BEN). 2026-12-11 (0.44): **Domain-rule verification (UI paused)** — T5-02 invariant enforced: performance evaluations now Restrict (not Cascade) on payroll-entry/period parent deletes (migration RestrictPerformanceEvaluationParentDeletes, 26 total); 4 new domain/integration tests (NOM/PER/BEN): payroll delete blocked with live evaluations, revision cascade + tenant scoping, benefit invariants. 2026-12-11 (0.43): **Backend ETL consolidation and Slice 5 prep (UI paused)** — multi-tenant isolation tests for reference tenants 83/0/1 (customer context sees none of them; platform admin sees all), xmin optimistic-concurrency test on the performance aggregate, ETL staging/quarantine idempotency consolidation test, and cutover runbook draft (CUTOVER_RUNBOOK.md, no production execution; D-08/G-EVID remain open). 2026-12-10 (0.42): **Slice 3 benefits first unit** — BEN-1…BEN-6 matrix with server-derived totals/difference, explicit headcount, default latest Benefit period, `Benefits.Read/Manage`, migration and tests. 2026-12-10 (0.41): **T2-16 accepted** — Slice 2 closure evidence signed by the owner; OPS-10 budget ceiling/on-call remain open. 2026-12-10 (0.40): **T2-13 delivered** — deterministic staged ETL for departments/jobs/valuations with quarantine and idempotent replay; authenticated axe fixture added (env-gated). 2026-12-10 (0.39): **T2-14/T2-15 delivered** — golden-master score/grade boundaries and Slice 2 UI polish/tenure; T2-13 ETL remains gated by G-EVID production authorization and T2-16 awaits owner sign-off. 2026-12-10 (0.38): **T2-11/T2-12 delivered** — stale-grade scale versioning and audited re-derivation; RES-1…RES-7 results view with half-open maximum ranges, compa-ratio, sales/budget and tenure. 2026-12-10 (0.37): **T2-09/T2-10 delivered** — detailed valuation with provenance/derived grade, direct valuation, BAN-1…BAN-7 annual/monthly bands, no legacy copies overwritten. 2026-12-08 (0.36): **T1-12 delivered** — platform-admin reference catalog CRUD limited to 83/0/1, shared rows only on 83, normalized uniqueness, explicit policies/antiforgery and `AddReferenceCatalogAdmin`. 2026-12-08 (0.35): **T1-11 delivered** — read-only shared catalog service/API restricted to active shared rows owned by tenant 83; no customer mutation path; no schema change. 2026-12-08 (0.34): **T1-10 delivered** — tenant-scoped user list/create/update/deactivate, role ceilings, self-protection, explicit password reset, audit and `AddUserAdministration`. 2026-12-08 (0.33): **T1-09 delivered** — normalized `UserDepartmentAccess`, tenant-consistent composite FKs, explicit department policies, legacy comma-list parser/quarantine and `AddDepartmentScope`. 2026-12-08 (0.32): **T1-04 delivered** — tenant-scoped company profile, audited changes, salary-scale bands with explicit gap/overlap/salary validation and `AddCompanyProfileScales`. 2026-12-08 (0.31): **T1-03 delivered** — transactional company onboarding, admin link, shared sector/product links, default matrices and tenant/role checks. 2026-12-08 (0.30): **T1-05/T1-06 delivered** — login/logout, lockout, status/trial server-side, PBKDF2, reset-only legacy gate, 30-day least-privilege trial, reference-tenant denial and `AddIdentityTrial`. 2026-12-08 (0.29): **T1-07/T1-08 delivered** — explicit resource/action policy catalog, permission requirement/handler, 30-flag legacy mapping (22/8 superseded), policy-derived menu and explicit-policy middleware. 2026-12-08 (0.28): **A-003 rebaseline** — D-02/D-06/D-07 resolved; T0-06b conventions/migration closed administratively; T0-06 parent Done; T0-10, T1-01 and T1-02 delivered; T1-03…T1-13 are Ready by prerequisite; T1-14…T1-16 remain prerequisite/ETL gated. No scope change. 2026-12-07 (0.27): **Remediation reconciliation** — child-task count corrected from 5 to 6; stale `D-01` blocker references removed from T0-06b, T2-06 and T2-07 (D-01 approved 2026-12-06); T0-15 moved from Blocked to Ready for owner acceptance while T0-04 remains an optional refresh; added the 90-unit completion accounting. No task was marked Done, no gate was closed, and no scope or acceptance criterion was changed. 2026-12-06 (0.26): **D-03 approved** — pure grade derivation with inclusive bands, explicit gap/overlap/scale/category states, canonical/direct provenance, and incomplete non-calculability; persistence/re-grade integration remains gated by D-02. 2026-12-06 (0.25): **T0-12 route result formally approved** — 19/19 route tests, 0 failed, 0 skipped; `T0-12-ROUTES-001-APPROVAL` recorded; no route or gate change. 2026-12-06 (0.24): **D-01 final approved** — 41 keep / 0 owner-confirmation / 33 dead/archive; 33/33 archive records complete; D-01 closed on snapshot `aaf49d36…`; T0-04 remains only an optional operational refresh. 2026-12-06 (0.23): **T2-08 Done** — canonical PostgreSQL persistence, integer/max-1000 rules, decimal rejection, and direct/incomplete provenance implemented under T2-08-PERSISTENCE-001; D-02/D-04 remain partially open outside T2-08. 2026-12-06 (0.22): **T0-03 approved** — 74-table owner worklist signed 36 keep / 11 owner-confirmation / 27 dead/archive; 27 archive/retention/recoverability records complete; D-01 table-map baseline approved, 11 final business/migration decisions and T0-04 fresh snapshot remain open. 2026-12-06 (0.21): **T0-03 evidence worklist expanded** — 74 rows now carry context/name-reference evidence, plan-33 marker, and blank retention/recoverability fields; all dispositions remain UNRESOLVED. 2026-12-06 (0.20): **T2-08 pure score service implemented** — owner decision T2-08-SCORE-PURE-001 applied; 14/12 factor catalog, null/zero/negative/unknown/overflow behavior, and tests; persistence/limits/rounding remain blocked by D-02/D-04. T0-03 decision D-01-TABLE-MAP-001 recorded but the 11 owner-confirmation rows and archive fields are still missing. 2026-12-06 (0.19): **T0-14 local drill executed and closed** — synthetic PostgreSQL backup/restore, checksum/count verification, post-switch delta detection, writer-lease and file-manifest harnesses; D-08 production policy remains open. 2026-12-06 (0.18): **T0-12 executed and closed** — approved 100-route compatibility catalogue, canonical-host/HTTPS guard, internal redirects, query mapping, 404 policy deferral, and route tests. 2026-12-06 (0.17): **T0-13b executed and closed** — allow-listed log schema, safe scope fields, exception-message removal, W3C trace-context acceptance, metrics-label policy, and EF sensitive-logging test. 2026-12-06 (0.16): **T0-11b executed and closed** — fail-closed runtime configuration validation for deployed environments, non-sensitive failure codes, and startup tests; hosted CI verified; production secret-store selection remains D-08. 2026-12-06 (0.15): **T0-09 executed and closed** — secret/PII scanners with unit tests, dependency vulnerability audit, migration-drift check, branch-protection-compatible job names, and 14-day artifact retention; hosted CI verified. 2026-12-06 (0.14): **T0-09 gates implemented** — secret/PII scanners with unit tests, dependency vulnerability audit, migration-drift check, branch-protection-compatible job names, and 14-day artifact retention. 2026-12-06 (0.13): **T0-08 executed and closed** — deterministic synthetic-only scenario generator, PII/secret guard coverage, and PostgreSQL JSONB load into a disposable fixture schema; no business schema or data-policy decision created. 2026-12-06 (0.12): **T0-07 executed and closed** — golden-master comparator, deterministic ETL rerun harness, cross-tenant matrix, synthetic-fixture guard, and Playwright/axe accessibility scan; CI wired; T0-08/T0-09 unblocked. T0-05b acceptance evidence recorded. 2026-12-06 (0.11): **T0-06a executed and closed** — EF Core/Npgsql baseline, typed options, conditional registration, empty baseline migration, pinned `dotnet-ef` 10.0.15, and PostgreSQL-backed tests. No decision gate was closed and no business schema was created. |
 
 > **No PII or secrets.** Tasks name sensitive tables/columns only to scope controls. No real users, workers, salaries, documents, passwords, keys, or connection strings are included.
 
@@ -46,7 +46,7 @@
 
 - `Ready (pending prerequisites/owner input)` — the task's immediate next action is owner input or preparation; this is **not** implementation approval.
 - `Blocked (gate)` — at least one named decision gate must close before the task can start.
-- `In progress` · `Done` · `Deferred` — execution states. As of 2026-12-08: **40 of 90 task units are Done** (Slice 0: 18 of 21; Slice 1: T1-01…T1-12; Slice 2: T2-08…T2-16; Slice 3: benefits matrix first unit), **0 are Ready**, **50 are Blocked**. No task is In progress or Deferred. **No slice has owner-signed acceptance.** **Reconciliation 2026-12-12:** 39 `Done`, 32 `Delivered`, 19 open (90 units, child units included). The 23 new `Delivered` units were verified against code, tests and merged work in `main`; acceptance, production and unimplemented units remain open ([`BACKLOG_RECONCILIATION_2026-12-12.md`](./BACKLOG_RECONCILIATION_2026-12-12.md)).
+- `In progress` · `Done` · `Deferred` — execution states. As of 2026-12-08: **40 of 90 task units are Done** (Slice 0: 18 of 21; Slice 1: T1-01…T1-12; Slice 2: T2-08…T2-16; Slice 3: benefits matrix first unit), **0 are Ready**, **50 are Blocked**. No task is In progress or Deferred. **No slice has owner-signed acceptance.** **Reconciliation 2026-12-12:** 39 `Done`, 32 `Delivered`, 19 open (90 units, child units included). The 23 new `Delivered` units were verified against code, tests and merged work in `main`; acceptance, production and unimplemented units remain open ([`BACKLOG_RECONCILIATION_2026-12-12.md`](./BACKLOG_RECONCILIATION_2026-12-12.md)). **Scope decisions 2026-12-12:** 7 units `Ready` for implementation, 6 `Deferred` (out of scope by G-01…G-08) and 6 in acceptance/production (T0-15 keeps its historical `Ready` state as an acceptance review); `Done` 39 and `Delivered` 32 unchanged. See [`BACKLOG_GAP_ANALYSIS_2026-12-12.md`](./BACKLOG_GAP_ANALYSIS_2026-12-12.md) §11.
 
 
 ### Reconciliation 2026-12-12 (F4–F11 evidence)
@@ -75,6 +75,32 @@ on 2026-12-12 from evidence in `main` at `2d1fd42` (PR #63–#70, post-merge CI 
 
 The detailed evidence table, caveats and per-slice figures are in
 [`BACKLOG_RECONCILIATION_2026-12-12.md`](./BACKLOG_RECONCILIATION_2026-12-12.md).
+
+### Scope decisions 2026-12-12 (G-01…G-08)
+
+The owner closed the eight decisions proposed in the gap analysis. `Deferred` means out of the
+implementation scope, **not** done; `Ready` means authorized for a small, independently
+verifiable PR.
+
+| ID | Choice | Effect |
+|---|---|---|
+| G-01 | A — job-level payroll | No worker identity; T3-01 stays job-level; T3-10/T3-11/T5-08 operate on job rows |
+| G-02 | A — period-row benefits | T4-01/T4-02/T4-04 deferred; no level axis; T4-08 limited to the current formula |
+| G-03 | A — per-evaluation competencies | T5-01 deferred; the `CatalogItem` competency catalog is not linked |
+| G-04 | A — no salary-increase workflow | T5-08 deferred; DES-6 snapshot plus manual payroll step |
+| G-05 | B — job-level indicators + legacy quartiles | T3-10/T3-11 ready; quartiles labelled “cuartil”, never “percentile” |
+| G-06 | B — CSV exports | T3-15 ready; allowlist, tenant scope and download audit; no XLSX/PDF |
+| G-07 | A — no import CSV archive | T3-05 caveat closed as accepted (streaming, no salary CSV at rest) |
+| G-08 | B — local synthetic backfill only | T3-13 ready; T3-14 (bands/results production ETL) deferred until C + G-EVID |
+
+| Disposition | Units | Count |
+|---|---|---:|
+| Ready | T3-10, T3-11, T3-12, T3-13, T3-15, T4-08, T5-11 | 7 |
+| Deferred | T3-14, T4-01, T4-02, T4-04, T5-01, T5-08 | 6 |
+| Acceptance / production | T0-04, T0-11, T0-15, T3-16, T4-09, T5-12 | 6 |
+
+`T0-15` keeps its historical `Ready` state because it is an acceptance review, but it is counted in the six acceptance/production units, not in the seven implementation-ready units. The bounded PR plan is in the gap analysis §12. No unit is promoted to `Done` by this record.
+
 
 ---
 
@@ -935,7 +961,7 @@ A **task unit** is one top-level task or one child task: 84 + 6 = **90 units**. 
 
 - **Layer:** `Bplaboral.Domain`, `Bplaboral.Infrastructure`
 - **Depends on:** T2-16 · **Parallel:** no
-- **Status:** **Delivered (2026-12-12, RC-2026-12-12)** — implementation and tests in `main`; slice acceptance pending (T3-16). Evidence: `PayrollEntry` model and FKs, `PayrollDomainTests`, `PayrollTests`, `PiiRedactionTests`. Caveat: retention fixed by D-08 (7 days); production purge not executed.
+- **Status:** **Delivered (2026-12-12, RC-2026-12-12)** — implementation and tests in `main`; slice acceptance pending (T3-16). Evidence: `PayrollEntry` model and FKs, `PayrollDomainTests`, `PayrollTests`, `PiiRedactionTests`. Caveat: retention fixed by D-08 (7 days); production purge not executed. G-01 A: job-level payroll accepted; worker-level identity is out of scope.
 - **Evidence:** `matriz_nomina` 23 columns; `nombre`, `documento`, `genero`, `fecha_ingreso`, `sueldo_base`, `sueldomensual`, `paqueteanual`, `factor`, `id_tipodivisa`, `montodivisa`, `periodo`; 315 rows; 152 on tenant 0; 155 orphan company refs.
 - **Gates:** **D-01**, **D-06**; D-05 for components.
 - **Tests:** D — PII classification/invariants; PG — constraints/encryption; W — n/a; GM — n/a; ETL — n/a; SEC — PII access/logging; A11Y — n/a.
@@ -991,7 +1017,7 @@ A **task unit** is one top-level task or one child task: 84 + 6 = **90 units**. 
 
 - **Layer:** `Bplaboral.Infrastructure`, `Bplaboral.Application`
 - **Depends on:** T3-04 · **Parallel:** yes
-- **Status:** **Delivered (2026-12-12, RC-2026-12-12)** — implementation and tests in `main`; slice acceptance pending (T3-16). Evidence: `PayrollImportService` staging and SHA-256 idempotent replay, `PayrollImportTests`. Caveat: the uploaded CSV is processed in memory; no retained upload store was introduced.
+- **Status:** **Delivered (2026-12-12, RC-2026-12-12)** — implementation and tests in `main`; slice acceptance pending (T3-16). Evidence: `PayrollImportService` staging and SHA-256 idempotent replay, `PayrollImportTests`. Caveat closed by G-07 A: streaming without archive accepted; no salary CSV at rest.
 - **Evidence:** `matriz-nomina/importar.php:7-22` (client JSON, no transaction); `class.crud.php:1075-1330` (auto-creates departments/cargos; partial writes; factor comma string).
 - **Gates:** **D-01**, **D-05**.
 - **Tests:** D — n/a; PG — staged import; W — upload; GM — n/a; ETL — idempotency/counts/checksums/orphans; SEC — upload/PII; A11Y — upload form.
@@ -1019,7 +1045,7 @@ A **task unit** is one top-level task or one child task: 84 + 6 = **90 units**. 
 
 - **Layer:** `Bplaboral.Domain`, `Bplaboral.Infrastructure`
 - **Depends on:** T3-01 · **Parallel:** yes
-- **Status:** **Delivered (2026-12-12, RC-2026-12-12)** — implementation and tests in `main`; slice acceptance pending (T3-16). Evidence: `SalaryBandParameter` per tenant/category and `SalaryBandService`, `ValuationAndBandsTests`. Caveat: no dedicated edit-audit table; only `CreatedAt`/`UpdatedAt`.
+- **Status:** **Delivered (2026-12-12, RC-2026-12-12)** — implementation and tests in `main`; slice acceptance pending (T3-16). Evidence: `SalaryBandParameter` per tenant/category and `SalaryBandService`, `ValuationAndBandsTests`. Caveat: no dedicated edit-audit table; only `CreatedAt`/`UpdatedAt`. Audit planned as Wave 1 (PR-1).
 - **Evidence:** `matriz_jerarquizacion` 20 columns/91 rows; `index.php:47-73` defaults (min salary −20%, 50% grade, 90% step); `get_sueldomin` (`MIN(salary) - 20%`); `insert-empresa/class.crud.php:297` default row.
 - **Gates:** **D-04**.
 - **Tests:** D — band state/invariants; PG — tenant/category uniqueness; W — n/a; GM — n/a; ETL — n/a; SEC — tenant; A11Y — n/a.
@@ -1062,7 +1088,7 @@ A **task unit** is one top-level task or one child task: 84 + 6 = **90 units**. 
 
 - **Layer:** `Bplaboral.Application`, `Bplaboral.Domain`
 - **Depends on:** T3-09 · **Parallel:** yes
-- **Status:** **Blocked (D-04)**
+- **Status:** **Ready (2026-12-12, G-05 B)** — job-level indicator catalog authorized (headcount, salary sum/avg/min/max, total cost, compa-ratio, tenure); definitions, units, null and rounding rules are signed inside PR-4; no schema change expected.
 - **Evidence:** `matriz-resultados/class.crud.php:2728-2805` (`SUM`, `AVG`, headcount, `TIMESTAMPDIFF` tenure, currency sums 233/68, `FORMAT(...,'de_DE')`).
 - **Gates:** **D-04**.
 - **Tests:** D — indicator formulas/nulls; PG — queries; W — n/a; GM — indicator cases; ETL — n/a; SEC — tenant; A11Y — n/a.
@@ -1076,7 +1102,7 @@ A **task unit** is one top-level task or one child task: 84 + 6 = **90 units**. 
 
 - **Layer:** `Bplaboral.Application`, `Bplaboral.Web`
 - **Depends on:** T3-09 · **Parallel:** yes
-- **Status:** **Blocked (D-04)**
+- **Status:** **Ready (2026-12-12, G-05 B)** — legacy quartiles 25/50/75 with `99 = todos`, labelled **“cuartil”** and never “percentile”; job-level rows; implementation in PR-5.
 - **Evidence:** `matriz-resultados/class.crud.php:2486-2575` (max `paqueteanual`, buckets 75/50/25%, `99` = all); `percentiles.php` 651 lines.
 - **Gates:** **D-04**.
 - **Tests:** D — bucket boundaries; PG — query correctness; W — labels/empty; GM — bucket cases; ETL — n/a; SEC — tenant/dept scope; A11Y — tables/charts.
@@ -1090,7 +1116,7 @@ A **task unit** is one top-level task or one child task: 84 + 6 = **90 units**. 
 
 - **Layer:** `tests/Bplaboral.UnitTests`, `tests/Bplaboral.IntegrationTests`; `Bplaboral.Infrastructure` capture tool
 - **Depends on:** T3-08…T3-11 · **Parallel:** no
-- **Status:** **Blocked (D-04, D-05)**
+- **Status:** **Ready (2026-12-12, W1-A)** — golden-master campaign for payroll/bands/results on the existing harness; test-only, PR-2. No schema or runtime change.
 - **Evidence:** `constitution.md:68` (capture inputs/intermediates/outputs/rounding/nulls), `:131`.
 - **Gates:** **D-04**, **D-05**.
 - **Tests:** GM — bands, indicators, percentiles, rounding, nulls; D — same; PG — persisted; W — n/a; ETL — capture rerun; SEC — no PII; A11Y — n/a.
@@ -1104,7 +1130,7 @@ A **task unit** is one top-level task or one child task: 84 + 6 = **90 units**. 
 
 - **Layer:** `Bplaboral.Application`, `Bplaboral.Infrastructure`
 - **Depends on:** T3-02, T3-09 · **Parallel:** yes
-- **Status:** **Blocked (D-04)**
+- **Status:** **Ready (2026-12-12, G-08 B)** — local synthetic backfill with a month-code mapping table and an unresolved-code report; no production execution (G-EVID/cutover closed); PR-7.
 - **Evidence:** `matriz_nomina.periodo` month codes; no PHP reads; `matrizcalculo`/`matrizresultados` orphan snapshots; `periodos` benefits.
 - **Gates:** **D-04**.
 - **Tests:** D — period selection rules; PG — historical query; W — period filter; GM — historical cases; ETL — backfill; SEC — tenant; A11Y — filter.
@@ -1118,7 +1144,7 @@ A **task unit** is one top-level task or one child task: 84 + 6 = **90 units**. 
 
 - **Layer:** `Bplaboral.Infrastructure`
 - **Depends on:** T3-01…T3-13 · **Parallel:** no
-- **Status:** **Blocked (D-01, D-04, D-05, D-06)**
+- **Status:** **Deferred (2026-12-12, G-08 B)** — bands/results production ETL is out of the approved scope; reviving it requires option C plus G-EVID/cutover authorization.
 - **Evidence:** 315 payroll rows (152 on 0), 44 ordering violations, 90 factor mismatches, 155 orphan company refs; 91 band rows; `matriz_resultados` 91; old snapshots 144/152/210.
 - **Gates:** **D-01**, **D-04**, **D-05**, **D-06**.
 - **Tests:** D — n/a; PG — staged import; W — n/a; GM — imported sample parity; ETL — idempotency/counts/checksums/zero dates/encoding/orphans; SEC — PII-safe; A11Y — n/a.
@@ -1132,7 +1158,7 @@ A **task unit** is one top-level task or one child task: 84 + 6 = **90 units**. 
 
 - **Layer:** `Bplaboral.Application`, `Bplaboral.Web`
 - **Depends on:** T3-09…T3-14 · **Parallel:** yes
-- **Status:** Blocked (D-04)
+- **Status:** **Ready (2026-12-12, G-06 B)** — CSV export with column allowlist, tenant scope, `Results.Read`/`Payroll.Read` and a download-audit row; no XLSX/PDF; PR-6.
 - **Evidence:** legacy matrices/exports; `constitution.md:105` (exports tested for tenant), `:111` (uploads/downloads).
 - **Gates:** **D-04**; D-08 for retention.
 - **Tests:** D — export scope; PG — query; W — download; GM — n/a; ETL — n/a; SEC — cross-tenant export/PII; A11Y — export UI.
@@ -1164,7 +1190,7 @@ A **task unit** is one top-level task or one child task: 84 + 6 = **90 units**. 
 
 - **Layer:** `Bplaboral.Domain`, `Bplaboral.Infrastructure`
 - **Depends on:** T1-16 · **Parallel:** yes
-- **Status:** Blocked (D-06)
+- **Status:** **Deferred (2026-12-12, G-02 A)** — organizational-level model out of scope; the approved BEN model is period-row based.
 - **Evidence:** `nivel_organizativo` (7 columns; 16 rows; 7 on 83); `matriz-beneficios/class.crud.php:197-225`; tenant-scoped.
 - **Gates:** **D-06**.
 - **Tests:** D — ordering/uniqueness; PG — tenant constraints; W — n/a; GM — n/a; ETL — n/a; SEC — tenant; A11Y — n/a.
@@ -1178,7 +1204,7 @@ A **task unit** is one top-level task or one child task: 84 + 6 = **90 units**. 
 
 - **Layer:** `Bplaboral.Domain`, `Bplaboral.Infrastructure`
 - **Depends on:** T4-01 · **Parallel:** yes
-- **Status:** Blocked (D-06)
+- **Status:** **Deferred (2026-12-12, G-02 A)** — benefit catalog out of scope; period-row benefits accepted.
 - **Evidence:** `beneficios` (7 columns; 36 rows; 34 Fijo/2 Ocasional; 17 on 83); `matriz-beneficios/class.crud.php:182-195`.
 - **Gates:** **D-06**, D-04 (calculation).
 - **Tests:** D — type/status rules; PG — tenant uniqueness; W — n/a; GM — n/a; ETL — n/a; SEC — tenant; A11Y — n/a.
@@ -1206,7 +1232,7 @@ A **task unit** is one top-level task or one child task: 84 + 6 = **90 units**. 
 
 - **Layer:** `Bplaboral.Application`, `Bplaboral.Infrastructure`
 - **Depends on:** T4-02, T4-03 · **Parallel:** no
-- **Status:** Blocked (D-06)
+- **Status:** **Deferred (2026-12-12, G-02 A)** — benefit-to-level assignment out of scope; no level axis.
 - **Evidence:** `beneficios_nivel_organizativo` (3 columns; 103 rows; period 6 has 47); `matriz-beneficios/class.crud.php:229-305`; 14 orphan level refs, 24 orphan benefit refs.
 - **Gates:** **D-06**.
 - **Tests:** D — assignment invariants; PG — unique/foreign keys; W — n/a; GM — n/a; ETL — orphan quarantine; SEC — tenant; A11Y — n/a.
@@ -1234,7 +1260,7 @@ A **task unit** is one top-level task or one child task: 84 + 6 = **90 units**. 
 
 - **Layer:** `Bplaboral.Web`
 - **Depends on:** T4-01, T4-02, T4-03, T4-04, T4-05 · **Parallel:** no
-- **Status:** **Delivered (2026-12-12, RC-2026-12-12)** — implementation and tests in `main`; slice acceptance pending (T4-09). Evidence: React benefit matrix (`/app/beneficios`), `Mutations.test.tsx`, axe in CI. Caveat: the matrix has no organizational-level axis because T4-01/T4-02/T4-04 are not modelled.
+- **Status:** **Delivered (2026-12-12, RC-2026-12-12)** — implementation and tests in `main`; slice acceptance pending (T4-09). Evidence: React benefit matrix (`/app/beneficios`), `Mutations.test.tsx`, axe in CI. G-02 A: level axis out of scope; the period-row matrix is the approved model.
 - **Evidence:** `matriz-beneficios/index.php` 1,383 lines; `constitution.md:116-122`.
 - **Gates:** D-04, D-06, D-07.
 - **Tests:** D — n/a; PG — n/a; W — flows; GM — n/a; ETL — n/a; SEC — authz/tenant; A11Y — scans.
@@ -1262,7 +1288,7 @@ A **task unit** is one top-level task or one child task: 84 + 6 = **90 units**. 
 
 - **Layer:** `tests/Bplaboral.UnitTests`, `tests/Bplaboral.IntegrationTests`
 - **Depends on:** T4-05 · **Parallel:** no
-- **Status:** **Blocked (D-04)**
+- **Status:** **Ready (2026-12-12, W1-A)** — golden masters for the current benefit formula (amount × headcount × frequency); no level axis (G-02 A); PR-3.
 - **Evidence:** `constitution.md:68`, `:131`; observed total/difference formula only on screen.
 - **Gates:** **D-04**.
 - **Tests:** GM — fixed/occasional, zero, frequency, budget negative; D — same; PG — persistence; W — n/a; ETL — capture; SEC — n/a; A11Y — n/a.
@@ -1293,7 +1319,7 @@ A **task unit** is one top-level task or one child task: 84 + 6 = **90 units**. 
 
 - **Layer:** `Bplaboral.Domain`, `Bplaboral.Infrastructure`
 - **Depends on:** T1-16 · **Parallel:** yes
-- **Status:** Blocked (D-06)
+- **Status:** **Deferred (2026-12-12, G-03 A)** — competency catalog out of scope; per-evaluation competencies accepted.
 - **Evidence:** `competencias` (7 columns; 72 rows; 70 on 83); `evaluacion_desempeno/class.crud.php:505-517`; `cargos/class.crud.php:1284-1298`.
 - **Gates:** **D-06**.
 - **Tests:** D — visibility/uniqueness; PG — tenant/shared; W — n/a; GM — n/a; ETL — n/a; SEC — no cross-tenant; A11Y — n/a.
@@ -1391,7 +1417,7 @@ A **task unit** is one top-level task or one child task: 84 + 6 = **90 units**. 
 
 - **Layer:** `Bplaboral.Application`, `Bplaboral.Infrastructure`, `Bplaboral.Web`
 - **Depends on:** T5-05, T5-07 · **Parallel:** no
-- **Status:** **Blocked (D-04)**
+- **Status:** **Deferred (2026-12-12, G-04 A)** — salary-increase workflow out of scope; DES-6 snapshot plus manual payroll step accepted.
 - **Evidence:** `matriz_desempeno` (`aumento_propuesto`, `aumento_aprobado`, `nuevo_sueldo_base_*`, `efectivo_a_partir`, `bonos`, `moneda_bono`); `matriz-desempeno/class.crud.php:1446-1516` (raw SQL string echoed; wrong return); UI `index.php:435-466`.
 - **Gates:** **D-04**.
 - **Tests:** D — state machine/rounding; PG — audit/persistence; W — propose/approve; GM — cases; ETL — n/a; SEC — privilege/self-approval; A11Y — forms.
@@ -1434,7 +1460,7 @@ A **task unit** is one top-level task or one child task: 84 + 6 = **90 units**. 
 
 - **Layer:** `tests/Bplaboral.UnitTests`, `tests/Bplaboral.IntegrationTests`
 - **Depends on:** T5-05…T5-08 · **Parallel:** no
-- **Status:** **Blocked (D-04)**
+- **Status:** **Ready (2026-12-12, W1-A)** — performance golden masters (synthetic, limited); PR-3.
 - **Evidence:** `constitution.md:68`, `:131` (golden-master and no-inferred-formula requirements) and snapshot data thinness (43 matrix rows / 1 evaluation; 42/43 competency scores null; categories are placeholders).
 - **Gates:** **D-04**.
 - **Tests:** GM — synthetic objective/competency cases, zero tasks, boundary weights; D — same; PG — persistence; W — n/a; ETL — capture; SEC — n/a; A11Y — n/a.
