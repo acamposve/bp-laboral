@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Json;
 
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
@@ -11,9 +12,9 @@ namespace Bplaboral.WebTests;
 
 /// <summary>
 /// Valuation and salary-band coverage after the Razor retirement (A-004/UI-6): both screens are
-/// React routes, the retired URLs answer one permanent redirect with no content, the valuation
-/// write moved to /api/v1, and the salary-band parameters — which still have no API command —
-/// keep their antiforgery-protected form action. Synthetic hosts only.
+/// React routes, the retired URLs answer one permanent redirect with no content, and since F5 the
+/// valuation write and the salary-band parameters are both <c>/api/v1</c> commands — no Razor form
+/// action remains. Synthetic hosts only.
 /// </summary>
 public sealed class ValuationEndpointTests
 {
@@ -56,21 +57,21 @@ public sealed class ValuationEndpointTests
         using WebApplicationFactory<Program> factory = CreateFactory();
         using HttpClient client = CreateClient(factory, "customer-a");
 
-        HttpResponseMessage response = await client.PostAsync(
-            "/bandas/Administrative",
-            new FormUrlEncodedContent(new Dictionary<string, string>
+        // F5 moved the parameter form to POST /api/v1/salary-bands/{category}; the retired Razor
+        // action is gone, so the antiforgery requirement is the JSON API's own.
+        HttpResponseMessage response = await client.PostAsJsonAsync(
+            "/api/v1/salary-bands/1",
+            new
             {
-                ["minimumSalary"] = "1000",
-                ["growthPercent"] = "50",
-                ["progressionPercent"] = "90",
-                ["annualMinimumSalary"] = "12000",
-                ["annualGrowthPercent"] = "50",
-                ["annualProgressionPercent"] = "90",
-            }));
+                minimumSalary = 1000m,
+                growthRate = 0.5m,
+                progressionRate = 0.9m,
+                annualMinimumSalary = 12000m,
+                annualGrowthRate = 0.5m,
+                annualProgressionRate = 0.9m,
+            });
 
-        Assert.True(
-            response.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.BadRequest,
-            $"Unexpected status without antiforgery token: {response.StatusCode}");
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
     private static HttpClient CreateClient(WebApplicationFactory<Program> factory, string principal)

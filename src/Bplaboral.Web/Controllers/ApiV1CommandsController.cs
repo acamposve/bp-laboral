@@ -9,6 +9,7 @@ using Bplaboral.Application.Payroll;
 using Bplaboral.Application.Performance;
 using Bplaboral.Application.Valuation;
 using Bplaboral.Domain.Departments;
+using Bplaboral.Domain.Valuation;
 using Bplaboral.Web.Models;
 
 using Microsoft.AspNetCore.Authorization;
@@ -341,6 +342,69 @@ public sealed class ApiV1CommandsController : ControllerBase
         }
 
         return this.Ok(ToView(result.Valuation));
+    }
+
+    // ---------------------------------------------------------------- salary bands and results
+
+    /// <summary>
+    /// BAN-4…BAN-7: replaces the tenant/category band parameters and answers with the same
+    /// projection as <c>GET /api/v1/salary-bands/{category}</c>. The recalculation of every band
+    /// stays on the server (BAN-2/BAN-3); the client only sends the six configured rates.
+    /// </summary>
+    [HttpPost("salary-bands/{category}")]
+    [Authorize(Policy = AuthorizationPolicies.SalaryBandsManage)]
+    [ValidateAntiForgeryToken]
+    public async Task<ActionResult<ApiSalaryBandView>> SaveSalaryBandParameters(
+        ValuationCategory category,
+        [FromBody] ApiSaveSalaryBandParametersRequest request,
+        CancellationToken cancellationToken)
+    {
+        ISalaryBandService? service = this.services.GetService<ISalaryBandService>();
+        if (service is null) return this.ServiceUnavailable();
+
+        SalaryBandResult result = await service.SetAsync(
+            category,
+            request.MinimumSalary,
+            request.GrowthRate,
+            request.ProgressionRate,
+            request.AnnualMinimumSalary,
+            request.AnnualGrowthRate,
+            request.AnnualProgressionRate,
+            cancellationToken);
+        if (result.Outcome != SalaryBandOutcome.Success || result.Parameters is null || result.Calculation is null)
+        {
+            return this.SalaryBandProblem(result.Outcome);
+        }
+
+        return this.Ok(ApiDomainProjections.SalaryBands(result));
+    }
+
+    /// <summary>
+    /// RES-5/RES-7: sets the period's sales and budget and answers with the recalculated result
+    /// view, so every difference and ratio still comes from the server.
+    /// </summary>
+    [HttpPost("results/{periodId:long}/inputs")]
+    [Authorize(Policy = AuthorizationPolicies.ResultsManage)]
+    [ValidateAntiForgeryToken]
+    public async Task<ActionResult<ApiCompensationResultView>> SaveResultInputs(
+        long periodId,
+        [FromBody] ApiSaveResultInputsRequest request,
+        CancellationToken cancellationToken)
+    {
+        ICompensationResultService? service = this.services.GetService<ICompensationResultService>();
+        if (service is null) return this.ServiceUnavailable();
+
+        CompensationResult result = await service.SetInputsAsync(
+            periodId,
+            request.Sales,
+            request.Budget,
+            cancellationToken);
+        if (result.Outcome != CompensationResultOutcome.Success || result.View is null)
+        {
+            return this.ResultProblem(result.Outcome);
+        }
+
+        return this.Ok(ApiDomainProjections.Results(result));
     }
 
     // ---------------------------------------------------------------- periods
@@ -783,6 +847,31 @@ public sealed class ApiV1CommandsController : ControllerBase
                 _ => (StatusCodes.Status400BadRequest, "Operación rechazada", "No se pudo guardar la valoración."),
             },
             "valuation_" + result.Outcome.ToString().ToLowerInvariant());
+
+    private ActionResult<ApiSalaryBandView> SalaryBandProblem(SalaryBandOutcome outcome) =>
+        this.ProblemFor(
+            outcome switch
+            {
+                SalaryBandOutcome.NotFound => (StatusCodes.Status409Conflict, "Empresa no configurada", "La empresa del tenant no está configurada."),
+                SalaryBandOutcome.ScaleMissing => (StatusCodes.Status409Conflict, "Escala no configurada", "La escala salarial de la categoría no tiene grados configurados."),
+                SalaryBandOutcome.InvalidParameters => (StatusCodes.Status400BadRequest, "Parámetros no válidos", "El mínimo debe ser mayor que cero y los porcentajes no pueden ser negativos."),
+                SalaryBandOutcome.NotAuthenticated => (StatusCodes.Status401Unauthorized, "No autenticado", "La operación requiere una sesión válida."),
+                SalaryBandOutcome.ReferenceTenant => (StatusCodes.Status403Forbidden, "Tenant de referencia", "El tenant activo es de referencia y no admite escrituras."),
+                _ => (StatusCodes.Status400BadRequest, "Operación rechazada", "No se pudieron guardar los parámetros de bandas."),
+            },
+            "salary_bands_" + outcome.ToString().ToLowerInvariant());
+
+    private ActionResult<ApiCompensationResultView> ResultProblem(CompensationResultOutcome outcome) =>
+        this.ProblemFor(
+            outcome switch
+            {
+                CompensationResultOutcome.PeriodNotFound => (StatusCodes.Status404NotFound, "Periodo no encontrado", "El periodo no existe en el tenant activo."),
+                CompensationResultOutcome.InvalidInput => (StatusCodes.Status400BadRequest, "Insumos no válidos", "Las ventas y el presupuesto no pueden ser negativos."),
+                CompensationResultOutcome.NotAuthenticated => (StatusCodes.Status401Unauthorized, "No autenticado", "La operación requiere una sesión válida."),
+                CompensationResultOutcome.ReferenceTenant => (StatusCodes.Status403Forbidden, "Tenant de referencia", "El tenant activo es de referencia y no admite escrituras."),
+                _ => (StatusCodes.Status400BadRequest, "Operación rechazada", "No se pudieron guardar los insumos de resultados."),
+            },
+            "results_" + outcome.ToString().ToLowerInvariant());
 
     private ActionResult<ApiPeriodView> PeriodProblem(PeriodOutcome outcome) =>
         this.ProblemFor(

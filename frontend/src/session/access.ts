@@ -5,6 +5,8 @@ export type Permission =
   | "Departments.Manage"
   | "Jobs.Manage"
   | "Valuation.Manage"
+  | "SalaryBands.Manage"
+  | "Results.Manage"
   | "Payroll.Manage"
   | "Benefits.Manage"
   | "Performance.Manage"

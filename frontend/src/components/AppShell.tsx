@@ -43,6 +43,18 @@ export function AppShell() {
             <li>
               <NavLink to="/desempeno">Desempeño</NavLink>
             </li>
+            <li>
+              <NavLink to="/empresa">Empresa</NavLink>
+            </li>
+            <li>
+              <NavLink to="/administracion">Administración</NavLink>
+            </li>
+            <li>
+              <NavLink to="/catalogos">Catálogos</NavLink>
+            </li>
+            <li>
+              <NavLink to="/cuenta">Mi cuenta</NavLink>
+            </li>
             {!session ? (
               <li>
                 <NavLink to="/sesion">Sesión</NavLink>

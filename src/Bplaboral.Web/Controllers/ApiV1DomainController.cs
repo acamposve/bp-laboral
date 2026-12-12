@@ -102,23 +102,7 @@ public sealed class ApiV1DomainController : ControllerBase
             return this.NotFound();
         }
 
-        return this.Ok(new ApiSalaryBandView(
-            category.ToString(),
-            result.Parameters.MinimumSalary,
-            result.Parameters.GrowthRate,
-            result.Parameters.ProgressionRate,
-            result.Parameters.AnnualMinimumSalary,
-            result.Parameters.AnnualGrowthRate,
-            result.Parameters.AnnualProgressionRate,
-            result.Calculation.Population,
-            result.Calculation.Rows.Select(row => new ApiSalaryBandRowView(
-                row.GradeOrdinal,
-                row.MonthlyMinimum,
-                row.MonthlyMidpoint,
-                row.MonthlyMaximum,
-                row.AnnualMinimum,
-                row.AnnualMidpoint,
-                row.AnnualMaximum)).ToArray()));
+        return this.Ok(ApiDomainProjections.SalaryBands(result));
     }
 
     [HttpGet("periods/{kind}")]
@@ -276,30 +260,7 @@ public sealed class ApiV1DomainController : ControllerBase
             return this.NotFound();
         }
 
-        return this.Ok(new ApiCompensationResultView(
-            result.View.PeriodId,
-            result.View.PeriodName,
-            result.View.Sales,
-            result.View.Budget,
-            result.View.TotalCost,
-            result.View.SalesDifference,
-            result.View.SalesRatio,
-            result.View.BudgetDifference,
-            result.View.Rows.Select(row => new ApiCompensationResultRowView(
-                row.JobRoleId,
-                row.JobName,
-                row.DepartmentName,
-                row.AnnualCost,
-                row.Grade,
-                row.RangeBucket,
-                row.BandMidpoint,
-                row.BandMaximum,
-                row.AbsoluteDifference,
-                row.CompaRatio,
-                row.Tenure,
-                row.SalesDifference,
-                row.SalesRatio,
-                row.BudgetDifference)).ToArray()));
+        return this.Ok(ApiDomainProjections.Results(result));
     }
 
     private ObjectResult ServiceUnavailable() =>

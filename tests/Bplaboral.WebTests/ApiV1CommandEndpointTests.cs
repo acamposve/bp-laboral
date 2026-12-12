@@ -34,6 +34,8 @@ public sealed class ApiV1CommandEndpointTests
         { "POST", "/api/v1/valuations/1/detailed" },
         { "POST", "/api/v1/valuations/1/direct" },
         { "POST", "/api/v1/valuations/1/recalculate" },
+        { "POST", "/api/v1/salary-bands/1" },
+        { "POST", "/api/v1/results/1/inputs" },
         { "POST", "/api/v1/periods" },
         { "POST", "/api/v1/periods/1/close" },
         { "POST", "/api/v1/periods/1/reopen" },
@@ -191,20 +193,27 @@ public sealed class ApiV1CommandEndpointTests
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
 
-    [Fact]
-    public async Task Transitional_mvc_writes_are_also_read_only_for_reference_tenants()
+    /// <summary>
+    /// F5 closed the UI-6 write gap: the salary-band parameter form and the result sales/budget
+    /// form are now <c>/api/v1</c> commands, so their retired Razor POST actions must not exist at
+    /// all — a 403 would mean the old write path is still reachable.
+    /// </summary>
+    [Theory]
+    [InlineData("/bandas/Administrative")]
+    [InlineData("/resultados/1/ventas-presupuesto")]
+    public async Task Retired_razor_write_actions_no_longer_exist(string retiredPath)
     {
         using WebApplicationFactory<Program> factory = CreateFactory();
         using HttpClient client = CreateClient(factory, "reference-admin");
         string csrf = await GetCsrfTokenAsync(client);
 
-        // UI-6 keeps two Razor write actions until their /api/v1 commands exist; they must obey
-        // the same A-003/D-06 rule instead of becoming a bypass around the JSON API guard.
-        HttpResponseMessage response = await SendWithCsrfAsync(client, "POST", "/bandas/Administrative", csrf);
+        HttpResponseMessage response = await SendWithCsrfAsync(client, "POST", retiredPath, csrf);
 
-        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
-        using var problem = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync());
-        Assert.Equal("reference_tenant_read_only", problem.RootElement.GetProperty("code").GetString());
+        // 404 when no route matches and 405 when only the static-asset fallback matches: either
+        // way no MVC action accepts the request. A 403 would mean the old write path still exists.
+        Assert.True(
+            response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.MethodNotAllowed,
+            $"The retired write action still answered: {response.StatusCode}");
     }
 
     private static async Task<string> GetCsrfTokenAsync(HttpClient client)

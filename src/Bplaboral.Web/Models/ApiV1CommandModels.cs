@@ -219,6 +219,46 @@ public sealed class ApiRateCompetencyRequest
     public int Rango { get; set; }
 }
 
+/// <summary>
+/// BAN-4…BAN-7: explicit tenant/category salary-band parameters. The rates travel as fractions,
+/// exactly the unit the read projection returns, so the SPA can round-trip a
+/// <c>GET /api/v1/salary-bands/{category}</c> payload into this command without a conversion.
+/// Percentages are a label the form renders; they are never a second computation.
+/// </summary>
+public sealed class ApiSaveSalaryBandParametersRequest
+{
+    [Range(typeof(decimal), "0", "1000000000")]
+    public decimal MinimumSalary { get; set; }
+
+    [Range(typeof(decimal), "0", "1000000000")]
+    public decimal GrowthRate { get; set; }
+
+    [Range(typeof(decimal), "0", "1000000000")]
+    public decimal ProgressionRate { get; set; }
+
+    [Range(typeof(decimal), "0", "1000000000")]
+    public decimal AnnualMinimumSalary { get; set; }
+
+    [Range(typeof(decimal), "0", "1000000000")]
+    public decimal AnnualGrowthRate { get; set; }
+
+    [Range(typeof(decimal), "0", "1000000000")]
+    public decimal AnnualProgressionRate { get; set; }
+}
+
+/// <summary>
+/// RES-5/RES-7: sales and budget are the only result inputs the tenant supplies; every difference
+/// and ratio is derived on the server. Negative amounts are rejected by the use case.
+/// </summary>
+public sealed class ApiSaveResultInputsRequest
+{
+    [Range(typeof(decimal), "0", "1000000000")]
+    public decimal Sales { get; set; }
+
+    [Range(typeof(decimal), "0", "1000000000")]
+    public decimal Budget { get; set; }
+}
+
 /// <summary>Result of a department mutation, using the same field names as the read projection.</summary>
 public sealed record ApiDepartmentCommandView(long Id, string Name, string Category, bool IsActive);
 

@@ -1,5 +1,6 @@
 import { Banner } from "../components/Status";
 import { DataState, PageHeader, ScoreBar, Section, useDomainData } from "../components/domain/DomainUI";
+import { ResultInputsPanel, SalaryBandParametersPanel } from "../components/domain/BandsResultsPanels";
 import { DepartmentPanel, DescriptionPanel, JobPanel, JobUpdatePanel, ValuationPanel } from "../components/domain/Mutations";
 import { BenefitPanel, PayrollPanel, PerformancePanel, PeriodPanel } from "../components/domain/OperationMutations";
 import { getBenefits, getOrganization, getPayroll, getPerformance, getPeriods, getResults, getSalaryBands, getValuations } from "../api/domain";
@@ -102,7 +103,7 @@ export function ValuationPage() {
 }
 
 export function BandsPage() {
-  const { data, loading, error } = useDomainData(
+  const { data, loading, error, reload } = useDomainData(
     async () => ({ administrative: await getSalaryBands(1), workshop: await getSalaryBands(2) }),
     [],
   );
@@ -131,6 +132,13 @@ export function BandsPage() {
             </tbody>
           </table>
         </Section>
+      ))}
+      {bands.map((band) => (
+        <SalaryBandParametersPanel
+          key={band.category}
+          band={band}
+          onSaved={reload}
+        />
       ))}
     </section>
   );
@@ -166,6 +174,14 @@ export function ResultsPage() {
               ))}
             </tbody>
           </table>
+          {periodId ? (
+            <ResultInputsPanel
+              key={periodId}
+              periodId={periodId}
+              result={result.data}
+              onSaved={result.reload}
+            />
+          ) : null}
         </>
       ) : null}
     </section>

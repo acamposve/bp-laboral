@@ -1,6 +1,7 @@
 import { api } from "./client";
 import { ApiError } from "./session";
 
+import type { CompensationResult, SalaryBand } from "./domain";
 import type { components } from "./schema";
 
 export type DepartmentCommand = components["schemas"]["ApiDepartmentCommandView"];
@@ -24,6 +25,8 @@ export type UpdatePayrollInput = components["schemas"]["ApiUpdatePayrollEntryReq
 export type CreateBenefitInput = components["schemas"]["ApiCreateBenefitRequest"];
 export type UpdateBenefitInput = components["schemas"]["ApiBenefitRequest"];
 export type CreatePerformanceInput = components["schemas"]["ApiCreatePerformanceEvaluationRequest"];
+export type SalaryBandParametersInput = components["schemas"]["ApiSaveSalaryBandParametersRequest"];
+export type ResultInputsInput = components["schemas"]["ApiSaveResultInputsRequest"];
 
 /**
  * Status-to-message map for authorized mutations. The server returns sanitized
@@ -207,6 +210,36 @@ export async function createBenefit(input: CreateBenefitInput): Promise<BenefitC
 export async function updateBenefit(benefitId: number, input: UpdateBenefitInput): Promise<BenefitCommand> {
   const { data, response } = await api.PUT("/api/v1/benefits/{benefitId}", {
     params: { path: { benefitId } },
+    body: input,
+  });
+  return ensure(data, response);
+}
+
+// ---------------------------------------------------------------- salary bands and results
+
+/**
+ * BAN-4…BAN-7: the six configured rates travel as fractions — the same unit the read projection
+ * returns — so a saved band round-trips back into the form without a unit change. Every band,
+ * midpoint and maximum is recalculated by the server.
+ */
+export async function saveSalaryBandParameters(
+  category: 1 | 2,
+  input: SalaryBandParametersInput,
+): Promise<SalaryBand> {
+  const { data, response } = await api.POST("/api/v1/salary-bands/{category}", {
+    params: { path: { category } },
+    body: input,
+  });
+  return ensure(data, response);
+}
+
+/** RES-5/RES-7: sales and budget only; the recalculated result view comes back from the server. */
+export async function saveResultInputs(
+  periodId: number,
+  input: ResultInputsInput,
+): Promise<CompensationResult> {
+  const { data, response } = await api.POST("/api/v1/results/{periodId}/inputs", {
+    params: { path: { periodId } },
     body: input,
   });
   return ensure(data, response);

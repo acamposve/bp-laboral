@@ -25,14 +25,6 @@ public sealed class ReferenceTenantWriteGuardMiddleware
     /// <summary>Reference/test tenant identifiers fixed by A-003 (never ordinary customers).</summary>
     private static readonly long[] ReferenceTenantIds = [0, 1, 83];
 
-    /// <summary>
-    /// MVC write actions that survive the UI-6 transition because no <c>/api/v1</c> command
-    /// replaces them yet. They are outside <c>/api/v1</c>, so they are listed explicitly and the
-    /// same fail-closed rule applies. This list must shrink to empty as each action gains an
-    /// <c>/api/v1</c> command and is deleted.
-    /// </summary>
-    private static readonly string[] TransitionalMvcWritePaths = ["/bandas", "/resultados"];
-
     private readonly RequestDelegate next;
 
     public ReferenceTenantWriteGuardMiddleware(RequestDelegate next)
@@ -70,13 +62,11 @@ public sealed class ReferenceTenantWriteGuardMiddleware
             return false;
         }
 
-        if (request.Path.StartsWithSegments("/api/v1", StringComparison.OrdinalIgnoreCase))
-        {
-            return !request.Path.StartsWithSegments("/api/v1/auth", StringComparison.OrdinalIgnoreCase);
-        }
-
-        return TransitionalMvcWritePaths.Any(prefix =>
-            request.Path.StartsWithSegments(prefix, StringComparison.OrdinalIgnoreCase));
+        // F5 closed the last gap: every write the product exposes is an /api/v1 command, so the
+        // guard no longer needs a list of transitional MVC paths — it would only be a place for a
+        // future write to escape the rule unnoticed.
+        return request.Path.StartsWithSegments("/api/v1", StringComparison.OrdinalIgnoreCase)
+            && !request.Path.StartsWithSegments("/api/v1/auth", StringComparison.OrdinalIgnoreCase);
     }
 
     private static bool IsReadOnlyTenant(ITenantContext tenant)
