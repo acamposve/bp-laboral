@@ -76,6 +76,15 @@ public static class ReactRouteRedirects
         new("/administracion/usuarios", "/app/administracion"),
         new("/catalogos/glosario", "/app/catalogos"),
         new("/catalogos/enlaces", "/app/catalogos"),
+
+        // F7: the company onboarding flow, the two staged imports and the document section, each
+        // with its own /api/v1 command (onboarding, multipart imports, multipart upload).
+        new("/empresa/onboarding", "/app/empresa/onboarding"),
+        new("/admin/importacion-slice2", "/app/importaciones"),
+        new("/admin/importacion-beneficios", "/app/importaciones"),
+        new("/catalogos/documentos", "/app/documentos"),
+        // F7: the shared-catalog screen was already rendered by /app/catalogos since F5.
+        new("/catalogos/compartidos", "/app/catalogos"),
     ];
 
     /// <summary>

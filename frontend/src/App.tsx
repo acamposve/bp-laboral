@@ -6,6 +6,7 @@ import { BandsPage, OperationsPage, OrganizationPage, ResultsPage, ValuationPage
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { SignInPage } from "./pages/SignInPage";
 import { TenantContextPage } from "./pages/TenantContextPage";
+import { DocumentsPage, ImportsPage, OnboardingPage } from "./pages/Phase7Pages";
 import { AccountPage, AdministrationPage, CatalogsPage, CompanyPage } from "./pages/WorkspacePages";
 import { SessionProvider } from "./session/SessionContext";
 
@@ -36,6 +37,10 @@ export function App() {
           <Route path="/catalogos" element={<CatalogsPage />} />
           <Route path="/catalogos/enlaces" element={<CatalogsPage />} />
           <Route path="/catalogos/glosario" element={<CatalogsPage />} />
+          {/* F7: the company onboarding flow, the two staged imports and the document section. */}
+          <Route path="/empresa/onboarding" element={<OnboardingPage />} />
+          <Route path="/importaciones" element={<ImportsPage />} />
+          <Route path="/documentos" element={<DocumentsPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>

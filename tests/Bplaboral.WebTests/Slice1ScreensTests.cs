@@ -178,6 +178,11 @@ public sealed class Slice1ScreensTests
     [InlineData("/administracion/usuarios", "/app/administracion")]
     [InlineData("/empresa/perfil", "/app/empresa")]
     [InlineData("/empresa/escalas", "/app/empresa")]
+    [InlineData("/empresa/onboarding", "/app/empresa/onboarding")]
+    [InlineData("/admin/importacion-slice2", "/app/importaciones")]
+    [InlineData("/admin/importacion-beneficios", "/app/importaciones")]
+    [InlineData("/catalogos/documentos", "/app/documentos")]
+    [InlineData("/catalogos/compartidos", "/app/catalogos")]
     public async Task Retired_screens_redirect_permanently_to_the_react_routes(string retiredPath, string reactPath)
     {
         HttpClient client = this.factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
@@ -189,13 +194,6 @@ public sealed class Slice1ScreensTests
         Assert.Empty(await response.Content.ReadAsStringAsync());
     }
 
-    [Fact]
-    public async Task DocumentsScreen_RequiresAuthentication()
-    {
-        HttpClient client = this.factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
-        HttpResponseMessage response = await client.GetAsync("/catalogos/documentos");
-        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
-    }
 
     [Fact]
     public async Task ReferenceDataScreen_RequiresAuthentication()
@@ -215,25 +213,7 @@ public sealed class Slice1ScreensTests
 
 
 
-    [Fact]
-    public async Task DocumentsScreen_ForCustomerWithReadPermission_RendersSpanishContent()
-    {
-        HttpClient client = this.CreateClient("customer-a");
-        HttpResponseMessage response = await client.GetAsync("/catalogos/documentos");
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        string html = await ReadBodyAsync(response);
-        Assert.Contains("Documentos", html);
-    }
 
-    [Fact]
-    public async Task SharedCatalogsScreen_ForCustomerWithReadPermission_RendersSpanishContent()
-    {
-        HttpClient client = this.CreateClient("customer-a");
-        HttpResponseMessage response = await client.GetAsync("/catalogos/compartidos");
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        string html = await ReadBodyAsync(response);
-        Assert.Contains("Catálogos compartidos", html);
-    }
 
 
     [Fact]
@@ -266,14 +246,6 @@ public sealed class Slice1ScreensTests
 
 
 
-    [Fact]
-    public async Task DocumentsScreen_HidesUploadFormWithoutUpdatePermission()
-    {
-        HttpClient client = this.CreateClient("customer-a");
-        HttpResponseMessage response = await client.GetAsync("/catalogos/documentos");
-        string html = await ReadBodyAsync(response);
-        Assert.DoesNotContain("Subir documento", html);
-    }
 
     [Fact]
     public async Task Layout_HasSkipLinkAndSpanishLanguage()

@@ -102,6 +102,59 @@ public sealed class ApiV1WorkspaceController : ControllerBase
         return profile is null ? this.CompanyNotFound() : this.Ok(ToView(profile));
     }
 
+    // ---------------------------------------------------------------- onboarding
+
+    /// <summary>
+    /// T1-03: the closed sector/product options the onboarding screen may choose from. They come
+    /// from the shared reference catalogs, so the form never hard-codes catalog data.
+    /// </summary>
+    [HttpGet("company/onboarding/options")]
+    [Authorize(Policy = AuthorizationPolicies.CompaniesCreate)]
+    [ProducesResponseType(typeof(ApiOnboardingOptionsView), StatusCodes.Status200OK)]
+    public async Task<ActionResult<ApiOnboardingOptionsView>> OnboardingOptions(CancellationToken cancellationToken)
+    {
+        ICompanyOnboardingService? service = this.services.GetService<ICompanyOnboardingService>();
+        if (service is null) return this.ServiceUnavailable();
+
+        CompanyOnboardingOptions options = await service.GetOptionsAsync(cancellationToken);
+        return this.Ok(new ApiOnboardingOptionsView(
+            options.Sectors.Select(option => new ApiOnboardingOptionView(option.Id, option.Name)).ToArray(),
+            options.ProductServices.Select(option => new ApiOnboardingOptionView(option.Id, option.Name)).ToArray()));
+    }
+
+    /// <summary>
+    /// T1-03: creates the company of the active tenant in one transactional step and answers with
+    /// the stored profile. A tenant that already has a company, a reference tenant and a foreign
+    /// sector/product are rejected with a sanitized problem.
+    /// </summary>
+    [HttpPost("company/onboarding")]
+    [Authorize(Policy = AuthorizationPolicies.CompaniesCreate)]
+    [ValidateAntiForgeryToken]
+    [ProducesResponseType(typeof(ApiCompanyProfileView), StatusCodes.Status200OK)]
+    public async Task<ActionResult<ApiCompanyProfileView>> OnboardCompany(
+        [FromBody] ApiOnboardCompanyRequest request,
+        CancellationToken cancellationToken)
+    {
+        ICompanyOnboardingService? onboarding = this.services.GetService<ICompanyOnboardingService>();
+        ICompanyProfileService? profiles = this.services.GetService<ICompanyProfileService>();
+        if (onboarding is null || profiles is null) return this.ServiceUnavailable();
+        if (!TryGetActorId(this.User, out long actorUserId)) return this.ActorProblem();
+
+        CompanyOnboardingResult result = await onboarding.OnboardAsync(
+            actorUserId,
+            request.Name,
+            request.SectorId,
+            request.ProductServiceId,
+            cancellationToken);
+        if (result.Outcome != CompanyOnboardingOutcome.Created)
+        {
+            return this.OnboardingProblem(result.Outcome);
+        }
+
+        CompanyProfileView? profile = await profiles.GetAsync(cancellationToken);
+        return profile is null ? this.CompanyNotFound() : this.Ok(ToView(profile));
+    }
+
     // ---------------------------------------------------------------- users
 
     /// <summary>Users of the active tenant, for the administration screen.</summary>
@@ -260,6 +313,25 @@ public sealed class ApiV1WorkspaceController : ControllerBase
             "company_" + (result.Outcome == CompanyProfileOutcome.InvalidScale && result.ScaleError is not null
                 ? "invalid_scale_" + result.ScaleError.ToString()!.ToLowerInvariant()
                 : result.Outcome.ToString().ToLowerInvariant()));
+
+    /// <summary>
+    /// T1-03 onboarding outcomes. The messages are constant text: no catalog id, name or exception
+    /// detail reaches the client.
+    /// </summary>
+    private ActionResult<ApiCompanyProfileView> OnboardingProblem(CompanyOnboardingOutcome outcome) =>
+        this.ProblemFor(
+            outcome switch
+            {
+                CompanyOnboardingOutcome.AlreadyExists => (StatusCodes.Status409Conflict, "Empresa ya configurada", "El tenant activo ya tiene una empresa configurada."),
+                CompanyOnboardingOutcome.InvalidName => (StatusCodes.Status400BadRequest, "Nombre no válido", "El nombre de la empresa no es válido."),
+                CompanyOnboardingOutcome.InvalidSector => (StatusCodes.Status400BadRequest, "Sector no válido", "Seleccione un sector del catálogo compartido."),
+                CompanyOnboardingOutcome.InvalidProductService => (StatusCodes.Status400BadRequest, "Producto no válido", "Seleccione un producto o servicio del catálogo compartido."),
+                CompanyOnboardingOutcome.ReferenceTenant => (StatusCodes.Status403Forbidden, "Tenant de referencia", "El tenant activo es de referencia y no admite escrituras."),
+                CompanyOnboardingOutcome.UserNotInTenant => (StatusCodes.Status403Forbidden, "Usuario no válido", "El usuario no pertenece a la empresa del tenant activo."),
+                CompanyOnboardingOutcome.NotAuthenticated => (StatusCodes.Status401Unauthorized, "No autenticado", "La operación requiere una sesión válida."),
+                _ => (StatusCodes.Status400BadRequest, "Operación rechazada", "No se pudo configurar la empresa."),
+            },
+            "onboarding_" + outcome.ToString().ToLowerInvariant());
 
     private ActionResult<ApiUserView> UserProblem(UserAdministrationOutcome outcome) =>
         this.ProblemFor(

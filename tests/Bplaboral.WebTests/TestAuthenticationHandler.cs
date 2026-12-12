@@ -77,6 +77,18 @@ internal sealed class TestAuthenticationHandler : AuthenticationHandler<Authenti
                 claims.Add(new Claim(TenantClaimTypes.TenantKind, "Customer"));
                 AddAdminPermissions(claims);
                 break;
+            case "customer-platform-admin":
+                // A platform administrator whose active tenant is an ordinary customer: the only
+                // principal that can reach a platform-admin-only command (imports) and still pass
+                // the A-003/D-06 write guard, which refuses tenants 83/0/1.
+                claims.Add(new Claim(TenantClaimTypes.TenantId, "10"));
+                claims.Add(new Claim(TenantClaimTypes.TenantKind, "Customer"));
+                claims.Add(new Claim(ClaimTypes.Role, TenantClaimTypes.PlatformAdminRole));
+                AddAdminPermissions(claims);
+                claims.Add(new Claim(TenantClaimTypes.Permission, AuthorizationPolicies.PlatformManage));
+                claims.RemoveAll(claim => claim.Type == ClaimTypes.NameIdentifier);
+                claims.Add(new Claim(ClaimTypes.NameIdentifier, "10"));
+                break;
             case "customer-manager-numeric":
                 // Same grants as customer-manager, but with a numeric NameIdentifier like a real
                 // user: the commands that audit the actor (company and user administration) read

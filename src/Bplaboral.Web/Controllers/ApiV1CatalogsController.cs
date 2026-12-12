@@ -1,3 +1,6 @@
+using System.Globalization;
+using System.Security.Claims;
+
 using Bplaboral.Application.Authorization;
 using Bplaboral.Application.Catalogs;
 using Bplaboral.Application.Content;
@@ -70,6 +73,85 @@ public sealed class ApiV1CatalogsController : ControllerBase
             row.SizeBytes,
             row.UploadedAtUtc,
             row.IsActive)).ToArray());
+    }
+
+    /// <summary>
+    /// T1-13 upload as a JSON-API command. The client name and content type are untrusted
+    /// metadata: the closed allowlist, the size limit, the content sniffing and the randomized
+    /// stored name are all decided by <c>UploadPolicy</c> and the file store, never here.
+    /// </summary>
+    [HttpPost("documents")]
+    [Authorize(Policy = AuthorizationPolicies.DocumentsUpdate)]
+    [ValidateAntiForgeryToken]
+    [RequestSizeLimit(UploadPolicy.DefaultMaxFileSizeBytes)]
+    [ProducesResponseType(typeof(ApiDocumentView), StatusCodes.Status200OK)]
+    public async Task<ActionResult<ApiDocumentView>> UploadDocument(
+        [FromForm] IFormFile? file,
+        CancellationToken cancellationToken)
+    {
+        IDocumentService? service = this.services.GetService<IDocumentService>();
+        if (service is null) return this.ServiceUnavailable();
+        if (file is null || file.Length == 0)
+        {
+            return this.DocumentProblem(DocumentOutcome.EmptyOrTooLarge);
+        }
+
+        if (!TryGetActorId(this.User, out long actorUserId)) return this.ActorProblem();
+
+        await using Stream content = file.OpenReadStream();
+        DocumentUploadResult result = await service.UploadAsync(
+            content,
+            file.FileName,
+            file.ContentType,
+            actorUserId,
+            cancellationToken);
+        if (result.Outcome != DocumentOutcome.Success || result.Document is null)
+        {
+            return this.DocumentProblem(result.Outcome);
+        }
+
+        return this.Ok(ToView(result.Document));
+    }
+
+    /// <summary>
+    /// Streams a stored document. The stored name, the physical path and the SHA-256 digest never
+    /// leave the server; the response carries the server-recorded content type and original name.
+    /// </summary>
+    [HttpGet("documents/{documentId:long}/content")]
+    [Authorize(Policy = AuthorizationPolicies.DocumentsRead)]
+    public async Task<IActionResult> DownloadDocument(long documentId, CancellationToken cancellationToken)
+    {
+        IDocumentService? service = this.services.GetService<IDocumentService>();
+        if (service is null) return this.ServiceUnavailable();
+
+        DocumentDownloadResult result = await service.OpenAsync(documentId, cancellationToken);
+        if (result.Outcome != DocumentOutcome.Success || result.Document is null)
+        {
+            return this.DocumentProblem(result.Outcome);
+        }
+
+        return this.File(
+            result.Document.Content,
+            result.Document.ContentType,
+            fileDownloadName: result.Document.OriginalName,
+            enableRangeProcessing: false);
+    }
+
+    /// <summary>
+    /// Deactivates a document. The answer is <c>204</c> for the same reason as the link and
+    /// glossary deactivations: the document list is active-only.
+    /// </summary>
+    [HttpPost("documents/{documentId:long}/deactivate")]
+    [Authorize(Policy = AuthorizationPolicies.DocumentsUpdate)]
+    [ValidateAntiForgeryToken]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> DeactivateDocument(long documentId, CancellationToken cancellationToken)
+    {
+        IDocumentService? service = this.services.GetService<IDocumentService>();
+        if (service is null) return this.ServiceUnavailable();
+
+        DocumentOutcome outcome = await service.DeactivateAsync(documentId, cancellationToken);
+        return outcome == DocumentOutcome.Success ? this.NoContent() : this.DocumentProblem(outcome);
     }
 
     // ---------------------------------------------------------------- interest links
@@ -225,7 +307,32 @@ public sealed class ApiV1CatalogsController : ControllerBase
     private static ApiGlossaryEntryView ToView(GlossaryEntryView entry) =>
         new(entry.Id, entry.Term, entry.Definition, entry.IsActive, entry.UpdatedAt);
 
+    private static ApiDocumentView ToView(DocumentView document) =>
+        new(
+            document.Id,
+            document.OriginalName,
+            document.ContentType,
+            document.SizeBytes,
+            document.UploadedAtUtc,
+            document.IsActive);
+
     // ---------------------------------------------------------------- problems
+
+    private static bool TryGetActorId(ClaimsPrincipal user, out long actorUserId)
+    {
+        return long.TryParse(
+            user.FindFirstValue(ClaimTypes.NameIdentifier),
+            System.Globalization.NumberStyles.None,
+            System.Globalization.CultureInfo.InvariantCulture,
+            out actorUserId);
+    }
+
+    private ObjectResult ActorProblem() =>
+        this.Problem(
+            StatusCodes.Status403Forbidden,
+            "Actor no válido",
+            "La sesión no identifica a un usuario válido para esta operación.",
+            "invalid_actor");
 
     private ObjectResult ServiceUnavailable() =>
         this.Problem(
@@ -259,6 +366,24 @@ public sealed class ApiV1CatalogsController : ControllerBase
                 _ => (StatusCodes.Status400BadRequest, "Operación rechazada", "No se pudo completar la operación."),
             },
             "glossary_" + outcome.ToString().ToLowerInvariant());
+
+    /// <summary>
+    /// Document outcomes. The upload policy messages stay server-side; the client receives a
+    /// constant explanation it can show with the stable code.
+    /// </summary>
+    private ObjectResult DocumentProblem(DocumentOutcome outcome) =>
+        this.ProblemFor(
+            outcome switch
+            {
+                DocumentOutcome.NotFound => (StatusCodes.Status404NotFound, "Documento no encontrado", "El documento no existe en el tenant activo."),
+                DocumentOutcome.NotCustomerTenant => (StatusCodes.Status403Forbidden, "Tenant no válido", "La sección de documentos no está disponible para este tipo de cuenta."),
+                DocumentOutcome.InvalidName => (StatusCodes.Status400BadRequest, "Nombre no válido", "El nombre del archivo no es válido."),
+                DocumentOutcome.InvalidContentType => (StatusCodes.Status400BadRequest, "Tipo no permitido", "El tipo de archivo no está permitido."),
+                DocumentOutcome.EmptyOrTooLarge => (StatusCodes.Status400BadRequest, "Archivo no válido", "El archivo está vacío o supera el tamaño máximo permitido."),
+                DocumentOutcome.StorageUnavailable => (StatusCodes.Status503ServiceUnavailable, "Almacenamiento no disponible", "El almacenamiento de documentos no está disponible."),
+                _ => (StatusCodes.Status400BadRequest, "Operación rechazada", "No se pudo completar la operación."),
+            },
+            "document_" + outcome.ToString().ToLowerInvariant());
 
     private ObjectResult ProblemFor((int Status, string Title, string Detail) problem, string code) =>
         this.Problem(problem.Status, problem.Title, problem.Detail, code);

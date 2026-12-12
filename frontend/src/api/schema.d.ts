@@ -234,7 +234,112 @@ export interface paths {
             };
         };
         put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/x-www-form-urlencoded": {
+                        ContentType?: string;
+                        ContentDisposition?: string;
+                        Headers?: {
+                            [key: string]: string[];
+                        };
+                        /** Format: int64 */
+                        Length?: number | string;
+                        Name?: string;
+                        FileName?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiDocumentView"];
+                        "application/json": components["schemas"]["ApiDocumentView"];
+                        "text/json": components["schemas"]["ApiDocumentView"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalogs/documents/{documentId}/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    documentId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalogs/documents/{documentId}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    documentId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -1976,6 +2081,186 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/imports/slice2": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/x-www-form-urlencoded": {
+                        ContentType?: string;
+                        ContentDisposition?: string;
+                        Headers?: {
+                            [key: string]: string[];
+                        };
+                        /** Format: int64 */
+                        Length?: number | string;
+                        Name?: string;
+                        FileName?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiImportReportView"];
+                        "application/json": components["schemas"]["ApiImportReportView"];
+                        "text/json": components["schemas"]["ApiImportReportView"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/slice2/{batchId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    batchId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiImportReportView"];
+                        "application/json": components["schemas"]["ApiImportReportView"];
+                        "text/json": components["schemas"]["ApiImportReportView"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/benefits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/x-www-form-urlencoded": {
+                        ContentType?: string;
+                        ContentDisposition?: string;
+                        Headers?: {
+                            [key: string]: string[];
+                        };
+                        /** Format: int64 */
+                        Length?: number | string;
+                        Name?: string;
+                        FileName?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiImportReportView"];
+                        "application/json": components["schemas"]["ApiImportReportView"];
+                        "text/json": components["schemas"]["ApiImportReportView"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/benefits/{batchId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    batchId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiImportReportView"];
+                        "application/json": components["schemas"]["ApiImportReportView"];
+                        "text/json": components["schemas"]["ApiImportReportView"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/session": {
         parameters: {
             query?: never;
@@ -2169,6 +2454,86 @@ export interface paths {
             };
         };
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/company/onboarding/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiOnboardingOptionsView"];
+                        "application/json": components["schemas"]["ApiOnboardingOptionsView"];
+                        "text/json": components["schemas"]["ApiOnboardingOptionsView"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/company/onboarding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ApiOnboardCompanyRequest"];
+                    "text/json": components["schemas"]["ApiOnboardCompanyRequest"];
+                    "application/*+json": components["schemas"]["ApiOnboardCompanyRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiCompanyProfileView"];
+                        "application/json": components["schemas"]["ApiCompanyProfileView"];
+                        "text/json": components["schemas"]["ApiCompanyProfileView"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -2507,6 +2872,35 @@ export interface components {
             displayName: string;
             roles: string[];
         };
+        ApiImportEntityCountView: {
+            entityType: string;
+            /** Format: int32 */
+            accepted: number | string;
+            /** Format: int32 */
+            quarantined: number | string;
+        };
+        ApiImportQuarantineReasonView: {
+            reason: string;
+            /** Format: int32 */
+            count: number | string;
+        };
+        ApiImportReportView: {
+            kind: string;
+            /** Format: uuid */
+            batchId: string;
+            inputSha256: string;
+            /** Format: int32 */
+            inputRows: number | string;
+            /** Format: int32 */
+            acceptedRows: number | string;
+            /** Format: int32 */
+            quarantinedRows: number | string;
+            byEntity: components["schemas"]["ApiImportEntityCountView"][];
+            byReason: components["schemas"]["ApiImportQuarantineReasonView"][];
+            wasIdempotentReplay: boolean;
+            /** Format: date-time */
+            completedAtUtc: string;
+        };
         ApiInterestLinkRequest: {
             title: string;
             url: string;
@@ -2552,6 +2946,22 @@ export interface components {
             /** Format: int32 */
             weight?: number | string;
             taskDescriptions: string[];
+        };
+        ApiOnboardCompanyRequest: {
+            name: string;
+            /** Format: int64 */
+            sectorId?: number | string;
+            /** Format: int64 */
+            productServiceId?: number | string;
+        };
+        ApiOnboardingOptionsView: {
+            sectors: components["schemas"]["ApiOnboardingOptionView"][];
+            productServices: components["schemas"]["ApiOnboardingOptionView"][];
+        };
+        ApiOnboardingOptionView: {
+            /** Format: int64 */
+            id: number | string;
+            name: string;
         };
         ApiOrganizationDepartmentView: {
             /** Format: int64 */
@@ -2862,8 +3272,6 @@ export interface components {
             password: string;
         };
         DepartmentCategory: number;
-        /** Format: binary */
-        IFormFile: string;
         JobDescriptionSection: number;
         PeriodKind: number;
         ProblemDetails: {

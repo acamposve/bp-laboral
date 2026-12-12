@@ -12,6 +12,9 @@ export type Permission =
   | "Performance.Manage"
   | "Roles.Manage"
   | "Companies.Update"
+  | "Companies.Create"
+  | "Documents.Update"
+  | "PlatformManage"
   | "Users.Create"
   | "Users.Update"
   | "Users.Delete"
@@ -19,6 +22,15 @@ export type Permission =
   | "Glossary.Update";
 
 export function hasPermission(session: ApiSession | null, permission: Permission): boolean {
+  if (permission === "PlatformManage") {
+    // `Platform.Manage` is the only platform-admin-only policy of the server catalog: it is
+    // authorized with the `PlatformAdmin` role and deliberately never emitted as a permission
+    // claim (`UserClaimsFactory` skips every `PlatformAdminOnly` policy). The capability therefore
+    // travels in the session as `tenant.isPlatformAdmin`; reading the claim list here would hide
+    // every platform write surface from the only role allowed to use it.
+    return session?.tenant.isPlatformAdmin === true;
+  }
+
   return session?.permissions.includes(permission) ?? false;
 }
 
