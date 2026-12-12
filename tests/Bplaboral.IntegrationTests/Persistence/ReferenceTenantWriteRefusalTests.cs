@@ -33,6 +33,7 @@ public sealed class ReferenceTenantWriteRefusalTests
         await using BplaboralDbContext context = database.CreateContext();
         await SeedAsync(context);
         SalaryBandService reference = CreateBandService(context, 83, TenantKind.ReferenceTest);
+        AppUser actor = await context.AppUsers.IgnoreQueryFilters().SingleAsync();
 
         SalaryBandResult result = await reference.SetAsync(
             ValuationCategory.Administrative,
@@ -41,7 +42,8 @@ public sealed class ReferenceTenantWriteRefusalTests
             0.9m,
             12_000m,
             0.5m,
-            0.9m);
+            0.9m,
+            actor.Id);
 
         Assert.Equal(SalaryBandOutcome.ReferenceTenant, result.Outcome);
         Assert.Empty(await context.SalaryBandParameters.IgnoreQueryFilters().AsNoTracking().ToArrayAsync());
@@ -70,13 +72,14 @@ public sealed class ReferenceTenantWriteRefusalTests
         Period period = await SeedAsync(context);
         ICompensationResultService customer = CreateResultService(context, 10, TenantKind.Customer);
         SalaryBandService bands = CreateBandService(context, 10, TenantKind.Customer);
+        AppUser actor = await context.AppUsers.IgnoreQueryFilters().SingleAsync();
 
         Assert.Equal(
             CompensationResultOutcome.InvalidInput,
             (await customer.SetInputsAsync(period.Id, -1m, 10m)).Outcome);
         Assert.Equal(
             SalaryBandOutcome.InvalidParameters,
-            (await bands.SetAsync(ValuationCategory.Administrative, 0m, 0.5m, 0.9m, 12_000m, 0.5m, 0.9m)).Outcome);
+            (await bands.SetAsync(ValuationCategory.Administrative, 0m, 0.5m, 0.9m, 12_000m, 0.5m, 0.9m, actor.Id)).Outcome);
 
         Assert.Empty(await context.CompensationPeriodInputs.IgnoreQueryFilters().AsNoTracking().ToArrayAsync());
         Assert.Empty(await context.SalaryBandParameters.IgnoreQueryFilters().AsNoTracking().ToArrayAsync());

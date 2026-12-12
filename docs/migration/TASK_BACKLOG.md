@@ -1045,7 +1045,7 @@ A **task unit** is one top-level task or one child task: 84 + 6 = **90 units**. 
 
 - **Layer:** `Bplaboral.Domain`, `Bplaboral.Infrastructure`
 - **Depends on:** T3-01 · **Parallel:** yes
-- **Status:** **Delivered (2026-12-12, RC-2026-12-12)** — implementation and tests in `main`; slice acceptance pending (T3-16). Evidence: `SalaryBandParameter` per tenant/category and `SalaryBandService`, `ValuationAndBandsTests`. Caveat: no dedicated edit-audit table; only `CreatedAt`/`UpdatedAt`. Audit planned as Wave 1 (PR-1).
+- **Status:** **Delivered (2026-12-12, RC-2026-12-12)** — implementation and tests in `main`; slice acceptance pending (T3-16). Evidence: `SalaryBandParameter` per tenant/category, `SalaryBandService`, `SalaryBandAudit` (append-only actor/action/old-new snapshot, additive migration `AddSalaryBandAudit`), `ValuationAndBandsTests`, `SalaryBandAuditTests` (unit + PostgreSQL). PR-1 closed the former audit caveat.
 - **Evidence:** `matriz_jerarquizacion` 20 columns/91 rows; `index.php:47-73` defaults (min salary −20%, 50% grade, 90% step); `get_sueldomin` (`MIN(salary) - 20%`); `insert-empresa/class.crud.php:297` default row.
 - **Gates:** **D-04**.
 - **Tests:** D — band state/invariants; PG — tenant/category uniqueness; W — n/a; GM — n/a; ETL — n/a; SEC — tenant; A11Y — n/a.

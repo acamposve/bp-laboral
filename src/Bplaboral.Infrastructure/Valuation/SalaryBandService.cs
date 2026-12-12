@@ -2,6 +2,7 @@ using Bplaboral.Application.Tenancy;
 using Bplaboral.Application.Valuation;
 using Bplaboral.Domain.Companies;
 using Bplaboral.Domain.Departments;
+using Bplaboral.Domain.Identity;
 using Bplaboral.Domain.Tenancy;
 using Bplaboral.Domain.Valuation;
 using Bplaboral.Infrastructure.Persistence;
@@ -108,12 +109,23 @@ public sealed class SalaryBandService : ISalaryBandService
         decimal annualMinimumSalary,
         decimal annualGrowthRate,
         decimal annualProgressionRate,
+        long actorUserId,
         CancellationToken cancellationToken = default)
     {
         SalaryBandOutcome? error = this.Resolve(out long? tenantId);
         if (error is not null || tenantId is null)
         {
             return new SalaryBandResult(error ?? SalaryBandOutcome.NotAuthenticated);
+        }
+
+        // The audit trail needs a real, active actor inside the same tenant; a stale or foreign
+        // identifier must not produce a row (T3-07).
+        AppUser? actor = await this.context.AppUsers
+            .IgnoreQueryFilters()
+            .SingleOrDefaultAsync(candidate => candidate.Id == actorUserId, cancellationToken);
+        if (actor is null || actor.TenantId != tenantId || actor.Status != UserStatus.Active)
+        {
+            return new SalaryBandResult(SalaryBandOutcome.InvalidActor);
         }
 
         if (minimumSalary <= 0m || growthRate < 0m || progressionRate < 0m
@@ -142,6 +154,18 @@ public sealed class SalaryBandService : ISalaryBandService
                 candidate => candidate.TenantId == tenantId && candidate.Category == category,
                 cancellationToken);
         DateTimeOffset now = this.timeProvider.GetUtcNow();
+        SalaryBandAudit audit = SalaryBandAudit.Record(
+            tenantId.Value,
+            category,
+            actor.Id,
+            parameters,
+            minimumSalary,
+            growthRate,
+            progressionRate,
+            annualMinimumSalary,
+            annualGrowthRate,
+            annualProgressionRate,
+            now);
         if (parameters is null)
         {
             parameters = SalaryBandParameter.Create(
@@ -168,6 +192,9 @@ public sealed class SalaryBandService : ISalaryBandService
                 now);
         }
 
+        // Same SaveChanges as the parameter write: if the database rejects the mutation the
+        // transaction rolls back and no audit row survives (T3-07).
+        this.context.SalaryBandAudits.Add(audit);
         await this.context.SaveChangesAsync(cancellationToken);
         return await this.GetAsync(category, cancellationToken);
     }

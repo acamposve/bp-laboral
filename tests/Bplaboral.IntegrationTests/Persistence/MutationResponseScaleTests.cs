@@ -39,6 +39,7 @@ public sealed class MutationResponseScaleTests
         await using BplaboralDbContext context = database.CreateContext();
         await SeedAsync(context);
 
+        AppUser actor = await context.AppUsers.IgnoreQueryFilters().SingleAsync();
         SalaryBandResult result = await CreateBandService(context).SetAsync(
             ValuationCategory.Administrative,
             1000m,      // numeric(18,2) → 1000.00
@@ -46,7 +47,8 @@ public sealed class MutationResponseScaleTests
             0.9m,
             12_000m,
             0.5m,
-            0.9m);
+            0.9m,
+            actor.Id);
 
         Assert.Equal(SalaryBandOutcome.Success, result.Outcome);
         await using BplaboralDbContext fresh = database.CreateContext();

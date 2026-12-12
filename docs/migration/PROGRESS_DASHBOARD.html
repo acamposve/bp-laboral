@@ -276,8 +276,8 @@
   <section aria-labelledby="metrics-title">
     <h2 id="metrics-title">Métricas técnicas actuales</h2>
     <div class="grid two">
-      <div class="card"><p class="metric">27</p><p class="label">migraciones EF Core aplicadas en PostgreSQL 18.6 de pruebas/CI (sin cambios en F11)</p></div>
-      <div class="card"><p class="metric">812</p><p class="label">tests backend: 197 unitarios · 24 harness · 153 integración · 438 web (0 omitidos con <code>BPLABORAL_REQUIRE_POSTGRES=1</code>)</p></div>
+      <div class="card"><p class="metric">29</p><p class="label">migraciones EF Core aplicadas en PostgreSQL 18.6 de pruebas/CI (incluye <code>AddSalaryBandAudit</code>, T3-07)</p></div>
+      <div class="card"><p class="metric">822</p><p class="label">tests backend: 200 unitarios · 24 harness · 160 integración · 438 web (0 omitidos con <code>BPLABORAL_REQUIRE_POSTGRES=1</code>)</p></div>
       <div class="card"><p class="metric">89/89</p><p class="label">tests frontend (Vitest + MSW + axe, 10 archivos): PASS · 0 vulnerabilidades npm · <code>tsc</code>, ESLint, Prettier y <code>vite build</code> PASS</p></div>
       <div class="card"><p class="metric">PASS</p><p class="label">scanners de secretos/PII · <code>check_table_dispositions</code> · <code>git diff --check</code> · <code>dotnet format --verify-no-changes</code> sobre los archivos del PR</p></div>
       <div class="card"><p class="metric">2/2</p><p class="label">axe público + axe autenticado PASS local con PostgreSQL y semilla sintéticos (sin SKIP), 11 rutas <code>/app/*</code>. En CI el autenticado se ejecuta en cuanto el propietario cree los secretos</p></div>
@@ -288,9 +288,9 @@
       <caption>Detalle de pruebas y calidad</caption>
       <thead><tr><th scope="col">Área</th><th scope="col">Resultado</th></tr></thead>
       <tbody>
-        <tr><th scope="row">Unitarias</th><td>197 passed</td></tr>
+        <tr><th scope="row">Unitarias</th><td>200 passed</td></tr>
         <tr><th scope="row">TestHarness</th><td>24 passed</td></tr>
-        <tr><th scope="row">Integración PostgreSQL</th><td>153 passed (<code>BPLABORAL_REQUIRE_POSTGRES=1</code>, 0 omitidas)</td></tr>
+        <tr><th scope="row">Integración PostgreSQL</th><td>160 passed (<code>BPLABORAL_REQUIRE_POSTGRES=1</code>, 0 omitidas)</td></tr>
         <tr><th scope="row">Web/seguridad</th><td>397 passed (0 omitidas con PostgreSQL configurado; incluye 6 de importación por HTTP real y 8 de gobernanza)</td></tr>
         <tr><th scope="row">Frontend (Vitest + MSW + axe)</th><td>89 passed · <code>tsc --noEmit</code> PASS · <code>eslint</code> PASS · <code>vite build</code> PASS · <code>npm audit --audit-level=high</code> 0 vulnerabilidades</td></tr>
         <tr><th scope="row">Accesibilidad (Playwright + axe)</th><td>2 passed, <strong>Skipped: 0</strong>: la página pública y el recorrido autenticado sobre la compilación de F11, con sesión real por <code>/app/sesion</code> y 15 rutas <code>/app/*</code> (14 generales + <code>/app/referencia</code> con el administrador de referencia), sin violaciones serias ni críticas. En CI corre con los secretos sintéticos del propietario y el guard falla si se omitiera</td></tr>
