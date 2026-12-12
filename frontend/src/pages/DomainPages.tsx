@@ -1,5 +1,7 @@
 import { Banner } from "../components/Status";
 import { DataState, PageHeader, ScoreBar, Section, useDomainData } from "../components/domain/DomainUI";
+import { DepartmentPanel, DescriptionPanel, JobPanel, JobUpdatePanel, ValuationPanel } from "../components/domain/Mutations";
+import { BenefitPanel, PayrollPanel, PerformancePanel, PeriodPanel } from "../components/domain/OperationMutations";
 import { getBenefits, getOrganization, getPayroll, getPerformance, getPeriods, getResults, getSalaryBands, getValuations } from "../api/domain";
 import type { SalaryBandRow } from "../api/domain";
 import { useSession } from "../session/SessionContext";
@@ -30,7 +32,7 @@ function BandBar({ row }: { row: SalaryBandRow }) {
 }
 
 export function OrganizationPage() {
-  const { data, loading, error } = useDomainData(getOrganization);
+  const { data, loading, error, reload } = useDomainData(getOrganization);
   return (
     <section aria-labelledby="estructura-titulo">
       <PageHeader title="Estructura organizacional" description="Departamentos, cargos y línea de reporte del tenant activo." />
@@ -56,12 +58,20 @@ export function OrganizationPage() {
           </table>
         </Section>
       ))}
+      {data && data.length > 0 ? (
+        <>
+          <DepartmentPanel departments={data} onChanged={reload} />
+          <JobPanel departments={data} onChanged={reload} />
+          <JobUpdatePanel departments={data} onChanged={reload} />
+          <DescriptionPanel departments={data} onChanged={reload} />
+        </>
+      ) : null}
     </section>
   );
 }
 
 export function ValuationPage() {
-  const { data, loading, error } = useDomainData(getValuations);
+  const { data, loading, error, reload } = useDomainData(getValuations);
   return (
     <section aria-labelledby="valoracion-titulo">
       <PageHeader title="Cargos y valoración" description="Puntaje canónico o directo, grado derivado, procedencia y marca de grado obsoleto." />
@@ -86,6 +96,7 @@ export function ValuationPage() {
           </tbody>
         </table>
       ) : null}
+      {data && data.length > 0 ? <ValuationPanel rows={data} onChanged={reload} /> : null}
     </section>
   );
 }
@@ -162,20 +173,38 @@ export function ResultsPage() {
 }
 
 export function OperationsPage() {
-  const { data, loading, error } = useDomainData(async () => {
-    const [periods, benefits, performance] = await Promise.all([getPeriods(1), getBenefits(), getPerformance()]);
-    const payroll = periods[0] ? await getPayroll(Number(periods[0].id)) : [];
-    return { periods, benefits, performance, payroll };
+  const { data, loading, error, reload } = useDomainData(async () => {
+    // One request per period kind: creating a benefit or evaluation period must be visible in
+    // the very next render, so the page loads all three kinds rather than assuming payroll only.
+    const [payrollPeriods, benefitPeriods, evaluationPeriods, benefits, performance, valuations] = await Promise.all([
+      getPeriods(1),
+      getPeriods(2),
+      getPeriods(3),
+      getBenefits(),
+      getPerformance(),
+      getValuations(),
+    ]);
+    const payroll = payrollPeriods[0] ? await getPayroll(Number(payrollPeriods[0].id)) : [];
+    return {
+      payrollPeriods,
+      benefitPeriods,
+      evaluationPeriods,
+      allPeriods: [...payrollPeriods, ...benefitPeriods, ...evaluationPeriods],
+      benefits,
+      performance,
+      payroll,
+      jobs: valuations.map((row) => ({ value: String(row.jobRoleId), label: `${row.jobName} · ${row.departmentName}` })),
+    };
   }, []);
   return (
     <section aria-labelledby="operaciones-titulo">
       <PageHeader title="Periodos, nómina, beneficios y desempeño" description="Estado de los módulos operativos; todas las cifras y decisiones provienen del backend." />
       <ReadOnlyBanner />
-      <DataState loading={loading} error={error} empty={!loading && !error && (data?.periods.length ?? 0) === 0} />
+      <DataState loading={loading} error={error} empty={!loading && !error && (data?.payrollPeriods.length ?? 0) === 0 && (data?.allPeriods.length ?? 0) === 0} />
       {data ? (
         <>
           <Section title="Periodos de nómina">
-            <table className="data-table"><caption>Periodos de nómina del tenant</caption><thead><tr><th scope="col">Nombre</th><th scope="col">Inicio</th><th scope="col">Fin</th><th scope="col">Estado</th></tr></thead><tbody>{data.periods.map((period) => <tr key={period.id}><th scope="row">{period.name}</th><td>{period.startDate}</td><td>{period.endDate}</td><td>{period.status === "Open" ? "Abierto" : "Cerrado"}</td></tr>)}</tbody></table>
+            <table className="data-table"><caption>Periodos de nómina del tenant</caption><thead><tr><th scope="col">Nombre</th><th scope="col">Inicio</th><th scope="col">Fin</th><th scope="col">Estado</th></tr></thead><tbody>{data.payrollPeriods.map((period) => <tr key={period.id}><th scope="row">{period.name}</th><td>{period.startDate}</td><td>{period.endDate}</td><td>{period.status === "Open" ? "Abierto" : "Cerrado"}</td></tr>)}</tbody></table>
           </Section>
           <Section title="Nómina del periodo más reciente">
             <table className="data-table"><caption>Entradas de nómina y factor derivado</caption><thead><tr><th scope="col">Cargo</th><th scope="col">Departamento</th><th scope="col">Salario mensual</th><th scope="col">Paquete anual</th><th scope="col">Factor</th><th scope="col">Antigüedad</th></tr></thead><tbody>{data.payroll.map((entry) => <tr key={entry.id}><th scope="row">{entry.jobName}</th><td>{entry.departmentName}</td><td>{money(entry.monthlySalary)}</td><td>{money(entry.annualPackage)}</td><td>{entry.factorOutOfRange ? `${entry.factor} (fuera de rango)` : entry.factor}</td><td>{entry.tenureYears ?? "—"}</td></tr>)}</tbody></table>
@@ -186,6 +215,10 @@ export function OperationsPage() {
           <Section title="Desempeño">
             <table className="data-table"><caption>Evaluaciones de desempeño del tenant</caption><thead><tr><th scope="col">Periodo</th><th scope="col">Estado</th><th scope="col">Objetivos</th><th scope="col">Competencias</th><th scope="col">Finalizada</th></tr></thead><tbody>{data.performance.map((evaluation) => <tr key={evaluation.id}><th scope="row">{evaluation.periodName}</th><td>{evaluation.status}</td><td>{evaluation.objectiveScore ?? "—"}</td><td>{evaluation.competencyScore ?? "—"}</td><td>{evaluation.finalizedAtUtc ? "Sí" : "No"}</td></tr>)}</tbody></table>
           </Section>
+          <PeriodPanel periods={data.allPeriods} onChanged={reload} />
+          <PayrollPanel periods={data.payrollPeriods} jobOptions={data.jobs} entries={data.payroll} onChanged={reload} />
+          <BenefitPanel periods={data.allPeriods} benefits={data.benefits} onChanged={reload} />
+          <PerformancePanel evaluations={data.performance} payrollEntries={data.payroll} periods={data.allPeriods} onChanged={reload} />
         </>
       ) : null}
     </section>

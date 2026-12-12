@@ -18,6 +18,7 @@ public sealed record ApiOrganizationJobView(
 
 public sealed record ApiValuationRowView(
     long JobRoleId,
+    long? ValuationId,
     string JobName,
     string DepartmentName,
     string Category,
@@ -93,6 +94,43 @@ public sealed record ApiPerformanceRowView(
     decimal? SalaryBaseSnapshot,
     string? CategoryLabel,
     DateTimeOffset? FinalizedAtUtc);
+
+/// <summary>
+/// DES-1…DES-7 detail: one evaluation with its objectives, tasks and competencies, so the SPA
+/// can rate individual items. Objectives and competencies stay separate (DES-5 option A); there
+/// is no combined total.
+/// </summary>
+public sealed record ApiPerformanceDetailView(
+    long Id,
+    long PeriodId,
+    string PeriodName,
+    long PayrollEntryId,
+    string Status,
+    decimal? ObjectiveScore,
+    decimal? CompetencyScore,
+    decimal? SalaryBaseSnapshot,
+    string? CategoryLabel,
+    DateTimeOffset? FinalizedAtUtc,
+    IReadOnlyList<ApiPerformanceObjectiveView> Objectives,
+    IReadOnlyList<ApiPerformanceCompetencyView> Competencies);
+
+public sealed record ApiPerformanceObjectiveView(
+    long Id,
+    string Name,
+    int Weight,
+    IReadOnlyList<ApiPerformanceTaskView> Tasks);
+
+public sealed record ApiPerformanceTaskView(
+    long Id,
+    long ObjectiveId,
+    string Description,
+    int? Quality);
+
+public sealed record ApiPerformanceCompetencyView(
+    long Id,
+    string Name,
+    int Weight,
+    int? Rango);
 
 public sealed record ApiCompensationResultView(
     long PeriodId,

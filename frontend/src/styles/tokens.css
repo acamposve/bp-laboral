@@ -129,9 +129,12 @@ body {
   padding: var(--space-4);
 }
 
+/* WCAG 2.2 AA (§6, UI-4): --ink-400 (#6e7480 on #f7f5f2 ≈ 4.3:1) fails the 4.5:1 ratio for
+   small text. The footer uses the next step of the ink ramp, which clears 4.5:1 in both
+   themes (light ≈ 5.5:1, dark ≈ 6.7:1) and was caught by the authenticated axe scan. */
 .app-footer {
   padding: var(--space-2) var(--space-4);
-  color: var(--ink-400);
+  color: var(--ink-500);
   font-size: var(--text-xs);
 }
 

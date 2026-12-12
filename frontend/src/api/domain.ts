@@ -12,6 +12,7 @@ export type PayrollRow = components["schemas"]["ApiPayrollEntryView"];
 export type BenefitRow = components["schemas"]["ApiBenefitRowView"];
 export type PerformanceRow = components["schemas"]["ApiPerformanceRowView"];
 export type CompensationResult = components["schemas"]["ApiCompensationResultView"];
+export type PerformanceDetail = components["schemas"]["ApiPerformanceDetailView"];
 
 function failure(status: number): ApiError {
   return new ApiError(status, status === 403 ? "No tiene permisos para esta sección." : "No se pudieron cargar los datos.");
@@ -40,7 +41,7 @@ export async function getSalaryBands(category: 1 | 2): Promise<SalaryBand | null
   return ensure(data, response);
 }
 
-export async function getPeriods(kind: 1 | 2): Promise<PeriodRow[]> {
+export async function getPeriods(kind: 1 | 2 | 3): Promise<PeriodRow[]> {
   const { data, response } = await api.GET("/api/v1/periods/{kind}", {
     params: { path: { kind } },
   });
@@ -69,5 +70,25 @@ export async function getResults(periodId: number): Promise<CompensationResult |
     params: { path: { periodId } },
   });
   if (response.status === 404) return null;
+  return ensure(data, response);
+}
+
+/** DES-1…DES-7 detail: objectives, tasks and competencies of one evaluation. */
+export async function getPerformanceDetail(evaluationId: number): Promise<PerformanceDetail | null> {
+  const { data, response } = await api.GET("/api/v1/performance/{evaluationId}", {
+    params: { path: { evaluationId } },
+  });
+  if (response.status === 404) return null;
+  return ensure(data, response);
+}
+
+/**
+ * Closed factor catalog of one valuation category (14 administrative / 12 workshop factors).
+ * The names come from the server so the detailed form never hard-codes the catalog.
+ */
+export async function getValuationFactors(category: 1 | 2): Promise<string[]> {
+  const { data, response } = await api.GET("/api/v1/valuations/factors/{category}", {
+    params: { path: { category } },
+  });
   return ensure(data, response);
 }

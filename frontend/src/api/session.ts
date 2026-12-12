@@ -24,7 +24,6 @@ function messageFor(status: number): string {
 }
 
 export async function fetchCsrf(): Promise<string> {
-  console.log("csrf base", window.location.origin);
   const { data, response } = await api.GET("/api/v1/auth/csrf");
   if (!response.ok || !data) {
     throw new ApiError(response.status, messageFor(response.status));

@@ -86,7 +86,10 @@ app.UseAuthentication();
 // Legacy redirects must run after authentication so RequiresAuthentication legacy
 // routes see the signed-in user (H-1) and before MVC so redirects win over endpoints.
 app.UseLegacyRoutes();
+app.UseReactRouteRedirects();
 app.UseBplaboralTenantContext();
+// A-003/D-06 fail-closed: no write reaches a reference/read-only tenant (83, 0, 1).
+app.UseMiddleware<ReferenceTenantWriteGuardMiddleware>();
 app.UseMiddleware<ExplicitPolicyMiddleware>();
 app.UseAuthorization();
 

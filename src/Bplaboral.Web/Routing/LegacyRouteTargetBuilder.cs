@@ -63,7 +63,10 @@ public static class LegacyRouteTargetBuilder
             targetQuery["categoria"] = category;
         }
 
-        if (route.QueryPolicy.HasFlag(LegacyQueryPolicy.JobAction))
+        // A React screen under /app is a terminal target: the SPA has no legacy action deep links,
+        // so the approved action rule keeps recording the legacy semantics but cannot extend the
+        // path (extending it would answer 404 inside the SPA). See A-004/UI-6.
+        if (route.QueryPolicy.HasFlag(LegacyQueryPolicy.JobAction) && !IsReactRoute(path))
         {
             string? action = JobAction(query);
             if (!string.IsNullOrEmpty(action))
@@ -128,6 +131,11 @@ public static class LegacyRouteTargetBuilder
         return null;
     }
 
+    /// <summary>
+    /// Validates the legacy identifier and, when the target still carries the placeholder,
+    /// substitutes it. The React targets do not forward the identifier, but the input is still
+    /// validated: a malformed or missing id keeps answering 400 instead of a blind redirect.
+    /// </summary>
     private static bool TryReplaceId(
         string path,
         IQueryCollection query,
@@ -136,11 +144,6 @@ public static class LegacyRouteTargetBuilder
         out string replaced)
     {
         replaced = path;
-        if (!path.Contains(placeholder, StringComparison.Ordinal))
-        {
-            return true;
-        }
-
         string raw = query.TryGetValue(key, out Microsoft.Extensions.Primitives.StringValues values)
             ? values.ToString()
             : string.Empty;
@@ -151,7 +154,17 @@ public static class LegacyRouteTargetBuilder
             return false;
         }
 
-        replaced = path.Replace(placeholder, id.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
+        if (path.Contains(placeholder, StringComparison.Ordinal))
+        {
+            replaced = path.Replace(placeholder, id.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
+        }
+
         return true;
+    }
+
+    private static bool IsReactRoute(string path)
+    {
+        return path.StartsWith("/app/", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(path, "/app", StringComparison.OrdinalIgnoreCase);
     }
 }

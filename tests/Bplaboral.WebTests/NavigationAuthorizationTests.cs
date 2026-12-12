@@ -27,6 +27,19 @@ public sealed class NavigationAuthorizationTests
         Assert.Contains("Catálogos compartidos", body, StringComparison.Ordinal);
         Assert.DoesNotContain("Datos de referencia", body, StringComparison.Ordinal);
         Assert.DoesNotContain("Roles", body, StringComparison.Ordinal);
+
+        // A-004/UI-6: authorized module entries now point at the React screens, never at the
+        // retired Razor routes.
+        Assert.Contains("href=\"/app/valoracion\"", body, StringComparison.Ordinal);
+        Assert.Contains("href=\"/app/bandas\"", body, StringComparison.Ordinal);
+        Assert.Contains("href=\"/app/resultados\"", body, StringComparison.Ordinal);
+        Assert.Contains("href=\"/app/beneficios\"", body, StringComparison.Ordinal);
+        Assert.Contains("href=\"/app/desempeno\"", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("href=\"/valoracion\"", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("href=\"/bandas\"", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("href=\"/resultados\"", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("href=\"/desempeno/evaluaciones\"", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("href=\"/beneficios/matriz\"", body, StringComparison.Ordinal);
     }
 
     [Fact]

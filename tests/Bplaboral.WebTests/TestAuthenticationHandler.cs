@@ -71,6 +71,30 @@ internal sealed class TestAuthenticationHandler : AuthenticationHandler<Authenti
                 AddCustomerPermissions(claims);
                 claims.RemoveAll(claim => claim.Type == TenantClaimTypes.Permission && claim.Value == AuthorizationPolicies.JobsRead);
                 break;
+            case "customer-manager":
+                // Every resource/action policy a customer tenant can hold, manage actions included.
+                claims.Add(new Claim(TenantClaimTypes.TenantId, "10"));
+                claims.Add(new Claim(TenantClaimTypes.TenantKind, "Customer"));
+                AddAdminPermissions(claims);
+                break;
+            case "customer-readonly":
+                // Authenticated customer with read-only policies: no *.Manage permission at all.
+                claims.Add(new Claim(TenantClaimTypes.TenantId, "10"));
+                claims.Add(new Claim(TenantClaimTypes.TenantKind, "Customer"));
+                AddCustomerReadPermissions(claims);
+                break;
+            case "reference-zero-admin":
+                claims.Add(new Claim(TenantClaimTypes.TenantId, "0"));
+                claims.Add(new Claim(TenantClaimTypes.TenantKind, "ReferenceTest"));
+                claims.Add(new Claim(ClaimTypes.Role, TenantClaimTypes.PlatformAdminRole));
+                AddAdminPermissions(claims);
+                break;
+            case "reference-one-admin":
+                claims.Add(new Claim(TenantClaimTypes.TenantId, "1"));
+                claims.Add(new Claim(TenantClaimTypes.TenantKind, "ReferenceTest"));
+                claims.Add(new Claim(ClaimTypes.Role, TenantClaimTypes.PlatformAdminRole));
+                AddAdminPermissions(claims);
+                break;
             case "incomplete":
                 // Authenticated, but no tenant claims. The tenant middleware must reject it.
                 break;
@@ -106,6 +130,21 @@ internal sealed class TestAuthenticationHandler : AuthenticationHandler<Authenti
         claims.Add(new Claim(TenantClaimTypes.Permission, AuthorizationPolicies.LinksRead));
         claims.Add(new Claim(TenantClaimTypes.Permission, AuthorizationPolicies.GlossaryRead));
         claims.Add(new Claim(TenantClaimTypes.Permission, AuthorizationPolicies.ProfileRead));
+    }
+
+    private static void AddCustomerReadPermissions(List<Claim> claims)
+    {
+        claims.Add(new Claim(TenantClaimTypes.Permission, AuthorizationPolicies.CompaniesRead));
+        claims.Add(new Claim(TenantClaimTypes.Permission, AuthorizationPolicies.UsersRead));
+        claims.Add(new Claim(TenantClaimTypes.Permission, AuthorizationPolicies.DepartmentsRead));
+        claims.Add(new Claim(TenantClaimTypes.Permission, AuthorizationPolicies.JobsRead));
+        claims.Add(new Claim(TenantClaimTypes.Permission, AuthorizationPolicies.PayrollRead));
+        claims.Add(new Claim(TenantClaimTypes.Permission, AuthorizationPolicies.ValuationRead));
+        claims.Add(new Claim(TenantClaimTypes.Permission, AuthorizationPolicies.SalaryBandsRead));
+        claims.Add(new Claim(TenantClaimTypes.Permission, AuthorizationPolicies.ResultsRead));
+        claims.Add(new Claim(TenantClaimTypes.Permission, AuthorizationPolicies.BenefitsRead));
+        claims.Add(new Claim(TenantClaimTypes.Permission, AuthorizationPolicies.PerformanceRead));
+        claims.Add(new Claim(TenantClaimTypes.Permission, AuthorizationPolicies.SharedCatalogRead));
     }
 
     private static void AddAdminPermissions(List<Claim> claims)

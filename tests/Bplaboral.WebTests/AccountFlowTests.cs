@@ -42,9 +42,7 @@ public sealed class AccountFlowTests
             }));
 
         Assert.Equal(HttpStatusCode.Redirect, login.StatusCode);
-        Assert.True(
-            login.Headers.Location!.ToString() is "/" or "/Home/Index",
-            $"Unexpected login redirect: {login.Headers.Location}");
+        Assert.Equal("/app/panel", login.Headers.Location!.ToString());
 
         string page = await client.GetStringAsync("/Home/Privacy");
         Assert.Contains("Salir", page, StringComparison.Ordinal);
@@ -57,6 +55,7 @@ public sealed class AccountFlowTests
             }));
 
         Assert.Equal(HttpStatusCode.Redirect, logout.StatusCode);
+        Assert.Equal("/app/sesion", logout.Headers.Location!.ToString());
         Assert.DoesNotContain("Salir", await client.GetStringAsync("/Home/Privacy"), StringComparison.Ordinal);
     }
 
@@ -117,6 +116,7 @@ public sealed class AccountFlowTests
         Assert.True(
             legacy.StatusCode is HttpStatusCode.Redirect or HttpStatusCode.OK,
             $"Unexpected legacy-route status for authenticated user: {legacy.StatusCode}");
+        Assert.Equal("/app/panel", legacy.Headers.Location?.ToString());
         Assert.DoesNotContain("/cuenta/iniciar-sesion", legacy.Headers.Location?.ToString() ?? string.Empty, StringComparison.Ordinal);
     }
 

@@ -22,6 +22,10 @@ export function App() {
           <Route path="/bandas" element={<BandsPage />} />
           <Route path="/resultados" element={<ResultsPage />} />
           <Route path="/operaciones" element={<OperationsPage />} />
+          {/* The operations screen owns the payroll, benefit and performance panels; benefits and
+              performance keep their own routes so each menu entry keeps a distinct destination. */}
+          <Route path="/beneficios" element={<OperationsPage />} />
+          <Route path="/desempeno" element={<OperationsPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>

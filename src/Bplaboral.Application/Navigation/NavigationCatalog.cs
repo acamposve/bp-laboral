@@ -19,11 +19,11 @@ public static class NavigationCatalog
         new("Enlaces", "/catalogos/enlaces", AuthorizationPolicies.LinksRead),
         new("Glosario", "/catalogos/glosario", AuthorizationPolicies.GlossaryRead),
         new("Datos de referencia", "/admin/referencia", AuthorizationPolicies.ReferenceDataRead),
-        new("Valoración", "/valoracion", AuthorizationPolicies.ValuationRead),
-        new("Bandas salariales", "/bandas", AuthorizationPolicies.SalaryBandsRead),
-        new("Resultados", "/resultados", AuthorizationPolicies.ResultsRead),
-        new("Beneficios", "/beneficios/matriz", AuthorizationPolicies.BenefitsRead),
-        new("Desempeño", "/desempeno/evaluaciones", AuthorizationPolicies.PerformanceRead),
+        new("Valoración", "/app/valoracion", AuthorizationPolicies.ValuationRead),
+        new("Bandas salariales", "/app/bandas", AuthorizationPolicies.SalaryBandsRead),
+        new("Resultados", "/app/resultados", AuthorizationPolicies.ResultsRead),
+        new("Beneficios", "/app/beneficios", AuthorizationPolicies.BenefitsRead),
+        new("Desempeño", "/app/desempeno", AuthorizationPolicies.PerformanceRead),
         new("Mi perfil", "/cuenta/perfil", AuthorizationPolicies.ProfileRead),
     ];
 

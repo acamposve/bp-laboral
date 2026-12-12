@@ -28,7 +28,9 @@ public sealed class AuthenticatedSlice2AccessibilityTests
         Skip.If(string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(syntheticCredential),
             "Synthetic accessibility credentials are not configured.");
 
-        string path = Environment.GetEnvironmentVariable(PathVariable) ?? "/valoracion";
+        // A-004/UI-6: the Slice 2 module screens are React routes under /app; the old Razor
+        // route now answers a permanent redirect, so the fixture scans the React screen directly.
+        string path = Environment.GetEnvironmentVariable(PathVariable) ?? "/app/valoracion";
         using IPlaywright playwright = await Playwright.CreateAsync();
         await using IBrowser browser = await playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions { Headless = true });
         IPage page = await browser.NewPageAsync();
