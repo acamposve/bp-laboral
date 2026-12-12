@@ -5,6 +5,8 @@ using Bplaboral.Web.Routing;
 
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Bplaboral.WebTests;
 
@@ -118,14 +120,42 @@ public sealed class ReactRouteRedirectTests
                 ["name"] = "Cargo sintético",
             }));
 
-        // The retired view is never rendered, and any redirect this request produces is never a
-        // redirect to a React screen (an unauthenticated write may only be challenged to sign-in).
+        // The retired view is never rendered. An anonymous write may only be challenged to the
+        // SPA's sign-in route (F10 moved the challenge there); any other redirect would mean the
+        // write was answered with a screen.
         Assert.NotEqual(HttpStatusCode.OK, response.StatusCode);
         string? location = response.Headers.Location?.ToString();
         if (location is not null)
         {
-            Assert.DoesNotContain("/app/", location, StringComparison.Ordinal);
+            string path = new Uri(new Uri("http://localhost"), location).AbsolutePath;
+            Assert.Equal("/app/sesion", path);
         }
+    }
+
+    /// <summary>
+    /// The same probe with a session: no route is mapped, so the write answers 404/405 and never a
+    /// redirect — the antiforgery-protected <c>/api/v1</c> command is the only write path left.
+    /// </summary>
+    [Fact]
+    public async Task Retired_write_route_is_404_for_an_authenticated_caller()
+    {
+        using WebApplicationFactory<Program> factory = CreateFactoryWithTestScheme();
+        using HttpClient client = factory.CreateClient(
+            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        client.DefaultRequestHeaders.Add(TestAuthenticationHandler.PrincipalHeader, "customer-manager");
+
+        HttpResponseMessage response = await client.PostAsync(
+            "/cargos/crear",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["departmentId"] = "1",
+                ["name"] = "Cargo sintético",
+            }));
+
+        Assert.True(
+            response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.MethodNotAllowed,
+            $"POST /cargos/crear answers {response.StatusCode}; the retired write route must be gone.");
+        Assert.Null(response.Headers.Location);
     }
 
     private static string ConcretePath(string template)
@@ -137,5 +167,33 @@ public sealed class ReactRouteRedirectTests
     {
         return new WebApplicationFactory<Program>()
             .WithWebHostBuilder(builder => builder.UseEnvironment("Development"));
+    }
+
+    /// <summary>
+    /// Host with the test-only authentication scheme, used when a probe needs a session: the real
+    /// cookie handler would need credentials, and the redirect middleware runs before it anyway.
+    /// </summary>
+    private static WebApplicationFactory<Program> CreateFactoryWithTestScheme()
+    {
+        return new WebApplicationFactory<Program>()
+            .WithWebHostBuilder(builder =>
+            {
+                builder.UseEnvironment("Development");
+                builder.ConfigureTestServices(services =>
+                {
+                    services.AddAuthentication(TestAuthenticationHandler.SchemeName)
+                        .AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, TestAuthenticationHandler>(
+                            TestAuthenticationHandler.SchemeName,
+                            _ => { });
+
+                    services.Configure<Microsoft.AspNetCore.Authentication.AuthenticationOptions>(options =>
+                    {
+                        options.DefaultScheme = TestAuthenticationHandler.SchemeName;
+                        options.DefaultAuthenticateScheme = TestAuthenticationHandler.SchemeName;
+                        options.DefaultChallengeScheme = TestAuthenticationHandler.SchemeName;
+                        options.DefaultForbidScheme = TestAuthenticationHandler.SchemeName;
+                    });
+                });
+            });
     }
 }

@@ -16,7 +16,7 @@ public sealed class HomePageAccessibilityTests
     private const string BaseUrlVariable = "BPLABORAL_A11Y_BASE_URL";
 
     [SkippableFact]
-    public async Task HomePage_HasNoSeriousOrCriticalAxeViolations()
+    public async Task PublicPrivacyPage_HasNoSeriousOrCriticalAxeViolations()
     {
         string? baseUrl = Environment.GetEnvironmentVariable(BaseUrlVariable);
         Skip.If(string.IsNullOrWhiteSpace(baseUrl), $"{BaseUrlVariable} is not configured.");
@@ -27,7 +27,9 @@ public sealed class HomePageAccessibilityTests
             Headless = true
         });
         IPage page = await browser.NewPageAsync();
-        string pageUrl = baseUrl.TrimEnd('/') + "/Home/Privacy";
+        // F10 retired the Razor privacy page: the anonymous destination is the SPA route, which
+        // the redirect map points /Home/Privacy at for old bookmarks.
+        string pageUrl = baseUrl.TrimEnd('/') + "/app/privacidad";
         await page.GotoAsync(pageUrl, new PageGotoOptions
         {
             WaitUntil = WaitUntilState.NetworkIdle

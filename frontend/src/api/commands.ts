@@ -1,4 +1,4 @@
-import { api } from "./client";
+import { api, setCsrfToken } from "./client";
 import { ApiError } from "./session";
 
 import type { CompensationResult, SalaryBand } from "./domain";
@@ -43,6 +43,15 @@ export type GlossaryEntryCommand = components["schemas"]["ApiGlossaryEntryView"]
 export type DocumentCommand = components["schemas"]["ApiDocumentView"];
 export type ImportReportCommand = components["schemas"]["ApiImportReportView"];
 
+export type AccountProfile = components["schemas"]["ApiAccountProfileView"];
+export type AccountCredentialChanged = components["schemas"]["ApiAccountCredentialChanged"];
+export type AccountEmailInput = components["schemas"]["ApiAccountEmailRequest"];
+export type AccountPasswordInput = components["schemas"]["ApiAccountPasswordRequest"];
+export type ReferenceCatalogItem = components["schemas"]["ApiReferenceCatalogItemView"];
+export type ReferenceCatalogList = components["schemas"]["ApiReferenceCatalogList"];
+export type ReferenceCatalogTypes = components["schemas"]["ApiReferenceCatalogTypes"];
+export type CreateReferenceCatalogInput = components["schemas"]["ApiReferenceCatalogCreateRequest"];
+
 /**
  * The generated schema describes a multipart upload with the server-side `IFormFile` members
  * (`ContentType`, `FileName`, `Length`, …), because that is how ASP.NET Core documents
@@ -85,6 +94,33 @@ function fail(status: number): ApiError {
 
 function ensure<T>(data: T | undefined, response: Response): T {
   if (!response.ok || data === undefined) throw fail(response.status);
+  return data;
+}
+
+/**
+ * The R-ACC and R-83 commands answer a sanitized `ProblemDetails` whose `code` extension
+ * distinguishes the rejected precondition (wrong current password, weak password, duplicate
+ * catalog name, …). The generated schema does not describe that extension, so it is read here at
+ * the single response boundary and translated into Spanish; an unknown code falls back to the
+ * status-based message and no server detail is ever displayed (A-004 rule 3).
+ */
+function problemCode(error: unknown): string | null {
+  if (typeof error !== "object" || error === null) return null;
+  const code = (error as { code?: unknown }).code;
+  return typeof code === "string" ? code : null;
+}
+
+function ensureWithMessages<T>(
+  data: T | undefined,
+  response: Response,
+  error: unknown,
+  messages: Readonly<Record<string, string>>,
+): T {
+  if (!response.ok || data === undefined) {
+    const code = problemCode(error);
+    const translated = code === null ? undefined : messages[code];
+    throw new ApiError(response.status, translated ?? mutationMessage(response.status));
+  }
   return data;
 }
 
@@ -509,4 +545,121 @@ export async function finalizePerformanceEvaluation(
     params: { path: { evaluationId } },
   });
   return ensure(data, response);
+}
+
+// ---------------------------------------------------------------- account (R-ACC)
+
+/** Server `code` extensions of the self-scoped credential commands, rendered in Spanish. */
+const ACCOUNT_ERROR_MESSAGES: Readonly<Record<string, string>> = {
+  account_not_found: "La sesión no corresponde a una cuenta activa.",
+  duplicate_email: "Esa dirección ya está asociada a otra cuenta.",
+  invalid_current_password: "La contraseña actual no coincide. No se cambió nada.",
+  invalid_email: "Escriba una dirección de correo válida, sin nombre visible ni espacios.",
+  same_password: "La contraseña nueva debe ser distinta de la actual.",
+  weak_password: "La contraseña nueva no cumple la política mínima de longitud y composición.",
+};
+
+/** R-ACC: the caller's own profile. `Profile.Read` is granted to every authenticated user. */
+export async function getAccountProfile(): Promise<AccountProfile> {
+  const { data, error, response } = await api.GET("/api/v1/account/profile");
+  return ensureWithMessages(data, response, error, ACCOUNT_ERROR_MESSAGES);
+}
+
+/**
+ * R-ACC: changes the caller's own email. The server validates the current password, the format and
+ * the uniqueness; it also rotates the security stamp, so the 200 re-issues the session cookie and
+ * returns a fresh CSRF token, which is stored here for the next command.
+ */
+export async function changeAccountEmail(
+  input: AccountEmailInput,
+): Promise<AccountCredentialChanged> {
+  const { data, error, response } = await api.PUT("/api/v1/account/email", { body: input });
+  const changed = ensureWithMessages(data, response, error, ACCOUNT_ERROR_MESSAGES);
+  setCsrfToken(changed.csrfToken);
+  return changed;
+}
+
+/** R-ACC: same rotation contract as the email change; the password policy belongs to the server. */
+export async function changeAccountPassword(
+  input: AccountPasswordInput,
+): Promise<AccountCredentialChanged> {
+  const { data, error, response } = await api.POST("/api/v1/account/password", { body: input });
+  const changed = ensureWithMessages(data, response, error, ACCOUNT_ERROR_MESSAGES);
+  setCsrfToken(changed.csrfToken);
+  return changed;
+}
+
+// ---------------------------------------------------------------- reference data (R-83)
+
+/**
+ * Server `code` extensions of the shared reference catalogs. Like `ACCOUNT_ERROR_MESSAGES`, these
+ * are translated at the response boundary; the catalog type, the name and the sharing flag are
+ * always judged by the server.
+ */
+const REFERENCE_CATALOG_ERROR_MESSAGES: Readonly<Record<string, string>> = {
+  reference_catalog_duplicate:
+    "Ya existe un registro con ese nombre y tipo en el catálogo compartido.",
+  reference_catalog_forbidden: "Esta operación requiere el rol de administrador de plataforma.",
+  reference_catalog_invalid_name:
+    "El nombre no puede estar vacío ni exceder la longitud permitida.",
+  reference_catalog_invalid_shared:
+    "El indicador de compartición no es válido para este tipo de catálogo.",
+  reference_catalog_invalid_type: "El tipo de catálogo no es válido.",
+  reference_catalog_not_found: "El registro ya no existe en el catálogo compartido.",
+};
+
+/**
+ * R-83: lists the shared catalogs of the reference tenant. `type` is the server's `CatalogType`
+ * name; omitting it returns every catalog. The screen reads the unfiltered list so the filter
+ * options come from the server instead of a hand-written list.
+ */
+export async function getReferenceCatalog(type?: string): Promise<ReferenceCatalogList> {
+  const { data, error, response } = await api.GET("/api/v1/reference-data", {
+    params: { query: type === undefined ? {} : { type } },
+  });
+  return ensureWithMessages(data, response, error, REFERENCE_CATALOG_ERROR_MESSAGES);
+}
+
+/**
+ * R-83: the catalog type names the write endpoints accept, in the server's order. The create form
+ * is fed from this read instead of the types observed in the current rows, so the first record of
+ * an empty catalog can still be created and the client never invents a type.
+ */
+export async function getReferenceCatalogTypes(): Promise<ReferenceCatalogTypes> {
+  const { data, error, response } = await api.GET("/api/v1/reference-data/types");
+  return ensureWithMessages(data, response, error, REFERENCE_CATALOG_ERROR_MESSAGES);
+}
+
+export async function createReferenceCatalog(
+  input: CreateReferenceCatalogInput,
+): Promise<ReferenceCatalogItem> {
+  const { data, error, response } = await api.POST("/api/v1/reference-data", { body: input });
+  return ensureWithMessages(data, response, error, REFERENCE_CATALOG_ERROR_MESSAGES);
+}
+
+export async function renameReferenceCatalog(
+  itemId: number,
+  name: string,
+): Promise<ReferenceCatalogItem> {
+  const { data, error, response } = await api.PATCH("/api/v1/reference-data/{itemId}", {
+    params: { path: { itemId } },
+    body: { name },
+  });
+  return ensureWithMessages(data, response, error, REFERENCE_CATALOG_ERROR_MESSAGES);
+}
+
+export async function activateReferenceCatalogItem(itemId: number): Promise<ReferenceCatalogItem> {
+  const { data, error, response } = await api.POST("/api/v1/reference-data/{itemId}/activate", {
+    params: { path: { itemId } },
+  });
+  return ensureWithMessages(data, response, error, REFERENCE_CATALOG_ERROR_MESSAGES);
+}
+
+export async function deactivateReferenceCatalogItem(
+  itemId: number,
+): Promise<ReferenceCatalogItem> {
+  const { data, error, response } = await api.POST("/api/v1/reference-data/{itemId}/deactivate", {
+    params: { path: { itemId } },
+  });
+  return ensureWithMessages(data, response, error, REFERENCE_CATALOG_ERROR_MESSAGES);
 }

@@ -39,6 +39,7 @@ public static class IdentityServiceCollectionExtensions
         services.AddScoped<ITenantIdGenerator, PostgresTenantIdGenerator>();
         services.AddScoped<IUserAuthenticationService, AuthenticationService>();
         services.AddScoped<IRegistrationService, RegistrationService>();
+        services.AddScoped<IAccountProfileService, AccountProfileService>();
         services.AddScoped<ICompanyOnboardingService, CompanyOnboardingService>();
         services.AddScoped<ICompanyProfileService, CompanyProfileService>();
         services.AddScoped<Bplaboral.Application.Departments.IDepartmentScopeService, DepartmentScopeService>();

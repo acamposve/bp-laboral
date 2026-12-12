@@ -28,11 +28,11 @@ public static class LegacyRouteCatalog
 
     public static IReadOnlyList<LegacyRoute> Routes { get; } =
     [
-        new("R-001", "/", LegacyRouteKind.Redirect, "/cuenta/iniciar-sesion", 302, LegacyQueryPolicy.None, false, false, false),
-        new("R-002", "/login", LegacyRouteKind.Redirect, "/cuenta/iniciar-sesion", 302, LegacyQueryPolicy.None, false, false, false),
-        new("R-003", "/registration", LegacyRouteKind.Redirect, "/cuenta/registro", 302, LegacyQueryPolicy.None, false, true, false),
-        new("R-004", "/layouts/logout", LegacyRouteKind.Redirect, "/cuenta/salir", 302, LegacyQueryPolicy.None, true, false, false),
-        new("R-005", "/destroy_session.php", LegacyRouteKind.Redirect, "/cuenta/salir", 302, LegacyQueryPolicy.None, true, false, false),
+        new("R-001", "/", LegacyRouteKind.Redirect, "/app/sesion", 302, LegacyQueryPolicy.None, false, false, false),
+        new("R-002", "/login", LegacyRouteKind.Redirect, "/app/sesion", 302, LegacyQueryPolicy.None, false, false, false),
+        new("R-003", "/registration", LegacyRouteKind.Redirect, "/app/registro", 302, LegacyQueryPolicy.None, false, true, false),
+        new("R-004", "/layouts/logout", LegacyRouteKind.Redirect, "/app/sesion", 302, LegacyQueryPolicy.None, true, false, false),
+        new("R-005", "/destroy_session.php", LegacyRouteKind.Redirect, "/app/sesion", 302, LegacyQueryPolicy.None, true, false, false),
         new("R-006", "/dashboard", LegacyRouteKind.Redirect, "/app/panel", 302, LegacyQueryPolicy.None, true, false, false),
         new("R-007", "/insert-empresa", LegacyRouteKind.Redirect, "/empresa/registro", 302, LegacyQueryPolicy.None, true, true, false),
         new("R-008", "/insert-empresa/saveempresa.php", LegacyRouteKind.Redirect, "/empresa/registro", 302, LegacyQueryPolicy.None, true, true, false),
@@ -42,8 +42,8 @@ public static class LegacyRouteCatalog
         new("R-012", "/usuarios", LegacyRouteKind.Redirect, "/app/administracion", 302, LegacyQueryPolicy.None, true, false, false),
         new("R-013", "/usuarios/save.php", LegacyRouteKind.Redirect, "/app/administracion", 302, LegacyQueryPolicy.None, true, false, false),
         new("R-014", "/usuarios/data_permisos.php", LegacyRouteKind.Direct, "/app/administracion", null, LegacyQueryPolicy.None, true, false, false),
-        new("R-015", "/perfil-usuario", LegacyRouteKind.Redirect, "/cuenta/perfil", 302, LegacyQueryPolicy.None, true, false, false),
-        new("R-016", "/perfil-usuario/save.php", LegacyRouteKind.Redirect, "/cuenta/perfil", 302, LegacyQueryPolicy.None, true, false, false),
+        new("R-015", "/perfil-usuario", LegacyRouteKind.Redirect, "/app/cuenta", 302, LegacyQueryPolicy.None, true, false, false),
+        new("R-016", "/perfil-usuario/save.php", LegacyRouteKind.Redirect, "/app/cuenta", 302, LegacyQueryPolicy.None, true, false, false),
         new("R-017", "/actividades", LegacyRouteKind.Redirect, "/catalogos/actividades", 302, LegacyQueryPolicy.None, true, true, false),
         new("R-018", "/actividades/save.php", LegacyRouteKind.Redirect, "/catalogos/actividades", 302, LegacyQueryPolicy.None, true, true, false),
         new("R-019", "/sectores", LegacyRouteKind.Redirect, "/catalogos/sectores", 302, LegacyQueryPolicy.None, true, true, false),

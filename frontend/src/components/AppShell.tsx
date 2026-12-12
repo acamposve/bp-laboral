@@ -49,6 +49,13 @@ export function AppShell() {
             <li>
               <NavLink to="/administracion">Administración</NavLink>
             </li>
+            {/* R-83 read/manage policies are PlatformAdminOnly: the entry is shown only to the
+                role the server authorizes, so a customer never lands on a denied screen. */}
+            {session?.tenant.isPlatformAdmin ? (
+              <li>
+                <NavLink to="/referencia">Referencia</NavLink>
+              </li>
+            ) : null}
             <li>
               <NavLink to="/catalogos">Catálogos</NavLink>
             </li>
@@ -60,6 +67,9 @@ export function AppShell() {
             </li>
             <li>
               <NavLink to="/cuenta">Mi cuenta</NavLink>
+            </li>
+            <li>
+              <NavLink to="/privacidad">Privacidad</NavLink>
             </li>
             {!session ? (
               <li>

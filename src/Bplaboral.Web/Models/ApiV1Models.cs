@@ -11,6 +11,19 @@ public sealed class ApiSignInRequest
     public string Password { get; set; } = string.Empty;
 }
 
+/// <summary>
+/// Trial registration of the React sign-up screen. It carries no tenant, role or trial length: the
+/// server decides those (30-day trial, least-privilege claims), so the client cannot ask for more.
+/// </summary>
+public sealed class ApiRegisterRequest
+{
+    [Required, EmailAddress, MaxLength(320)]
+    public string Email { get; set; } = string.Empty;
+
+    [Required, MaxLength(200)]
+    public string Password { get; set; } = string.Empty;
+}
+
 public sealed record ApiIdentityView(
     long UserId,
     string DisplayName,

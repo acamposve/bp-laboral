@@ -87,8 +87,10 @@ public static class SecurityServiceCollectionExtensions
                 options.Cookie.SameSite = SameSiteMode.Lax;
                 options.SlidingExpiration = false;
                 options.ExpireTimeSpan = TimeSpan.FromHours(8);
-                options.LoginPath = "/cuenta/iniciar-sesion";
-                options.AccessDeniedPath = "/cuenta/acceso-denegado";
+                // UI-6 completed in F10: no Razor screen remains, so a challenge lands on the SPA's own
+                // sign-in route instead of a deleted page.
+                options.LoginPath = "/app/sesion";
+                options.AccessDeniedPath = "/app/acceso-denegado";
 
                 // H-4: reject tickets whose security stamp no longer matches the stored user
                 // (role/status/password/email changed) so deactivation or a role ceiling drop
@@ -169,7 +171,6 @@ public static class SecurityServiceCollectionExtensions
             options.Cookie.SameSite = SameSiteMode.Strict;
         });
 
-        services.AddScoped<Navigation.NavigationBuilder>();
 
         return services;
     }

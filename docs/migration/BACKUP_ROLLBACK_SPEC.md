@@ -2,18 +2,31 @@
 
 | Field | Value |
 |---|---|
-| Status | **Local drill implemented and executed (2026-12-06); production RPO/RTO/retention remains D-08** |
+| Status | **Local drill implemented and executed (2026-12-06); production objectives decided 2026-12-12 (D-08: RPO 15 days, RTO/SLA 4 hours, retention 7 days, DigitalOcean droplet)** |
 | Date | 2026-12-05 |
 | Scope | Application rollback, database/data rollback, file rollback, post-switch writes, no-dual-write enforcement, verification, and local/staging drills |
 | Related | `constitution.md:97`, `:100`, `:142-147`; `MIGRATION_PLAN.md` §3.8.1, §5.2, §6.4; `TASK_BACKLOG.md` T0-14 |
-| Gate status | T0-14 remains **Blocked (D-08 for production objectives)**; G-NET resolved (ADR 0002, SDK `11.0.100` / `net10.0`); D-01 remains open for schema/ETL |
+| Gate status | T0-14 **unblocked for its objectives** (D-08 approved 2026-12-10, operating values recorded 2026-12-12 in `CUTOVER_RUNBOOK.md` §6); G-NET resolved (ADR 0002, SDK `11.0.100` / `net10.0`); D-01 remains open for schema/ETL |
 | Changes authorised | Local/CI synthetic drill script and test-only harness; no production data, backups, secrets, schema, or legacy evidence |
 
 > **No destructive production action.** This specification authorises local/CI drills against synthetic data only. No production backup, restore, migration, cutover, or rollback is authorised. Staging drills require explicit approval and isolated resources.
 
 > **No PII or secrets.** This document contains no real rows, names, documents, salaries, passwords, keys, connection strings, backup locations, or credentials. Checksums are described as methods, not production values.
 
-> **D-01 and D-08 are open.** Schema/ETL disposition (D-01) and production RPO/RTO, retention, hosting, and restore targets (D-08) are not decided here. Placeholders remain placeholders.
+> **D-01 is open; D-08 is decided.** The production objectives are now owner-approved — DigitalOcean droplet, backup every 15 days (RPO 15 days), RTO/SLA 4 hours, 7-day retention — and are recorded in `CUTOVER_RUNBOOK.md` §6. Schema/ETL disposition (D-01) is still open, so no placeholder in this document becomes a production value because of that approval.
+
+## 1. Approved production objectives (D-08, 2026-12-12)
+
+| Objective | Approved value | Operational consequence |
+|---|---|---|
+| Hosting | DigitalOcean Droplet (single instance) | Rollback is "restore on the same droplet"; no managed failover or warm standby |
+| Backup cadence / RPO | Every **15 days** | Up to 15 days of writes can be lost; the 4-hour RTO restores the *system*, not that data |
+| RTO / service SLA | **4 hours** | Restore must be rehearsed against a production-sized synthetic dataset |
+| Backup retention | **7 days** | At most one or two retained backups under a 15-day cadence, so the newest backup must be verified before it is needed |
+| Budget ceiling | **USD 20/month** | Rules out managed replication and a second region (OPS-10) |
+
+These values are recorded in `CUTOVER_RUNBOOK.md` §6; the G-EVID production-load authorization is
+still open, so none of them authorizes a production backup or restore.
 
 ## 1. Purpose and non-goals
 
@@ -23,7 +36,7 @@
 
 - Not a production runbook. It does not authorise production access or destructive tests.
 - Not a schema migration design; D-01 remains open.
-- Not an RPO/RTO commitment; D-08 remains open.
+- Not a re-negotiation of the approved objectives; RPO 15 days / RTO 4 hours / retention 7 days are owner decisions (D-08, 2026-12-12).
 - Not a backup-vendor or storage selection; D-08 remains open.
 - Not a data-repair or ETL procedure; D-01/D-04/D-05 remain open.
 - Not a claim that legacy or target rollback has been exercised in production.

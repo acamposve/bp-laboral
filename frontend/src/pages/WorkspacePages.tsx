@@ -1,11 +1,16 @@
+import { useState } from "react";
+
 import { Banner, Loading } from "../components/Status";
 import { DataState, PageHeader, Section, useDomainData } from "../components/domain/DomainUI";
+import { EmailChangePanel, PasswordChangePanel } from "../components/domain/AccountPanels";
 import {
   CatalogWritePanel,
   CompanyNamePanel,
   CompanyScalePanel,
   UserAdminPanel,
 } from "../components/domain/WorkspaceMutations";
+import { getAccountProfile } from "../api/commands";
+import type { AccountProfile } from "../api/commands";
 import {
   getCompany,
   getDocuments,
@@ -17,7 +22,7 @@ import {
 import { isReadOnly } from "../session/access";
 import { useSession } from "../session/SessionContext";
 import type { ApiSession } from "../api/session";
-import { formatBytes, formatDate } from "../lib/format";
+import { catalogTypeLabel, formatBytes, formatDate } from "../lib/format";
 
 /**
  * F5 read screens that were still Razor-only: account summary, company, user administration and
@@ -45,13 +50,6 @@ const STATUS_LABELS: Record<string, string> = {
 const TENANT_KIND_LABELS: Record<string, string> = {
   Customer: "Cliente",
   ReferenceTest: "Referencia/pruebas",
-};
-
-const CATALOG_TYPE_LABELS: Record<string, string> = {
-  Competency: "Competencias",
-  Glossary: "Glosario",
-  ProductService: "Productos y servicios",
-  Sector: "Sectores",
 };
 
 const PERMISSION_SUBJECTS: Record<string, string> = {
@@ -153,11 +151,6 @@ function AccountSummary({ session }: { session: ApiSession }) {
           <dt>Contexto de referencia (solo lectura)</dt>
           <dd>{readOnly ? "Sí" : "No"}</dd>
         </dl>
-        <p className="field-hint">
-          Limitación conocida: la edición del perfil y el cambio de contraseña todavía no se pueden
-          hacer desde esta aplicación porque aún no existe un comando <code>/api/v1</code> que los
-          exponga. No es un error de la pantalla; use la pantalla heredada mientras siga vigente.
-        </p>
       </Section>
       <Section title="Permisos efectivos">
         <table className="data-table">
@@ -187,13 +180,64 @@ function AccountSummary({ session }: { session: ApiSession }) {
   );
 }
 
+function ProfileSummary({ profile }: { profile: AccountProfile }) {
+  return (
+    <Section title="Perfil de la cuenta">
+      <dl>
+        <dt>Correo electrónico</dt>
+        <dd>{profile.email}</dd>
+        <dt>Rol</dt>
+        <dd>{label(ROLE_LABELS, profile.role)}</dd>
+        <dt>Estado</dt>
+        <dd>{label(STATUS_LABELS, profile.status)}</dd>
+        <dt>Cuenta de prueba</dt>
+        <dd>{profile.isTrial ? "Sí" : "No"}</dd>
+        <dt>Fin de la prueba</dt>
+        <dd>{formatDate(profile.trialEndsAtUtc)}</dd>
+        <dt>Tenant</dt>
+        <dd>{String(profile.tenantId)}</dd>
+        <dt>Tipo de tenant</dt>
+        <dd>{label(TENANT_KIND_LABELS, profile.tenantKind)}</dd>
+      </dl>
+      <p className="field-hint">
+        Los valores del perfil los entrega el servidor; esta pantalla solo los muestra.
+      </p>
+    </Section>
+  );
+}
+
 export function AccountPage() {
-  const { session, loading, error } = useSession();
+  const { session, loading, error, refresh } = useSession();
+  const [profileAfterChange, setProfileAfterChange] = useState<AccountProfile | null>(null);
+  const {
+    data: loadedProfile,
+    loading: profileLoading,
+    error: profileError,
+  } = useDomainData(
+    () => (session ? getAccountProfile() : Promise.resolve(null)),
+    [session === null],
+  );
+  const profile =
+    profileAfterChange !== null &&
+    String(profileAfterChange.userId) === String(session?.identity.userId)
+      ? profileAfterChange
+      : loadedProfile;
+
+  /**
+   * The email change rotates the security stamp and re-issues the cookie, so the identity shown by
+   * the session context must be re-read. The profile returned by the 200 is shown immediately;
+   * the session refresh keeps the rest of the shell consistent.
+   */
+  async function handleProfileChanged(next: AccountProfile) {
+    setProfileAfterChange(next);
+    await refresh();
+  }
+
   return (
     <>
       <PageHeader
         title="Mi cuenta"
-        description="Resumen de solo lectura de la sesión efectiva: identidad, tenant y permisos concedidos por el servidor."
+        description="Datos de la sesión efectiva y del perfil de la cuenta, con el cambio de correo y de contraseña propios."
       />
       {loading ? <Loading label="Cargando la sesión…" /> : null}
       {!loading && error ? <Banner tone="error">{error}</Banner> : null}
@@ -203,6 +247,15 @@ export function AccountPage() {
         </p>
       ) : null}
       {session ? <AccountSummary session={session} /> : null}
+      {session ? (
+        <>
+          {profileLoading ? <Loading label="Cargando el perfil…" /> : null}
+          {!profileLoading && profileError ? <Banner tone="error">{profileError}</Banner> : null}
+          {profile ? <ProfileSummary profile={profile} /> : null}
+          <EmailChangePanel onChanged={handleProfileChanged} />
+          <PasswordChangePanel />
+        </>
+      ) : null}
     </>
   );
 }
@@ -376,7 +429,7 @@ export function CatalogsPage() {
               <tbody>
                 {data.catalogs.map((item) => (
                   <tr key={String(item.id)}>
-                    <td>{label(CATALOG_TYPE_LABELS, item.catalogType)}</td>
+                    <td>{catalogTypeLabel(item.catalogType)}</td>
                     <th scope="row">{item.name}</th>
                   </tr>
                 ))}

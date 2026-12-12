@@ -44,7 +44,7 @@ public sealed class LegacyRouteMiddlewareTests
     }
 
     [Fact]
-    public async Task PublicRoot_RedirectsToLogin()
+    public async Task PublicRoot_RedirectsToTheSpaSignIn()
     {
         var context = CreateContext("/", QueryString.Empty, authenticated: false);
         var middleware = new LegacyRouteMiddleware(_ => Task.CompletedTask);
@@ -52,7 +52,9 @@ public sealed class LegacyRouteMiddlewareTests
         await middleware.InvokeAsync(context);
 
         Assert.Equal(StatusCodes.Status302Found, context.Response.StatusCode);
-        Assert.Equal("/cuenta/iniciar-sesion", context.Response.Headers.Location.ToString());
+        // F10: the Razor sign-in page is gone, so the legacy entry point targets the SPA route and
+        // never the retired /cuenta/iniciar-sesion screen.
+        Assert.Equal("/app/sesion", context.Response.Headers.Location.ToString());
     }
 
     [Fact]

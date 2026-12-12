@@ -59,12 +59,14 @@ public sealed class AuthenticatedSlice2AccessibilityTests
         using IPlaywright playwright = await Playwright.CreateAsync();
         await using IBrowser browser = await playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions { Headless = true });
         IPage page = await browser.NewPageAsync();
-        await page.GotoAsync(baseUrl.TrimEnd('/') + "/cuenta/iniciar-sesion", new PageGotoOptions { WaitUntil = WaitUntilState.DOMContentLoaded });
-        await page.FillAsync("input[name='Email']", email);
-        await page.FillAsync("input[name='Password']", syntheticCredential);
+        // UI-6 is complete: the sign-in screen is the SPA route. The form is the same one a person
+        // uses, so the scan authenticates through the product rather than with a fixture cookie.
+        await page.GotoAsync(baseUrl.TrimEnd('/') + "/app/sesion", new PageGotoOptions { WaitUntil = WaitUntilState.DOMContentLoaded });
+        await page.FillAsync("#email", email);
+        await page.FillAsync("#credential", syntheticCredential);
         await page.ClickAsync("button[type='submit']");
         await page.WaitForURLAsync(
-            url => !url.Contains("/cuenta/iniciar-sesion", StringComparison.OrdinalIgnoreCase),
+            url => !url.Contains("/app/sesion", StringComparison.OrdinalIgnoreCase),
             new PageWaitForURLOptions { Timeout = 15_000 });
         await page.WaitForLoadStateAsync(LoadState.DOMContentLoaded);
 

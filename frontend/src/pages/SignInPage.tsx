@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 
 import { ApiError, signIn } from "../api/session";
 import { Banner } from "../components/Status";
@@ -75,6 +75,9 @@ export function SignInPage() {
             {submitting ? "Ingresando…" : "Ingresar"}
           </button>
         </form>
+        <p className="field-hint">
+          ¿No tiene una cuenta? <Link to="/registro">Cree una cuenta de prueba</Link>.
+        </p>
       </div>
     </section>
   );

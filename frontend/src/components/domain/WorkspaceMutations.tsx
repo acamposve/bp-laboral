@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useState } from "react";
 
 import {
   createGlossaryEntry,
@@ -24,6 +24,7 @@ import { useMutation } from "../../hooks/useMutation";
 import { Banner } from "../Status";
 import {
   NumberField,
+  PasswordField,
   SelectField,
   TextField,
   parseDecimalInput,
@@ -113,47 +114,6 @@ function SubmitButton({
     >
       {pending ? "Guardando…" : children}
     </button>
-  );
-}
-
-/**
- * Password input kept local to this module: `Fields.tsx` has no password control and this one must
- * never prefill, echo or persist a value beyond the form field. It mirrors the accessibility
- * contract of `TextField` (explicit `<label for>`, hint through `aria-describedby`).
- */
-function PasswordField({
-  label,
-  hint,
-  value,
-  onChange,
-  disabled,
-}: {
-  label: string;
-  hint: string;
-  value: string;
-  onChange: (value: string) => void;
-  disabled?: boolean;
-}) {
-  const id = useId();
-  return (
-    <div className="field">
-      <label className="field-label" htmlFor={id}>
-        {label}
-      </label>
-      <p className="field-hint" id={`${id}-hint`}>
-        {hint}
-      </p>
-      <input
-        id={id}
-        className="text-input"
-        type="password"
-        autoComplete="new-password"
-        value={value}
-        disabled={disabled}
-        aria-describedby={`${id}-hint`}
-        onChange={(event) => onChange(event.target.value)}
-      />
-    </div>
   );
 }
 
