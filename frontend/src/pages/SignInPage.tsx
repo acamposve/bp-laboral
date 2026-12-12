@@ -26,7 +26,6 @@ export function SignInPage() {
       await refresh();
       navigate("/panel", { replace: true });
     } catch (cause) {
-      console.log("signin failure", cause);
       setError(cause instanceof ApiError ? cause.message : "No se pudo iniciar sesión.");
     } finally {
       setSubmitting(false);

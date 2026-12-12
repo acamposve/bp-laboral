@@ -115,12 +115,22 @@
     </div>
   </section>
 
+  <section aria-labelledby="f3-title">
+    <h2 id="f3-title">F3 · Vistas de dominio</h2>
+    <div class="card">
+      <p><strong>Endpoints de lectura:</strong> organización, valoraciones, bandas, periodos, nómina, beneficios, desempeño y resultados bajo <code>/api/v1</code>.</p>
+      <p><strong>Pantallas React:</strong> Estructura, Valoración, Bandas, Resultados y Operaciones; tablas semánticas con <code>caption</code>/<code>scope</code>, estados de carga/vacío/error y SVG accesibles.</p>
+      <p><strong>Pruebas:</strong> 17 Vitest/Testing Library/MSW/axe, 8 casos .NET de default-deny para los endpoints de dominio; datos 100 % sintéticos.</p>
+      <p class="label">Las vistas respetan el tenant resuelto por servidor y el modo solo lectura de 83/0/1; no incluyen mutaciones no autorizadas ni cálculo de negocio en el cliente.</p>
+    </div>
+  </section>
+
   <section aria-labelledby="metrics-title">
     <h2 id="metrics-title">Métricas técnicas actuales</h2>
     <div class="grid two">
       <div class="card"><p class="metric">29</p><p class="label">migraciones EF Core aplicadas en PostgreSQL de pruebas/CI</p></div>
-      <div class="card"><p class="metric">527</p><p class="label">tests backend: 197 unitarios · 24 harness · 145 integración · 161 web</p></div>
-      <div class="card"><p class="metric">11/11</p><p class="label">tests frontend F2 (Vitest + MSW + axe): PASS · 0 vulnerabilidades npm</p></div>
+      <div class="card"><p class="metric">535</p><p class="label">tests backend: 197 unitarios · 24 harness · 145 integración · 169 web</p></div>
+      <div class="card"><p class="metric">17/17</p><p class="label">tests frontend F2/F3 (Vitest + MSW + axe): PASS · 0 vulnerabilidades npm</p></div>
       <div class="card"><p class="metric">PASS</p><p class="label">scanners de secretos/PII · <code>git diff --check</code></p></div>
       <div class="card"><p class="metric">2/2</p><p class="label">axe público + axe autenticado PASS local con PostgreSQL sintético; CI autenticado depende de los secretos BPLABORAL_A11Y_AUTH_EMAIL / BPLABORAL_A11Y_AUTH_PASSWORD</p></div>
     </div>
@@ -131,15 +141,15 @@
         <tr><th scope="row">Unitarias</th><td>197 passed</td></tr>
         <tr><th scope="row">TestHarness</th><td>24 passed</td></tr>
         <tr><th scope="row">Integración PostgreSQL</th><td>145 passed</td></tr>
-        <tr><th scope="row">Web/seguridad</th><td>161 passed</td></tr>
-        <tr><th scope="row">Frontend F2 (Vitest + MSW + axe)</th><td>11 passed · <code>tsc --noEmit</code> PASS · <code>eslint</code> PASS · <code>vite build</code> PASS · <code>npm audit --audit-level=high</code> 0 vulnerabilidades</td></tr>
+        <tr><th scope="row">Web/seguridad</th><td>169 passed</td></tr>
+        <tr><th scope="row">Frontend F2/F3 (Vitest + MSW + axe)</th><td>17 passed · <code>tsc --noEmit</code> PASS · <code>eslint</code> PASS · <code>vite build</code> PASS · <code>npm audit --audit-level=high</code> 0 vulnerabilidades</td></tr>
         <tr><th scope="row">Build</th><td>0 warnings · 0 errors</td></tr>
         <tr><th scope="row">Formato</th><td><code>dotnet format --verify-no-changes</code> PASS</td></tr>
       </tbody>
     </table>
   </section>
 
-  <p class="note">Última actualización: 2026-12-11 (fase F2: sesión, CSRF y contexto tenant sobre /api/v1). Dashboard autocontenido, sin dependencias externas ni datos personales. Porcentajes sobre 90 unidades; backend PostgreSQL 18.6 y frontend Vitest/MSW. F0/F1 están en main; F2 conecta la SPA /app con /api/v1. Pendientes: OPS-10 (techo presupuestario y operador on-call, D-08), G-EVID/cutover y Slice 3–5. Axe autenticado local 2/2; CI espera secretos sintéticos del owner.</p>
+  <p class="note">Última actualización: 2026-12-11 (fase F3: vistas de dominio sobre /api/v1). Dashboard autocontenido, sin dependencias externas ni datos personales. Porcentajes sobre 90 unidades; backend PostgreSQL 18.6 y frontend Vitest/MSW. F0/F1 están en main; F2 conecta la SPA /app con /api/v1. Pendientes: OPS-10 (techo presupuestario y operador on-call, D-08), G-EVID/cutover y Slice 3–5. Axe autenticado local 2/2; CI espera secretos sintéticos del owner.</p>
 </main>
 </body>
 </html>
