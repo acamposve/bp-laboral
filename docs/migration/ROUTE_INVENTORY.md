@@ -78,8 +78,8 @@ Counts are derived from the table below; they are provisional and do not authori
 | R-030 | `/glosario/save.php` (POST) | S1 Catalogs | Redirect → `/app/catalogos` (POST target) | 302 after POST | Form body only; drop flash flags | Session + `p_glosario`; shared-catalog mutation D-06 | **Approved — T0-12-ROUTES-001 (policy deferred)** |
 | R-031 | `/links/` | S1 Catalogs | Redirect → `/catalogos/links` | 302 | None | Session + `p_links`; tenant `0` and `83` data split | **Approved — T0-12-ROUTES-001 (policy deferred)** |
 | R-032 | `/links/save.php` (POST) | S1 Catalogs | Redirect → `/catalogos/links` (POST target) | 302 after POST | Form body only; drop flash flags | Session + `p_links`; tenant `0`/`83` policy D-06 | **Approved — T0-12-ROUTES-001 (policy deferred)** |
-| R-033 | `/leyesdocumentos/` | S1 Documents | Redirect → `/catalogos/documentos` | 302 | None | Session + `p_setup`/`p_documentos`; tenant-scoped document list | **Approved — T0-12-ROUTES-001** |
-| R-034 | `/leyesdocumentos/save.php` (POST multipart) | S1 Documents | Redirect → `/catalogos/documentos` (POST target) | 302 after POST | Multipart body only; reject GET; no client filename trust | Session + `p_setup`; upload target outside web root, randomized names | **Approved — T0-12-ROUTES-001** |
+| R-033 | `/leyesdocumentos/` | S1 Documents | Redirect → `/app/documentos` | 302 | None | Session + `p_setup`/`p_documentos`; tenant-scoped document list | **Approved — T0-12-ROUTES-001** |
+| R-034 | `/leyesdocumentos/save.php` (POST multipart) | S1 Documents | Redirect → `/app/documentos` (POST target) | 302 after POST | Multipart body only; reject GET; no client filename trust | Session + `p_setup`; upload target outside web root, randomized names | **Approved — T0-12-ROUTES-001** |
 | R-035 | `/leyesdocumentos2/` | S1 Documents | Not Migrated (TBD) | N/A | Duplicate module; do not preserve as a separate catalog | Session + `p_setup`; duplicate of `leyesdocumentos` | **Approved — T0-12-ROUTES-001** |
 | R-036 | `/leyesdocumentos2/save.php` (POST multipart) | S1 Documents | Not Migrated (TBD) | N/A | Duplicate upload path; no redirect compatibility | Session + `p_setup`; duplicate/unsafe upload path | **Approved — T0-12-ROUTES-001** |
 | R-037 | `/view-glosario/` | S1 Catalogs | Redirect → `/app/catalogos` | 302 | None | Session + `p_view_glosario`; read-only shared/tenant view | **Approved — T0-12-ROUTES-001 (policy deferred)** |
@@ -142,7 +142,7 @@ Counts are derived from the table below; they are provisional and do not authori
 | R-094 | `../importar-datos` (menu DB only; no file) | Legacy/Not Migrated | Not Migrated (TBD) | N/A | Stale menu URL; no route handler | Menu data artifact; do not expose | **Approved — T0-12-ROUTES-001** |
 | R-095 | `../moneda` (menu DB only; no file) | Legacy/Not Migrated | Not Migrated (TBD) | N/A | Stale menu URL; no route handler | Menu data artifact; do not expose | **Approved — T0-12-ROUTES-001** |
 | R-096 | `../tutorial` (menu DB only; no file) | Legacy/Not Migrated | Not Migrated (TBD) | N/A | Stale menu URL; no route handler | Menu data artifact; do not expose | **Approved — T0-12-ROUTES-001** |
-| R-097 | `../leyes-documentos` (menu DB only; file is `leyesdocumentos`) | S1 Documents | Redirect → `/catalogos/documentos` | 301 | No query; alias only | Menu alias; target route provisional | **Approved — T0-12-ROUTES-001** |
+| R-097 | `../leyes-documentos` (menu DB only; file is `leyesdocumentos`) | S1 Documents | Redirect → `/app/documentos` | 301 | No query; alias only | Menu alias; target route provisional | **Approved — T0-12-ROUTES-001** |
 | R-098 | `../matriz-resultados?ca=1` (no `as`) | S3 Results | Redirect → `/app/resultados` | 302 | Map `ca`; default `as` must be owner-approved; drop unknown params | Session + `p_resultados`; provisional default | **Approved — T0-12-ROUTES-001** |
 | R-099 | `/down/formato.xlsx` (static) | S0/Static | Not Migrated (TBD) | N/A | Static file; no query handling | No auth in legacy; do not serve from web root if retained | **Approved — T0-12-ROUTES-001** |
 | R-100 | `/escalas/leyesdocumentos2.zip` (static) | S0/Static | Not Migrated (TBD) | N/A | Static archive; no query handling | No auth in legacy; archive integrity/retention decision required | **Approved — T0-12-ROUTES-001** |
@@ -166,6 +166,10 @@ Counts are derived from the table below; they are provisional and do not authori
 - **Tenant `0`:** unassigned/exceptional data; target handling is blocked by D-06.
 - **Unscoped/IDOR:** legacy endpoint accepts object IDs without a tenant predicate; target must add tenant authorization and tests.
 - **Public upload path:** legacy serves files under the web root; target must store outside the web root with randomized names and authorization.
+
+## Retired Razor screens mapped to React routes (F4–F7)
+
+The 100 approved rows above are the legacy→new contract and are unchanged in count. The Razor screens built during Slice 1 were themselves retired as their React replacements shipped (constitution §8, A-004/UI-6). `ReactRouteRedirects` holds the old→new map with a permanent redirect per retired route, and the rows whose target was an old Razor screen were repointed to the React route in a single hop. The React destinations referenced by that map are: `/app/panel`, `/app/estructura`, `/app/valoracion`, `/app/bandas`, `/app/resultados`, `/app/operaciones`, `/app/beneficios`, `/app/desempeno`, `/app/empresa`, `/app/empresa/onboarding`, `/app/administracion`, `/app/catalogos`, `/app/catalogos/enlaces`, `/app/catalogos/glosario`, `/app/documentos`, `/app/importaciones` and `/app/cuenta`. A retired screen never appears as a redirect target, and no row points at another redirect.
 
 ## Open route decisions (owner + T0-12)
 

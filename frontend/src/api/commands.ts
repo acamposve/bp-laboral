@@ -2,7 +2,7 @@ import { api } from "./client";
 import { ApiError } from "./session";
 
 import type { CompensationResult, SalaryBand } from "./domain";
-import type { components } from "./schema";
+import type { components, paths } from "./schema";
 
 export type DepartmentCommand = components["schemas"]["ApiDepartmentCommandView"];
 export type JobCommand = components["schemas"]["ApiJobCommandView"];
@@ -34,11 +34,28 @@ export type CreateUserInput = components["schemas"]["CreateUserRequest"];
 export type UpdateUserInput = components["schemas"]["UpdateUserRequest"];
 export type InterestLinkInput = components["schemas"]["ApiInterestLinkRequest"];
 export type GlossaryEntryInput = components["schemas"]["ApiGlossaryEntryRequest"];
+export type OnboardCompanyInput = components["schemas"]["ApiOnboardCompanyRequest"];
 
 export type CompanyCommand = components["schemas"]["ApiCompanyProfileView"];
 export type UserCommand = components["schemas"]["ApiUserView"];
 export type InterestLinkCommand = components["schemas"]["ApiInterestLinkView"];
 export type GlossaryEntryCommand = components["schemas"]["ApiGlossaryEntryView"];
+export type DocumentCommand = components["schemas"]["ApiDocumentView"];
+export type ImportReportCommand = components["schemas"]["ApiImportReportView"];
+
+/**
+ * The generated schema describes a multipart upload with the server-side `IFormFile` members
+ * (`ContentType`, `FileName`, `Length`, …), because that is how ASP.NET Core documents
+ * `[FromForm] IFormFile`. The browser cannot send that shape: it must send a real `FormData` and
+ * let the browser set the `Content-Type` with the boundary. Every upload therefore casts at this
+ * single boundary; `openapi-fetch` leaves a `FormData` body untouched and omits the
+ * `Content-Type` header for it. The response type stays the generated one.
+ */
+type UploadFormBody<Path extends keyof paths> = paths[Path] extends {
+  post: { requestBody: { content: { "application/x-www-form-urlencoded": infer Body } } };
+}
+  ? Body
+  : never;
 
 /**
  * Status-to-message map for authorized mutations. The server returns sanitized
@@ -287,6 +304,16 @@ export async function replaceCompanyScale(
   return ensure(data, response);
 }
 
+/**
+ * F7/T1-03: creates the company of the active tenant in one transactional step. The sector and the
+ * product/service must be ids of the shared reference catalogs; the server rejects a foreign id,
+ * a tenant that already owns a company and a reference tenant with a sanitized problem.
+ */
+export async function onboardCompany(input: OnboardCompanyInput): Promise<CompanyCommand> {
+  const { data, response } = await api.POST("/api/v1/company/onboarding", { body: input });
+  return ensure(data, response);
+}
+
 // ---------------------------------------------------------------- users (F6)
 
 export async function createUser(input: CreateUserInput): Promise<UserCommand> {
@@ -364,6 +391,75 @@ export async function deactivateGlossaryEntry(entryId: number): Promise<void> {
     params: { path: { entryId } },
   });
   if (!response.ok) throw fail(response.status);
+}
+
+// ---------------------------------------------------------------- documents (F7)
+
+/**
+ * F7/T1-13: uploads one document as multipart. The closed content-type allowlist, the size limit,
+ * the content sniffing, the randomized stored name and the storage path are decided by the server;
+ * the screen only forwards the file the user picked and never reads or validates its bytes.
+ */
+export async function uploadDocument(file: File): Promise<DocumentCommand> {
+  const form = new FormData();
+  form.append("file", file);
+  const { data, response } = await api.POST("/api/v1/catalogs/documents", {
+    body: form as unknown as UploadFormBody<"/api/v1/catalogs/documents">,
+  });
+  return ensure(data, response);
+}
+
+/** Same `204 No Content` contract as the link and glossary deactivations (the list is active-only). */
+export async function deactivateDocument(documentId: number): Promise<void> {
+  const { response } = await api.POST("/api/v1/catalogs/documents/{documentId}/deactivate", {
+    params: { path: { documentId } },
+  });
+  if (!response.ok) throw fail(response.status);
+}
+
+// ---------------------------------------------------------------- staged imports (F7)
+
+/**
+ * BEN/Slice2 staged import. The upload only writes staging and quarantine rows: merging into the
+ * live tables is a separate authorized step that this command never triggers. The pipeline decides
+ * the text format, the encoding and the headers, so the browser never parses the CSV.
+ */
+export async function importSlice2(file: File): Promise<ImportReportCommand> {
+  const form = new FormData();
+  form.append("file", file);
+  const { data, response } = await api.POST("/api/v1/imports/slice2", {
+    body: form as unknown as UploadFormBody<"/api/v1/imports/slice2">,
+  });
+  return ensure(data, response);
+}
+
+/** Same staged-import contract as the Slice 2 upload, with the benefits pipeline. */
+export async function importBenefits(file: File): Promise<ImportReportCommand> {
+  const form = new FormData();
+  form.append("file", file);
+  const { data, response } = await api.POST("/api/v1/imports/benefits", {
+    body: form as unknown as UploadFormBody<"/api/v1/imports/benefits">,
+  });
+  return ensure(data, response);
+}
+
+/**
+ * Re-reads the report of an already completed batch, for example to confirm an idempotent replay
+ * (`wasIdempotentReplay`) without importing the file again. The panel renders the report the upload
+ * answers; this read is the same projection.
+ */
+export async function getSlice2Report(batchId: string): Promise<ImportReportCommand> {
+  const { data, response } = await api.GET("/api/v1/imports/slice2/{batchId}", {
+    params: { path: { batchId } },
+  });
+  return ensure(data, response);
+}
+
+export async function getBenefitsReport(batchId: string): Promise<ImportReportCommand> {
+  const { data, response } = await api.GET("/api/v1/imports/benefits/{batchId}", {
+    params: { path: { batchId } },
+  });
+  return ensure(data, response);
 }
 
 // ---------------------------------------------------------------- performance

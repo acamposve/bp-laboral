@@ -37,8 +37,11 @@ public sealed class AuthenticatedSlice2AccessibilityTests
         "/app/desempeno",
         "/app/cuenta",
         "/app/empresa",
+        "/app/empresa/onboarding",
         "/app/administracion",
         "/app/catalogos",
+        "/app/documentos",
+        "/app/importaciones",
     ];
 
     [SkippableFact]

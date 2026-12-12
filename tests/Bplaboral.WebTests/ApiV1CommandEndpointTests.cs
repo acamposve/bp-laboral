@@ -47,6 +47,11 @@ public sealed class ApiV1CommandEndpointTests
         { "POST", "/api/v1/catalogs/glossary" },
         { "PUT", "/api/v1/catalogs/glossary/1" },
         { "POST", "/api/v1/catalogs/glossary/1/deactivate" },
+        { "POST", "/api/v1/company/onboarding" },
+        { "POST", "/api/v1/imports/slice2" },
+        { "POST", "/api/v1/imports/benefits" },
+        { "POST", "/api/v1/catalogs/documents" },
+        { "POST", "/api/v1/catalogs/documents/1/deactivate" },
         { "POST", "/api/v1/periods" },
         { "POST", "/api/v1/periods/1/close" },
         { "POST", "/api/v1/periods/1/reopen" },
@@ -91,7 +96,10 @@ public sealed class ApiV1CommandEndpointTests
     public async Task Mutations_reject_a_missing_antiforgery_token(string method, string path)
     {
         using WebApplicationFactory<Program> factory = CreateFactory();
-        using HttpClient client = CreateClient(factory, "customer-manager");
+        // A platform administrator whose active tenant is an ordinary customer holds every
+        // policy, including the platform-admin-only ones (imports), so every row reaches the
+        // antiforgery gate instead of stopping at authorization.
+        using HttpClient client = CreateClient(factory, "customer-platform-admin");
 
         HttpResponseMessage response = await client.SendAsync(CreateRequest(method, path, csrf: null));
 

@@ -9,104 +9,64 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Bplaboral.WebTests;
 
 /// <summary>
-/// T1-13 endpoint security: glossary, links and documents require explicit policies,
-/// antiforgery on mutations, and fail closed (503) without a database.
+/// F7: the form-encoded <c>/api/documents</c>, <c>/api/glossary</c>, <c>/api/links</c> and
+/// <c>/api/catalogs/shared</c> controllers were duplicate write/read surfaces outside
+/// <c>/api/v1</c>; their last consumers were the Razor screens retired in F6/F7. They are gone, so
+/// the only catalog surface left is the versioned JSON API, which keeps the reference-tenant write
+/// guard, the antiforgery header and the sanitized <c>ProblemDetails</c> contract in one place.
 /// </summary>
 public sealed class ContentEndpointTests
 {
-    [Fact]
-    public async Task Glossary_requires_authentication()
+    [Theory]
+    [InlineData("/api/documents")]
+    [InlineData("/api/glossary")]
+    [InlineData("/api/links")]
+    [InlineData("/api/catalogs/shared")]
+    public async Task The_form_encoded_catalog_apis_no_longer_exist(string retiredPath)
+    {
+        using WebApplicationFactory<Program> factory = CreateFactory();
+        using HttpClient client = CreateClient(factory, "customer-manager");
+
+        HttpResponseMessage get = await client.GetAsync(retiredPath);
+        Assert.True(
+            get.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.MethodNotAllowed,
+            $"GET {retiredPath} still answers: {get.StatusCode}");
+
+        HttpResponseMessage post = await client.PostAsync(retiredPath, new StringContent("{}"));
+        Assert.True(
+            post.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.MethodNotAllowed,
+            $"POST {retiredPath} still answers: {post.StatusCode}");
+    }
+
+    /// <summary>The versioned equivalents stay reachable and keep their fail-closed behaviour.</summary>
+    [Theory]
+    [InlineData("/api/v1/catalogs/documents")]
+    [InlineData("/api/v1/catalogs/glossary")]
+    [InlineData("/api/v1/catalogs/links")]
+    [InlineData("/api/v1/catalogs/shared")]
+    public async Task The_versioned_catalog_reads_require_a_session(string path)
     {
         using WebApplicationFactory<Program> factory = CreateFactory();
         using HttpClient client = factory.CreateClient();
 
-        HttpResponseMessage response = await client.GetAsync("/api/glossary");
+        HttpResponseMessage response = await client.GetAsync(path);
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
-    [Fact]
-    public async Task Links_requires_authentication()
+    [Theory]
+    [InlineData("/api/v1/catalogs/documents")]
+    [InlineData("/api/v1/catalogs/glossary")]
+    [InlineData("/api/v1/catalogs/links")]
+    [InlineData("/api/v1/catalogs/shared")]
+    public async Task The_versioned_catalog_reads_fail_closed_without_persistence(string path)
     {
         using WebApplicationFactory<Program> factory = CreateFactory();
-        using HttpClient client = factory.CreateClient();
+        using HttpClient client = CreateClient(factory, "customer-manager");
 
-        HttpResponseMessage response = await client.GetAsync("/api/links");
+        HttpResponseMessage response = await client.GetAsync(path);
 
-        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
-    }
-
-    [Fact]
-    public async Task Documents_requires_authentication()
-    {
-        using WebApplicationFactory<Program> factory = CreateFactory();
-        using HttpClient client = factory.CreateClient();
-
-        HttpResponseMessage response = await client.GetAsync("/api/documents");
-
-        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
-    }
-
-    [Fact]
-    public async Task Reference_user_cannot_mutate_glossary()
-    {
-        using WebApplicationFactory<Program> factory = CreateFactory();
-        using HttpClient client = CreateClient(factory, "reference-user");
-
-        HttpResponseMessage response = await client.PostAsync(
-            "/api/glossary",
-            new FormUrlEncodedContent(new Dictionary<string, string>
-            {
-                ["Term"] = "Término",
-                ["Definition"] = "Definición",
-            }));
-
-        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
-    }
-
-    [Fact]
-    public async Task Glossary_create_without_antiforgery_is_rejected()
-    {
-        using WebApplicationFactory<Program> factory = CreateFactory();
-        using HttpClient client = CreateClient(factory, "reference-admin");
-
-        HttpResponseMessage response = await client.PostAsync(
-            "/api/glossary",
-            new FormUrlEncodedContent(new Dictionary<string, string>
-            {
-                ["Term"] = "Término sintético",
-                ["Definition"] = "Definición sintética",
-            }));
-
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-    }
-
-    [Fact]
-    public async Task Document_upload_without_antiforgery_is_rejected()
-    {
-        using WebApplicationFactory<Program> factory = CreateFactory();
-        using HttpClient client = CreateClient(factory, "reference-admin");
-
-        using var content = new MultipartFormDataContent();
-        content.Add(new StringContent("hola"), "File");
-        HttpResponseMessage response = await client.PostAsync("/api/documents", content);
-
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-    }
-
-    [Fact]
-    public async Task Endpoints_fail_closed_without_database()
-    {
-        using WebApplicationFactory<Program> factory = CreateFactory();
-        using HttpClient client = CreateClient(factory, "customer-a");
-
-        HttpResponseMessage glossary = await client.GetAsync("/api/glossary");
-        HttpResponseMessage links = await client.GetAsync("/api/links");
-        HttpResponseMessage documents = await client.GetAsync("/api/documents");
-
-        Assert.Equal(HttpStatusCode.ServiceUnavailable, glossary.StatusCode);
-        Assert.Equal(HttpStatusCode.ServiceUnavailable, links.StatusCode);
-        Assert.Equal(HttpStatusCode.ServiceUnavailable, documents.StatusCode);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
     }
 
     private static HttpClient CreateClient(WebApplicationFactory<Program> factory, string principal)

@@ -11,11 +11,12 @@ public static class NavigationCatalog
     private static readonly NavigationItem[] Items =
     [
         new("Empresas", "/empresas", AuthorizationPolicies.CompaniesRead),
-        new("Configurar empresa", "/empresa/onboarding", AuthorizationPolicies.CompaniesCreate),
+        new("Configurar empresa", "/app/empresa/onboarding", AuthorizationPolicies.CompaniesCreate),
         new("Usuarios", "/app/administracion", AuthorizationPolicies.UsersRead),
         new("Roles", "/roles", AuthorizationPolicies.RolesRead),
-        new("Catálogos compartidos", "/catalogos/compartidos", AuthorizationPolicies.SharedCatalogRead),
-        new("Documentos", "/catalogos/documentos", AuthorizationPolicies.DocumentsRead),
+        new("Catálogos compartidos", "/app/catalogos", AuthorizationPolicies.SharedCatalogRead),
+        new("Documentos", "/app/documentos", AuthorizationPolicies.DocumentsRead),
+        new("Importaciones por etapas", "/app/importaciones", AuthorizationPolicies.PlatformManage),
         new("Enlaces", "/app/catalogos/enlaces", AuthorizationPolicies.LinksRead),
         new("Glosario", "/app/catalogos/glosario", AuthorizationPolicies.GlossaryRead),
         new("Datos de referencia", "/admin/referencia", AuthorizationPolicies.ReferenceDataRead),

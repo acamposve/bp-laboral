@@ -9,17 +9,25 @@ const base = "http://localhost:3000";
 type SessionOverrides = {
   isReadOnly?: boolean;
   isReference?: boolean;
+  isPlatformAdmin?: boolean;
   permissions?: string[];
 };
 
+/**
+ * Claim-like permissions of a fully authorized synthetic session. `PlatformManage` is listed for
+ * completeness of the client union, but the server authorizes that policy by the `PlatformAdmin`
+ * role, so a test that needs a platform write surface sets `isPlatformAdmin` instead.
+ */
 const ALL_MANAGE_PERMISSIONS = [
   "Benefits.Read",
   "Benefits.Manage",
   "Companies.Read",
+  "Companies.Create",
   "Companies.Update",
   "Departments.Read",
   "Departments.Manage",
   "Documents.Read",
+  "Documents.Update",
   "Glossary.Read",
   "Glossary.Update",
   "Jobs.Read",
@@ -30,6 +38,7 @@ const ALL_MANAGE_PERMISSIONS = [
   "Payroll.Manage",
   "Performance.Read",
   "Performance.Manage",
+  "PlatformManage",
   "Profile.Read",
   "Results.Read",
   "Results.Manage",
@@ -51,7 +60,9 @@ function syntheticSession(overrides: SessionOverrides = {}) {
     tenant: {
       tenantId: 1000,
       kind: overrides.isReference ? "ReferenceTest" : "Customer",
-      isPlatformAdmin: false,
+      // `PlatformManage` is role-based on the server and never a permission claim, so the mocked
+      // session exposes it the same way: through `isPlatformAdmin`.
+      isPlatformAdmin: overrides.isPlatformAdmin ?? false,
       isReference: overrides.isReference ?? false,
       isReadOnly: overrides.isReadOnly ?? overrides.isReference ?? false,
     },
@@ -123,6 +134,42 @@ const periodsByKind: Record<string, unknown[]> = {
       endDate: "2026-12-31",
     },
   ],
+};
+
+/**
+ * Synthetic staged-import reports (A-002). The numbers are invented constants: every screen test
+ * proves they are rendered as sent, never derived or recounted in the browser.
+ */
+const slice2ImportReport = {
+  kind: "Slice2",
+  batchId: "11111111-1111-4111-8111-111111111111",
+  inputSha256: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+  inputRows: 12,
+  acceptedRows: 10,
+  quarantinedRows: 2,
+  byEntity: [
+    { entityType: "Department", accepted: 4, quarantined: 1 },
+    { entityType: "Job", accepted: 6, quarantined: 1 },
+  ],
+  byReason: [{ reason: "Sector desconocido", count: 2 }],
+  wasIdempotentReplay: false,
+  completedAtUtc: "2026-12-12T00:00:00Z",
+};
+
+const benefitsImportReport = {
+  kind: "Benefits",
+  batchId: "22222222-2222-4222-8222-222222222222",
+  inputSha256: "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210",
+  inputRows: 20,
+  acceptedRows: 17,
+  quarantinedRows: 3,
+  byEntity: [
+    { entityType: "BenefitRow", accepted: 11, quarantined: 2 },
+    { entityType: "ArchivedBenefitRow", accepted: 6, quarantined: 1 },
+  ],
+  byReason: [{ reason: "Periodo archivado", count: 3 }],
+  wasIdempotentReplay: true,
+  completedAtUtc: "2026-12-12T00:00:00Z",
 };
 
 const performanceDetail = {
@@ -886,6 +933,75 @@ export const handlers = [
     });
   }),
   http.post(`${base}/api/v1/catalogs/glossary/:entryId/deactivate`, ({ request }) => {
+    const csrf = requireCsrf(request);
+    if (csrf) return csrf;
+    // Active-only read model: the command answers 204 with an empty body.
+    return new HttpResponse(null, { status: 204 });
+  }),
+
+  // ------------------------------------------------------------ F7 onboarding, imports and documents
+  // The mocks answer every request of an authenticated session and do not evaluate the server's
+  // authorization policies: the disabled-state tests drive the session overrides instead.
+  http.get(`${base}/api/v1/company/onboarding/options`, () =>
+    HttpResponse.json({
+      sectors: [
+        { id: 100, name: "Sector sintético" },
+        { id: 101, name: "Sector secundario sintético" },
+      ],
+      productServices: [{ id: 102, name: "Producto sintético" }],
+    }),
+  ),
+  http.post(`${base}/api/v1/company/onboarding`, async ({ request }) => {
+    const csrf = requireCsrf(request);
+    if (csrf) return csrf;
+    const body = (await request.json()) as { name?: string };
+    // The mock echoes the accepted name so the screen can prove it renders server data.
+    return HttpResponse.json({
+      companyId: 500,
+      name: body.name ?? "Empresa sintética",
+      sectors: ["Sector sintético"],
+      productServices: ["Producto sintético"],
+      scales: [],
+    });
+  }),
+  http.post(`${base}/api/v1/imports/slice2`, ({ request }) => {
+    const csrf = requireCsrf(request);
+    if (csrf) return csrf;
+    // Multipart upload: the mock never inspects the file the browser sent.
+    return HttpResponse.json(slice2ImportReport);
+  }),
+  http.get(`${base}/api/v1/imports/slice2/:batchId`, () => HttpResponse.json(slice2ImportReport)),
+  http.post(`${base}/api/v1/imports/benefits`, ({ request }) => {
+    const csrf = requireCsrf(request);
+    if (csrf) return csrf;
+    return HttpResponse.json(benefitsImportReport);
+  }),
+  http.get(`${base}/api/v1/imports/benefits/:batchId`, () =>
+    HttpResponse.json(benefitsImportReport),
+  ),
+  http.post(`${base}/api/v1/catalogs/documents`, ({ request }) => {
+    const csrf = requireCsrf(request);
+    if (csrf) return csrf;
+    // Multipart upload: the mock answers a synthetic document and never inspects the file.
+    return HttpResponse.json({
+      id: 201,
+      originalName: "documento-nuevo.pdf",
+      contentType: "application/pdf",
+      sizeBytes: 1024,
+      uploadedAtUtc: "2026-12-12T00:00:00Z",
+      isActive: true,
+    });
+  }),
+  http.get(
+    `${base}/api/v1/catalogs/documents/:documentId/content`,
+    () =>
+      // Binary stream in production; the synthetic stand-in is plain text.
+      new HttpResponse("Contenido sintético.", {
+        status: 200,
+        headers: { "Content-Type": "text/plain" },
+      }),
+  ),
+  http.post(`${base}/api/v1/catalogs/documents/:documentId/deactivate`, ({ request }) => {
     const csrf = requireCsrf(request);
     if (csrf) return csrf;
     // Active-only read model: the command answers 204 with an empty body.

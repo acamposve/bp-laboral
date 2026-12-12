@@ -140,6 +140,7 @@ public sealed class ApiV1CatalogCommandTests
                     services.AddSingleton<IInterestLinkService>(new StubInterestLinkService(missing));
                     services.AddSingleton<IGlossaryService>(new StubGlossaryService(missing));
                     services.AddSingleton<IUserAdministrationService>(new StubUserAdministrationService());
+                    services.AddSingleton<IDocumentService>(new StubDocumentService());
                 });
             });
     }
@@ -180,6 +181,118 @@ public sealed class ApiV1CatalogCommandTests
 
         public Task<GlossaryOutcome> DeactivateAsync(long entryId, CancellationToken cancellationToken = default) =>
             Task.FromResult(missing ? GlossaryOutcome.NotFound : GlossaryOutcome.Success);
+    }
+
+    // ---------------------------------------------------------------- documents
+
+    [Fact]
+    public async Task Uploading_a_document_answers_with_the_stored_metadata()
+    {
+        using WebApplicationFactory<Program> factory = CreateFactory();
+        using HttpClient client = CreateClient(factory, "customer-manager-numeric");
+        string csrf = await GetCsrfTokenAsync(client);
+        client.DefaultRequestHeaders.Add("X-CSRF-TOKEN", csrf);
+        using var form = new MultipartFormDataContent();
+        var part = new ByteArrayContent("%PDF-1.4 synthetic"u8.ToArray());
+        part.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/pdf");
+        form.Add(part, "file", "documento-sintetico.pdf");
+
+        HttpResponseMessage response = await client.PostAsync("/api/v1/catalogs/documents", form);
+        string body = await response.Content.ReadAsStringAsync();
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains("documento-sintetico.pdf", body, StringComparison.Ordinal);
+        Assert.Contains("application/pdf", body, StringComparison.Ordinal);
+        // The stored name and the digest never leave the server.
+        Assert.DoesNotContain("sha256", body, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task Uploading_without_a_file_answers_a_sanitized_bad_request()
+    {
+        using WebApplicationFactory<Program> factory = CreateFactory();
+        using HttpClient client = CreateClient(factory, "customer-manager-numeric");
+        string csrf = await GetCsrfTokenAsync(client);
+        client.DefaultRequestHeaders.Add("X-CSRF-TOKEN", csrf);
+        using var form = new MultipartFormDataContent();
+        form.Add(new StringContent("synthetic"), "nota");
+
+        HttpResponseMessage response = await client.PostAsync("/api/v1/catalogs/documents", form);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        using var problem = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync());
+        Assert.Equal("document_emptyortoolarge", problem.RootElement.GetProperty("code").GetString());
+    }
+
+    [Fact]
+    public async Task Downloading_a_document_streams_it_with_the_recorded_type()
+    {
+        using WebApplicationFactory<Program> factory = CreateFactory();
+        using HttpClient client = CreateClient(factory, "customer-manager");
+
+        HttpResponseMessage response = await client.GetAsync("/api/v1/catalogs/documents/7/content");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("application/pdf", response.Content.Headers.ContentType?.MediaType);
+        Assert.NotEmpty(await response.Content.ReadAsByteArrayAsync());
+    }
+
+    [Fact]
+    public async Task Deactivating_a_document_answers_no_content()
+    {
+        using WebApplicationFactory<Program> factory = CreateFactory();
+        using HttpClient client = CreateClient(factory, "customer-manager");
+        string csrf = await GetCsrfTokenAsync(client);
+        client.DefaultRequestHeaders.Add("X-CSRF-TOKEN", csrf);
+
+        HttpResponseMessage response = await client.PostAsync("/api/v1/catalogs/documents/7/deactivate", null);
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+    }
+
+    /// <summary>
+    /// A stub document service: the real store needs an absolute root outside the web root, and
+    /// the policy/stream behaviour it enforces is covered by the PostgreSQL integration tests.
+    /// </summary>
+    private sealed class StubDocumentService : IDocumentService
+    {
+        public Task<IReadOnlyList<DocumentView>> ListAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<DocumentView>>([]);
+
+        public Task<DocumentUploadResult> UploadAsync(
+            Stream content,
+            string originalName,
+            string contentType,
+            long actorUserId,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult(new DocumentUploadResult(
+                DocumentOutcome.Success,
+                new DocumentView(7, originalName, contentType, 18, "synthetic-digest", DateTimeOffset.UnixEpoch, true)));
+
+        public Task<DocumentUploadResult> ReplaceAsync(
+            long documentId,
+            Stream content,
+            string originalName,
+            string contentType,
+            long actorUserId,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult(new DocumentUploadResult(
+                DocumentOutcome.Success,
+                new DocumentView(documentId, originalName, contentType, 18, "synthetic-digest", DateTimeOffset.UnixEpoch, true)));
+
+        public Task<DocumentDownloadResult> OpenAsync(long documentId, CancellationToken cancellationToken = default) =>
+            Task.FromResult(new DocumentDownloadResult(
+                DocumentOutcome.Success,
+                new StoredDocumentView(
+                    documentId,
+                    "documento-sintetico.pdf",
+                    "stored-synthetic-name",
+                    "application/pdf",
+                    18,
+                    new MemoryStream("%PDF-1.4 synthetic"u8.ToArray()))));
+
+        public Task<DocumentOutcome> DeactivateAsync(long documentId, CancellationToken cancellationToken = default) =>
+            Task.FromResult(DocumentOutcome.Success);
     }
 
     private sealed class StubUserAdministrationService : IUserAdministrationService

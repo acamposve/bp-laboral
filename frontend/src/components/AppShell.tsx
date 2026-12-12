@@ -53,6 +53,12 @@ export function AppShell() {
               <NavLink to="/catalogos">Catálogos</NavLink>
             </li>
             <li>
+              <NavLink to="/documentos">Documentos</NavLink>
+            </li>
+            <li>
+              <NavLink to="/importaciones">Importaciones</NavLink>
+            </li>
+            <li>
               <NavLink to="/cuenta">Mi cuenta</NavLink>
             </li>
             {!session ? (
