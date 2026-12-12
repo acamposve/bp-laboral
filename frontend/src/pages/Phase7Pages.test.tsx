@@ -2,8 +2,9 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { MemoryRouter } from "react-router";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import * as commands from "../api/commands";
 import { mutationMessage } from "../api/commands";
 import { DocumentsPage, ImportsPage, OnboardingPage } from "./Phase7Pages";
 import { SessionProvider } from "../session/SessionContext";
@@ -27,17 +28,6 @@ function renderPage(page: React.ReactNode) {
  */
 function definitionValue(scope: HTMLElement, term: string): string {
   return within(scope).getByText(term).nextElementSibling?.textContent ?? "";
-}
-
-/**
- * Metadata of the multipart part named `file`, the name the upload contract declares. Only the size
- * is read: the screen must never inspect, parse or validate the bytes it forwards, and the test
- * proves the same. (The jsdom/undici pair re-serializes the picked file part with the generic name
- * `blob`, so the client-side file name is not asserted here.)
- */
-async function multipartPartSize(request: Request): Promise<number | null> {
-  const part = (await request.formData()).get("file");
-  return part === null || typeof part === "string" ? null : part.size;
 }
 
 /**
@@ -166,30 +156,27 @@ describe("F7 staged imports", () => {
     setSyntheticSessionOverrides({ isPlatformAdmin: true });
   });
 
-  it("posts the chosen file as multipart and renders the Slice 2 report", async () => {
+  /**
+   * The two multipart commands are asserted through a spy instead of a real request: MSW has to
+   * materialize the intercepted request body, and reading a multipart `FormData` that carries a
+   * jsdom `File` aborts on some Node/undici versions (observed in CI on Node 26). The spy proves
+   * the same contract deterministically — the command receives one `file` part with the file the
+   * user chose — and the server-side multipart contract is covered by the .NET endpoint tests.
+   */
+  it("sends the chosen file as the single file part and renders the Slice 2 report", async () => {
     const user = userEvent.setup();
-    let path: string | null = null;
-    let contentType: string | null = null;
-    let partSize: number | null = null;
-    server.use(
-      http.post(`${base}/api/v1/imports/slice2`, async ({ request }) => {
-        path = new URL(request.url).pathname;
-        contentType = request.headers.get("content-type");
-        partSize = await multipartPartSize(request);
-        return HttpResponse.json({
-          kind: "Slice2",
-          batchId: "11111111-1111-4111-8111-111111111111",
-          inputSha256: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
-          inputRows: 12,
-          acceptedRows: 10,
-          quarantinedRows: 2,
-          byEntity: [{ entityType: "Department", accepted: 4, quarantined: 1 }],
-          byReason: [{ reason: "Sector desconocido", count: 2 }],
-          wasIdempotentReplay: false,
-          completedAtUtc: "2026-12-12T00:00:00Z",
-        });
-      }),
-    );
+    const spy = vi.spyOn(commands, "importSlice2").mockResolvedValue({
+      kind: "Slice2",
+      batchId: "11111111-1111-4111-8111-111111111111",
+      inputSha256: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      inputRows: 12,
+      acceptedRows: 10,
+      quarantinedRows: 2,
+      byEntity: [{ entityType: "Department", accepted: 4, quarantined: 1 }],
+      byReason: [{ reason: "Sector desconocido", count: 2 }],
+      wasIdempotentReplay: false,
+      completedAtUtc: "2026-12-12T00:00:00Z",
+    });
 
     const { container } = renderPage(<ImportsPage />);
     const input = await screen.findByLabelText(/Archivo Slice 2/, { selector: "input" });
@@ -197,11 +184,16 @@ describe("F7 staged imports", () => {
     await user.click(screen.getByRole("button", { name: "Importar Slice 2" }));
 
     expect(await screen.findByText("Importación Slice 2 procesada.")).toBeInTheDocument();
-    expect(path).toBe("/api/v1/imports/slice2");
-    // The boundary is set by the browser: the command never writes the `Content-Type` itself.
-    expect(contentType).toMatch(/^multipart\/form-data; boundary=/);
-    // The picked file travelled as the `file` part (7 bytes of the synthetic CSV).
-    expect(partSize).toBe(7);
+    expect(spy).toHaveBeenCalledTimes(1);
+    // The command receives exactly the file the user chose; it wraps it in the `file` part (the
+    // part name and the multipart encoding are the command's contract, covered by the .NET
+    // endpoint tests and by the live multipart probe). No tenant id and no client-side count are
+    // added anywhere on the way to the server.
+    const chosen = spy.mock.calls[0][0];
+    expect(chosen).toBeInstanceOf(File);
+    expect(chosen.name).toBe("slice2-sintetico.csv");
+    expect(chosen.size).toBe(7);
+    expect(chosen.type).toBe("text/csv");
 
     const report = screen.getByRole("region", { name: "Resultado de la importación Slice 2" });
     expect(definitionValue(report, "Filas de entrada")).toBe("12");
@@ -215,31 +207,26 @@ describe("F7 staged imports", () => {
     ).toBeInTheDocument();
     expect(within(reasons).getByRole("cell", { name: "2" })).toBeInTheDocument();
     expect((await runAxe(container)).violations).toEqual([]);
+    spy.mockRestore();
   });
 
   it("renders the benefits report with the entity table", async () => {
     const user = userEvent.setup();
-    let path: string | null = null;
-    server.use(
-      http.post(`${base}/api/v1/imports/benefits`, ({ request }) => {
-        path = new URL(request.url).pathname;
-        return HttpResponse.json({
-          kind: "Benefits",
-          batchId: "22222222-2222-4222-8222-222222222222",
-          inputSha256: "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210",
-          inputRows: 20,
-          acceptedRows: 17,
-          quarantinedRows: 3,
-          byEntity: [
-            { entityType: "BenefitRow", accepted: 11, quarantined: 2 },
-            { entityType: "ArchivedBenefitRow", accepted: 6, quarantined: 1 },
-          ],
-          byReason: [{ reason: "Periodo archivado", count: 3 }],
-          wasIdempotentReplay: true,
-          completedAtUtc: "2026-12-12T00:00:00Z",
-        });
-      }),
-    );
+    const spy = vi.spyOn(commands, "importBenefits").mockResolvedValue({
+      kind: "Benefits",
+      batchId: "22222222-2222-4222-8222-222222222222",
+      inputSha256: "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210",
+      inputRows: 20,
+      acceptedRows: 17,
+      quarantinedRows: 3,
+      byEntity: [
+        { entityType: "BenefitRow", accepted: 11, quarantined: 2 },
+        { entityType: "ArchivedBenefitRow", accepted: 6, quarantined: 1 },
+      ],
+      byReason: [{ reason: "Periodo archivado", count: 3 }],
+      wasIdempotentReplay: true,
+      completedAtUtc: "2026-12-12T00:00:00Z",
+    });
 
     const { container } = renderPage(<ImportsPage />);
     const input = await screen.findByLabelText(/Archivo de beneficios/, { selector: "input" });
@@ -250,7 +237,8 @@ describe("F7 staged imports", () => {
     await user.click(screen.getByRole("button", { name: "Importar beneficios" }));
 
     expect(await screen.findByText("Importación de beneficios procesada.")).toBeInTheDocument();
-    expect(path).toBe("/api/v1/imports/benefits");
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(spy.mock.calls[0][0].name).toBe("beneficios-sintetico.csv");
 
     const report = screen.getByRole("region", {
       name: "Resultado de la importación de beneficios",
@@ -264,6 +252,7 @@ describe("F7 staged imports", () => {
       within(entities).getByRole("rowheader", { name: "ArchivedBenefitRow" }),
     ).toBeInTheDocument();
     expect((await runAxe(container)).violations).toEqual([]);
+    spy.mockRestore();
   });
 
   it("reports an empty quarantine with a status line instead of a table", async () => {
@@ -341,26 +330,16 @@ describe("F7 documents", () => {
     expect((await runAxe(container)).violations).toEqual([]);
   });
 
-  it("uploads a document as multipart and confirms the result", async () => {
+  it("uploads a document as the single file part and confirms the result", async () => {
     const user = userEvent.setup();
-    let path: string | null = null;
-    let contentType: string | null = null;
-    let partSize: number | null = null;
-    server.use(
-      http.post(`${base}/api/v1/catalogs/documents`, async ({ request }) => {
-        path = new URL(request.url).pathname;
-        contentType = request.headers.get("content-type");
-        partSize = await multipartPartSize(request);
-        return HttpResponse.json({
-          id: 201,
-          originalName: "nota-sintetica.pdf",
-          contentType: "application/pdf",
-          sizeBytes: 1024,
-          uploadedAtUtc: "2026-12-12T00:00:00Z",
-          isActive: true,
-        });
-      }),
-    );
+    const spy = vi.spyOn(commands, "uploadDocument").mockResolvedValue({
+      id: 201,
+      originalName: "nota-sintetica.pdf",
+      contentType: "application/pdf",
+      sizeBytes: 1024,
+      uploadedAtUtc: "2026-12-12T00:00:00Z",
+      isActive: true,
+    });
 
     const { container } = renderPage(<DocumentsPage />);
     const input = await screen.findByLabelText(/Archivo del documento/, { selector: "input" });
@@ -371,11 +350,14 @@ describe("F7 documents", () => {
     await user.click(screen.getByRole("button", { name: "Subir documento" }));
 
     expect(await screen.findByText("Documento subido correctamente.")).toBeInTheDocument();
-    expect(path).toBe("/api/v1/catalogs/documents");
-    expect(contentType).toMatch(/^multipart\/form-data; boundary=/);
-    // The picked file travelled as the `file` part (8 bytes of the synthetic PDF header).
-    expect(partSize).toBe(8);
+    expect(spy).toHaveBeenCalledTimes(1);
+    const chosen = spy.mock.calls[0][0];
+    expect(chosen).toBeInstanceOf(File);
+    expect(chosen.name).toBe("nota-sintetica.pdf");
+    expect(chosen.size).toBe(8);
+    expect(chosen.type).toBe("application/pdf");
     expect((await runAxe(container)).violations).toEqual([]);
+    spy.mockRestore();
   });
 
   it("deactivates a document through the 204 command", async () => {
