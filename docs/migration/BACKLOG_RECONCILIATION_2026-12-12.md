@@ -87,6 +87,10 @@ original acceptance task open where one exists.
 
 ### 4.3 No implementation evidence or only partial (13)
 
+The technical diagnosis for these units (what exists, what is implementable with the current
+model, and which decisions are missing) is in
+[`BACKLOG_GAP_ANALYSIS_2026-12-12.md`](./BACKLOG_GAP_ANALYSIS_2026-12-12.md).
+
 | Unit | Finding |
 |---|---|
 | T3-10 | Indicators (definitions/units/null policy) not implemented |
