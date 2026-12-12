@@ -69,6 +69,7 @@ on 2026-12-12 from evidence in `main` at `2d1fd42` (PR #63–#70, post-merge CI 
   cutover); T3-10…T3-15 except T3-03…T3-09 (indicators, percentiles, golden masters, backfill,
   reports); T4-01, T4-02, T4-04, T4-08 (level model, benefit catalog, assignment, golden masters);
   T5-01, T5-08, T5-11 (competency catalog, salary-increase workflow, golden masters).
+  Technical diagnosis and proposed sequence: [`BACKLOG_GAP_ANALYSIS_2026-12-12.md`](./BACKLOG_GAP_ANALYSIS_2026-12-12.md).
 - **No claim:** no slice is accepted, no production action or cutover is authorized, and no
   formula or tenant-policy decision is changed by this reconciliation.
 
