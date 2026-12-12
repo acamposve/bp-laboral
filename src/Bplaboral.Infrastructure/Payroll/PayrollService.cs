@@ -94,7 +94,11 @@ public sealed class PayrollService(
             tenureYears);
         context.PayrollEntries.Add(created);
         await context.SaveChangesAsync(cancellationToken);
-        return new PayrollResult(PayrollOutcome.Success, ToView(created, job.Name, string.Empty));
+        // The response must carry the persisted numeric(18,2) representation, not the scale of
+        // the submitted value (see PersistedResponseReader).
+        PayrollEntry persisted = await context.PayrollEntries
+            .ReadBackAsync(candidate => candidate.Id == created.Id && candidate.TenantId == tenantId, cancellationToken);
+        return new PayrollResult(PayrollOutcome.Success, ToView(persisted, job.Name, string.Empty));
     }
 
     public async Task<PayrollResult> UpdateAsync(long entryId, decimal monthlySalary, decimal annualPackage, decimal foreignCurrencyMonthly, int? tenureYears, CancellationToken cancellationToken = default)
@@ -130,7 +134,10 @@ public sealed class PayrollService(
         entry.UpdateAmounts(monthlySalary, annualPackage, foreignCurrencyMonthly);
         entry.SetTenureYears(tenureYears);
         await context.SaveChangesAsync(cancellationToken);
-        return new PayrollResult(PayrollOutcome.Success, ToView(entry, entry.JobRole != null ? entry.JobRole.Name : string.Empty, string.Empty));
+        // Answer with the stored representation; the job name was read from the loaded navigation.
+        PayrollEntry persisted = await context.PayrollEntries
+            .ReadBackAsync(candidate => candidate.Id == entry.Id && candidate.TenantId == tenantId, cancellationToken);
+        return new PayrollResult(PayrollOutcome.Success, ToView(persisted, entry.JobRole != null ? entry.JobRole.Name : string.Empty, string.Empty));
     }
 
     private static PayrollEntryView ToView(PayrollEntry entry, string jobName, string departmentName) =>

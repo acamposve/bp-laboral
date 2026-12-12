@@ -1,4 +1,67 @@
+using System.ComponentModel.DataAnnotations;
+
+using Bplaboral.Domain.Content;
+
 namespace Bplaboral.Web.Models;
+
+/// <summary>
+/// F6 write contracts for the company and catalog screens. Request models carry only the input
+/// validation that can be decided without a database; every business rule (tenant scope, audit,
+/// scale gap/overlap/salary, duplicate term or link, reference-tenant rejection) stays in
+/// <c>Bplaboral.Application</c> and <c>Bplaboral.Domain</c>. No request model accepts a tenant id.
+/// </summary>
+public sealed class ApiUpdateCompanyNameRequest
+{
+    [Required]
+    [MaxLength(200)]
+    public string Name { get; set; } = string.Empty;
+}
+
+/// <summary>One scale band as configured by the tenant; the three values are the whole input.</summary>
+public sealed class ApiSalaryBandInput
+{
+    [Range(0, 100000)]
+    public int FromPoints { get; set; }
+
+    [Range(0, 100000)]
+    public int ToPoints { get; set; }
+
+    [Range(typeof(decimal), "0", "1000000000")]
+    public decimal MonthlySalary { get; set; }
+}
+
+/// <summary>
+/// T1-04: the scale is replaced as a whole. Contiguity, overlap and positive salary are validated
+/// on the server, so a rejected request never leaves a half-written scale.
+/// </summary>
+public sealed class ApiReplaceScaleRequest
+{
+    [Required]
+    public IReadOnlyList<ApiSalaryBandInput> Bands { get; set; } = [];
+}
+
+public sealed class ApiInterestLinkRequest
+{
+    [Required]
+    [MaxLength(InterestLink.MaxTitleLength)]
+    public string Title { get; set; } = string.Empty;
+
+    [Required]
+    [MaxLength(InterestLink.MaxUrlLength)]
+    public string Url { get; set; } = string.Empty;
+}
+
+public sealed class ApiGlossaryEntryRequest
+{
+    [Required]
+    [MaxLength(GlossaryEntry.MaxTermLength)]
+    public string Term { get; set; } = string.Empty;
+
+    [Required]
+    [MaxLength(GlossaryEntry.MaxDefinitionLength)]
+    public string Definition { get; set; } = string.Empty;
+}
+
 
 /// <summary>
 /// F5 read contracts for the screens that were still Razor-only: company, users and the four

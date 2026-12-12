@@ -1040,6 +1040,8 @@ The .NET 10 scaffold (T0-01/T0-02), EF baseline (T0-06a), PostgreSQL readiness (
 
 ## Appendix E — Proposed route compatibility map (not approved)
 
+> **Historical proposal, superseded in practice.** This table was written before the UI decision and is **not approved**; §2.9/line 259 already says so. The binding mapping is the approved baseline in [`ROUTE_INVENTORY.md`](./ROUTE_INVENTORY.md) (`T0-12-ROUTES-001`, 100 rows), executed by `LegacyRouteCatalog`. Since F4–F6 the retired Razor screens resolve to React routes under `/app/*` (`estructura`, `valoracion`, `bandas`, `resultados`, `operaciones`, `beneficios`, `desempeno`, `empresa`, `administracion`, `catalogos`, `cuenta`), and the catalogue was repointed to them in a single hop. Read the table below as the original proposal only; do not implement against it.
+
 | Legacy | Proposed | Notes |
 |---|---|---|
 | `/login`, `/logout` | `/cuenta/iniciar-sesion`, `/cuenta/salir` | Preserve `/login` redirect |

@@ -36,6 +36,17 @@ public sealed class ApiV1CommandEndpointTests
         { "POST", "/api/v1/valuations/1/recalculate" },
         { "POST", "/api/v1/salary-bands/1" },
         { "POST", "/api/v1/results/1/inputs" },
+        { "PUT", "/api/v1/company/name" },
+        { "PUT", "/api/v1/company/scales/1" },
+        { "POST", "/api/v1/users" },
+        { "PUT", "/api/v1/users/1" },
+        { "POST", "/api/v1/users/1/deactivate" },
+        { "POST", "/api/v1/catalogs/links" },
+        { "PUT", "/api/v1/catalogs/links/1" },
+        { "POST", "/api/v1/catalogs/links/1/deactivate" },
+        { "POST", "/api/v1/catalogs/glossary" },
+        { "PUT", "/api/v1/catalogs/glossary/1" },
+        { "POST", "/api/v1/catalogs/glossary/1/deactivate" },
         { "POST", "/api/v1/periods" },
         { "POST", "/api/v1/periods/1/close" },
         { "POST", "/api/v1/periods/1/reopen" },
@@ -194,13 +205,19 @@ public sealed class ApiV1CommandEndpointTests
     }
 
     /// <summary>
-    /// F5 closed the UI-6 write gap: the salary-band parameter form and the result sales/budget
-    /// form are now <c>/api/v1</c> commands, so their retired Razor POST actions must not exist at
-    /// all — a 403 would mean the old write path is still reachable.
+    /// F5/F6 retired Razor write actions. Their replacements are <c>/api/v1</c> commands, so the old
+    /// URLs must not answer at all — a 403 would mean the write path still exists.
     /// </summary>
     [Theory]
     [InlineData("/bandas/Administrative")]
     [InlineData("/resultados/1/ventas-presupuesto")]
+    [InlineData("/empresa/perfil")]
+    [InlineData("/empresa/escalas/1")]
+    [InlineData("/glosario")]
+    [InlineData("/glosario/1/desactivar")]
+    [InlineData("/enlaces")]
+    [InlineData("/enlaces/1/desactivar")]
+    [InlineData("/api/users")]
     public async Task Retired_razor_write_actions_no_longer_exist(string retiredPath)
     {
         using WebApplicationFactory<Program> factory = CreateFactory();

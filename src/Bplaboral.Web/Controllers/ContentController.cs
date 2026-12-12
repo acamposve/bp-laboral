@@ -12,9 +12,11 @@ using Microsoft.AspNetCore.Mvc;
 namespace Bplaboral.Web.Controllers;
 
 /// <summary>
-/// Slice 1 catalog screens (T1-14). Every screen is guarded by the same policy as its API
-/// counterpart, mutations carry antiforgery, and all data is tenant-scoped by the services —
-/// the views never receive another tenant's rows.
+/// Document and shared-catalog screens (T1-14). Every screen is guarded by the same policy as its
+/// API counterpart, mutations carry antiforgery, and all data is tenant-scoped by the services —
+/// the views never receive another tenant's rows. Interest links and the glossary moved to the
+/// React catalog screen in F6 and their mutations are <c>/api/v1/catalogs/*</c> commands; document
+/// upload stays here until an <c>/api/v1</c> multipart command exists.
 /// </summary>
 [Route("catalogos")]
 public sealed class ContentController : Controller
@@ -24,138 +26,6 @@ public sealed class ContentController : Controller
     public ContentController(IServiceProvider services)
     {
         this.services = services;
-    }
-
-    [HttpGet("glosario")]
-    [Authorize(Policy = AuthorizationPolicies.GlossaryRead)]
-    public async Task<IActionResult> Glossary(CancellationToken cancellationToken)
-    {
-        IGlossaryService? service = this.services.GetService<IGlossaryService>();
-        if (service is null)
-        {
-            return this.View("ServiceUnavailable");
-        }
-
-        return this.View(new GlossaryScreenModel
-        {
-            Entries = await service.ListAsync(cancellationToken),
-            NewEntry = new GlossaryEntryInput(),
-        });
-    }
-
-    [HttpPost("glosario")]
-    [Authorize(Policy = AuthorizationPolicies.GlossaryUpdate)]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> CreateGlossaryEntry(
-        GlossaryScreenModel model,
-        CancellationToken cancellationToken)
-    {
-        IGlossaryService? service = this.services.GetService<IGlossaryService>();
-        if (service is null)
-        {
-            return this.StatusCode(StatusCodes.Status503ServiceUnavailable);
-        }
-
-        if (!this.ModelState.IsValid)
-        {
-            model.Entries = await service.ListAsync(cancellationToken);
-            return this.View("Glossary", model);
-        }
-
-        GlossaryResult result = await service.CreateAsync(model.NewEntry.Term, model.NewEntry.Definition, cancellationToken);
-        if (result.Outcome != GlossaryOutcome.Success)
-        {
-            this.ModelState.AddModelError(string.Empty, GlossaryMessageFor(result.Outcome));
-            model.Entries = await service.ListAsync(cancellationToken);
-            return this.View("Glossary", model);
-        }
-
-        this.TempData["ScreenMessage"] = "Término agregado al glosario.";
-        return this.RedirectToAction(nameof(Glossary));
-    }
-
-    [HttpPost("glosario/{entryId:long}/desactivar")]
-    [Authorize(Policy = AuthorizationPolicies.GlossaryUpdate)]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> DeactivateGlossaryEntry(long entryId, CancellationToken cancellationToken)
-    {
-        IGlossaryService? service = this.services.GetService<IGlossaryService>();
-        if (service is null)
-        {
-            return this.StatusCode(StatusCodes.Status503ServiceUnavailable);
-        }
-
-        GlossaryOutcome outcome = await service.DeactivateAsync(entryId, cancellationToken);
-        this.TempData["ScreenMessage"] = outcome == GlossaryOutcome.Success
-            ? "Término desactivado."
-            : "No se pudo desactivar el término.";
-        return this.RedirectToAction(nameof(Glossary));
-    }
-
-    [HttpGet("enlaces")]
-    [Authorize(Policy = AuthorizationPolicies.LinksRead)]
-    public async Task<IActionResult> Links(CancellationToken cancellationToken)
-    {
-        IInterestLinkService? service = this.services.GetService<IInterestLinkService>();
-        if (service is null)
-        {
-            return this.View("ServiceUnavailable");
-        }
-
-        return this.View(new LinksScreenModel
-        {
-            Links = await service.ListAsync(cancellationToken),
-            NewLink = new InterestLinkInput(),
-        });
-    }
-
-    [HttpPost("enlaces")]
-    [Authorize(Policy = AuthorizationPolicies.LinksUpdate)]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> CreateLink(
-        LinksScreenModel model,
-        CancellationToken cancellationToken)
-    {
-        IInterestLinkService? service = this.services.GetService<IInterestLinkService>();
-        if (service is null)
-        {
-            return this.StatusCode(StatusCodes.Status503ServiceUnavailable);
-        }
-
-        if (!this.ModelState.IsValid)
-        {
-            model.Links = await service.ListAsync(cancellationToken);
-            return this.View("Links", model);
-        }
-
-        InterestLinkResult result = await service.CreateAsync(model.NewLink.Title, model.NewLink.Url, cancellationToken);
-        if (result.Outcome != InterestLinkOutcome.Success)
-        {
-            this.ModelState.AddModelError(string.Empty, LinkMessageFor(result.Outcome));
-            model.Links = await service.ListAsync(cancellationToken);
-            return this.View("Links", model);
-        }
-
-        this.TempData["ScreenMessage"] = "Enlace agregado.";
-        return this.RedirectToAction(nameof(Links));
-    }
-
-    [HttpPost("enlaces/{linkId:long}/desactivar")]
-    [Authorize(Policy = AuthorizationPolicies.LinksUpdate)]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> DeactivateLink(long linkId, CancellationToken cancellationToken)
-    {
-        IInterestLinkService? service = this.services.GetService<IInterestLinkService>();
-        if (service is null)
-        {
-            return this.StatusCode(StatusCodes.Status503ServiceUnavailable);
-        }
-
-        InterestLinkOutcome outcome = await service.DeactivateAsync(linkId, cancellationToken);
-        this.TempData["ScreenMessage"] = outcome == InterestLinkOutcome.Success
-            ? "Enlace desactivado."
-            : "No se pudo desactivar el enlace.";
-        return this.RedirectToAction(nameof(Links));
     }
 
     [HttpGet("documentos")]
@@ -283,17 +153,6 @@ public sealed class ContentController : Controller
         return long.TryParse(identifier, out long userId) ? userId : 0;
     }
 
-    private static string GlossaryMessageFor(GlossaryOutcome outcome)
-    {
-        return outcome switch
-        {
-            GlossaryOutcome.Duplicate => "Ya existe un término con ese nombre.",
-            GlossaryOutcome.InvalidTerm => "El término es obligatorio (máximo 200 caracteres).",
-            GlossaryOutcome.InvalidDefinition => "La definición es obligatoria (máximo 4000 caracteres).",
-            _ => "No se pudo guardar el término.",
-        };
-    }
-
     private static string DocumentMessageFor(DocumentOutcome outcome)
     {
         return outcome switch
@@ -302,17 +161,6 @@ public sealed class ContentController : Controller
             DocumentOutcome.InvalidContentType => "El tipo de archivo no está permitido.",
             DocumentOutcome.EmptyOrTooLarge => "El archivo está vacío o supera el tamaño máximo (10 MB).",
             _ => "No se pudo subir el documento.",
-        };
-    }
-
-    private static string LinkMessageFor(InterestLinkOutcome outcome)
-    {
-        return outcome switch
-        {
-            InterestLinkOutcome.Duplicate => "Ya existe un enlace con ese título.",
-            InterestLinkOutcome.InvalidTitle => "El título es obligatorio (máximo 200 caracteres).",
-            InterestLinkOutcome.InvalidUrl => "La URL debe ser absoluta (http o https) y sin credenciales.",
-            _ => "No se pudo guardar el enlace.",
         };
     }
 }

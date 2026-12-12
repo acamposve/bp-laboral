@@ -271,7 +271,114 @@ export interface paths {
             };
         };
         put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ApiInterestLinkRequest"];
+                    "text/json": components["schemas"]["ApiInterestLinkRequest"];
+                    "application/*+json": components["schemas"]["ApiInterestLinkRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiInterestLinkView"];
+                        "application/json": components["schemas"]["ApiInterestLinkView"];
+                        "text/json": components["schemas"]["ApiInterestLinkView"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalogs/links/{linkId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    linkId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ApiInterestLinkRequest"];
+                    "text/json": components["schemas"]["ApiInterestLinkRequest"];
+                    "application/*+json": components["schemas"]["ApiInterestLinkRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiInterestLinkView"];
+                        "application/json": components["schemas"]["ApiInterestLinkView"];
+                        "text/json": components["schemas"]["ApiInterestLinkView"];
+                    };
+                };
+            };
+        };
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalogs/links/{linkId}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    linkId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -308,7 +415,114 @@ export interface paths {
             };
         };
         put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ApiGlossaryEntryRequest"];
+                    "text/json": components["schemas"]["ApiGlossaryEntryRequest"];
+                    "application/*+json": components["schemas"]["ApiGlossaryEntryRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiGlossaryEntryView"];
+                        "application/json": components["schemas"]["ApiGlossaryEntryView"];
+                        "text/json": components["schemas"]["ApiGlossaryEntryView"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalogs/glossary/{entryId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    entryId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ApiGlossaryEntryRequest"];
+                    "text/json": components["schemas"]["ApiGlossaryEntryRequest"];
+                    "application/*+json": components["schemas"]["ApiGlossaryEntryRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiGlossaryEntryView"];
+                        "application/json": components["schemas"]["ApiGlossaryEntryView"];
+                        "text/json": components["schemas"]["ApiGlossaryEntryView"];
+                    };
+                };
+            };
+        };
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalogs/glossary/{entryId}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    entryId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -1873,6 +2087,94 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/company/name": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ApiUpdateCompanyNameRequest"];
+                    "text/json": components["schemas"]["ApiUpdateCompanyNameRequest"];
+                    "application/*+json": components["schemas"]["ApiUpdateCompanyNameRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiCompanyProfileView"];
+                        "application/json": components["schemas"]["ApiCompanyProfileView"];
+                        "text/json": components["schemas"]["ApiCompanyProfileView"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/company/scales/{category}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    category: components["schemas"]["ScaleCategory"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ApiReplaceScaleRequest"];
+                    "text/json": components["schemas"]["ApiReplaceScaleRequest"];
+                    "application/*+json": components["schemas"]["ApiReplaceScaleRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiCompanyProfileView"];
+                        "application/json": components["schemas"]["ApiCompanyProfileView"];
+                        "text/json": components["schemas"]["ApiCompanyProfileView"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/users": {
         parameters: {
             query?: never;
@@ -1903,7 +2205,118 @@ export interface paths {
             };
         };
         put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateUserRequest"];
+                    "text/json": components["schemas"]["CreateUserRequest"];
+                    "application/*+json": components["schemas"]["CreateUserRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiUserView"];
+                        "application/json": components["schemas"]["ApiUserView"];
+                        "text/json": components["schemas"]["ApiUserView"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    userId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpdateUserRequest"];
+                    "text/json": components["schemas"]["UpdateUserRequest"];
+                    "application/*+json": components["schemas"]["UpdateUserRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiUserView"];
+                        "application/json": components["schemas"]["ApiUserView"];
+                        "text/json": components["schemas"]["ApiUserView"];
+                    };
+                };
+            };
+        };
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/{userId}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    userId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiUserView"];
+                        "application/json": components["schemas"]["ApiUserView"];
+                        "text/json": components["schemas"]["ApiUserView"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -2075,6 +2488,10 @@ export interface components {
             uploadedAtUtc: string;
             isActive: boolean;
         };
+        ApiGlossaryEntryRequest: {
+            term: string;
+            definition: string;
+        };
         ApiGlossaryEntryView: {
             /** Format: int64 */
             id: number | string;
@@ -2089,6 +2506,10 @@ export interface components {
             userId: number | string;
             displayName: string;
             roles: string[];
+        };
+        ApiInterestLinkRequest: {
+            title: string;
+            url: string;
         };
         ApiInterestLinkView: {
             /** Format: int64 */
@@ -2258,6 +2679,17 @@ export interface components {
         ApiRenameRequest: {
             name: string;
         };
+        ApiReplaceScaleRequest: {
+            bands: components["schemas"]["ApiSalaryBandInput"][];
+        };
+        ApiSalaryBandInput: {
+            /** Format: int32 */
+            fromPoints?: number | string;
+            /** Format: int32 */
+            toPoints?: number | string;
+            /** Format: double */
+            monthlySalary?: number | string;
+        };
         ApiSalaryBandRowView: {
             /** Format: int32 */
             gradeOrdinal: number | string;
@@ -2362,6 +2794,9 @@ export interface components {
             isReference: boolean;
             isReadOnly: boolean;
         };
+        ApiUpdateCompanyNameRequest: {
+            name: string;
+        };
         ApiUpdateJobRequest: {
             name?: string | null;
             /** Format: int32 */
@@ -2421,6 +2856,11 @@ export interface components {
         BenefitFrequency: number;
         BenefitKind: number;
         CatalogType: number;
+        CreateUserRequest: {
+            email: string;
+            role?: components["schemas"]["UserRole"];
+            password: string;
+        };
         DepartmentCategory: number;
         /** Format: binary */
         IFormFile: string;
@@ -2433,6 +2873,13 @@ export interface components {
             status?: (number | string | (null)) | null;
             detail?: string | null;
             instance?: string | null;
+        };
+        ScaleCategory: number;
+        UpdateUserRequest: {
+            email: string;
+            role?: components["schemas"]["UserRole"];
+            status?: components["schemas"]["UserStatus"];
+            newPassword?: string | null;
         };
         UserRole: number;
         UserStatus: number;

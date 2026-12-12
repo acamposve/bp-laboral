@@ -49,11 +49,16 @@ public sealed class CompensationResultService : ICompensationResultService
             return new CompensationResult(CompensationResultOutcome.PeriodNotFound);
         }
 
+        // No-tracking read: SetInputsAsync answers with this projection, and the input it just saved
+        // is still tracked with the submitted decimal scale. Materializing from the database makes
+        // the mutation answer identical to the read (numeric(18,2)).
         CompensationPeriodInput? input = await this.context.CompensationPeriodInputs
             .IgnoreQueryFilters()
+            .AsNoTracking()
             .SingleOrDefaultAsync(candidate => candidate.TenantId == tenantId && candidate.PeriodId == periodId, cancellationToken);
         PayrollEntry[] entries = await this.context.PayrollEntries
             .IgnoreQueryFilters()
+            .AsNoTracking()
             .Include(entry => entry.JobRole)
             .Include(entry => entry.Department)
             .Where(entry => entry.TenantId == tenantId && entry.PeriodId == periodId)

@@ -27,11 +27,15 @@ export function App() {
               performance keep their own routes so each menu entry keeps a distinct destination. */}
           <Route path="/beneficios" element={<OperationsPage />} />
           <Route path="/desempeno" element={<OperationsPage />} />
-          {/* F5: the sections that were still Razor-only read screens. */}
+          {/* F5: the sections that were still Razor-only read screens. F6: the link and glossary
+              sections keep their own deep link so each menu entry has a distinct destination and
+              its own read policy, while one screen renders all four catalog sections. */}
           <Route path="/cuenta" element={<AccountPage />} />
           <Route path="/empresa" element={<CompanyPage />} />
           <Route path="/administracion" element={<AdministrationPage />} />
           <Route path="/catalogos" element={<CatalogsPage />} />
+          <Route path="/catalogos/enlaces" element={<CatalogsPage />} />
+          <Route path="/catalogos/glosario" element={<CatalogsPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>

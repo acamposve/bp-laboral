@@ -67,6 +67,15 @@ public static class ReactRouteRedirects
         new("/desempeno/evaluaciones", "/app/desempeno"),
         new("/desempeno/evaluaciones/nueva", "/app/desempeno"),
         new("/desempeno/evaluaciones/{id}", "/app/desempeno"),
+
+        // F6: the company, user-administration and content screens whose React replacement ships
+        // with its own /api/v1 commands. The retired Razor forms are gone, so these are plain
+        // screen redirects and the legacy catalogue targets the React route in one hop.
+        new("/empresa/perfil", "/app/empresa"),
+        new("/empresa/escalas", "/app/empresa"),
+        new("/administracion/usuarios", "/app/administracion"),
+        new("/catalogos/glosario", "/app/catalogos"),
+        new("/catalogos/enlaces", "/app/catalogos"),
     ];
 
     /// <summary>
