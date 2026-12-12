@@ -6,6 +6,7 @@ import { BandsPage, OperationsPage, OrganizationPage, ResultsPage, ValuationPage
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { SignInPage } from "./pages/SignInPage";
 import { TenantContextPage } from "./pages/TenantContextPage";
+import { AccountPage, AdministrationPage, CatalogsPage, CompanyPage } from "./pages/WorkspacePages";
 import { SessionProvider } from "./session/SessionContext";
 
 export function App() {
@@ -26,6 +27,11 @@ export function App() {
               performance keep their own routes so each menu entry keeps a distinct destination. */}
           <Route path="/beneficios" element={<OperationsPage />} />
           <Route path="/desempeno" element={<OperationsPage />} />
+          {/* F5: the sections that were still Razor-only read screens. */}
+          <Route path="/cuenta" element={<AccountPage />} />
+          <Route path="/empresa" element={<CompanyPage />} />
+          <Route path="/administracion" element={<AdministrationPage />} />
+          <Route path="/catalogos" element={<CatalogsPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>

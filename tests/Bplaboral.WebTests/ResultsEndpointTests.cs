@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Json;
 
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
@@ -11,8 +12,8 @@ namespace Bplaboral.WebTests;
 /// <summary>
 /// Results coverage after the Razor retirement (A-004/UI-6): the results screens are the React
 /// results screen and their old URLs answer one permanent redirect with no content; the
-/// /api/v1 results read fails closed without a database; the sales/budget input — which still has
-/// no API command — keeps its antiforgery-protected form action.
+/// /api/v1 results read fails closed without a database; and since F5 the sales/budget input is
+/// the <c>POST /api/v1/results/{periodId}/inputs</c> command, never a Razor form action.
 /// </summary>
 public sealed class ResultsEndpointTests
 {
@@ -51,13 +52,11 @@ public sealed class ResultsEndpointTests
         using WebApplicationFactory<Program> factory = CreateFactory();
         using HttpClient client = CreateClient(factory, "customer-a");
 
-        HttpResponseMessage response = await client.PostAsync(
-            "/resultados/1/ventas-presupuesto",
-            new FormUrlEncodedContent(new Dictionary<string, string>
-            {
-                ["sales"] = "1000",
-                ["budget"] = "500",
-            }));
+        // F5 moved the sales/budget form to POST /api/v1/results/{periodId}/inputs; the retired
+        // Razor action is gone, so the antiforgery requirement is the JSON API's own.
+        HttpResponseMessage response = await client.PostAsJsonAsync(
+            "/api/v1/results/1/inputs",
+            new { sales = 1000m, budget = 500m });
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }

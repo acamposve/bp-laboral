@@ -1,3 +1,7 @@
+using Bplaboral.Application.Payroll;
+using Bplaboral.Application.Valuation;
+using Bplaboral.Domain.Valuation;
+
 namespace Bplaboral.Web.Models;
 
 public sealed record ApiOrganizationDepartmentView(
@@ -158,3 +162,83 @@ public sealed record ApiCompensationResultRowView(
     string SalesDifference,
     string SalesRatio,
     string BudgetDifference);
+
+/// <summary>
+/// One projection per contract shape, shared by the read and the write surface: a mutation
+/// answers with exactly the body of its matching <c>GET</c>, so the SPA re-renders from server
+/// data and never recomputes a band or a ratio on the client (A-004 rule 2).
+/// </summary>
+public static class ApiDomainProjections
+{
+    /// <summary>Requires a successful result: callers reject the other outcomes first.</summary>
+    public static ApiSalaryBandView SalaryBands(SalaryBandResult result)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+        SalaryBandParameterView parameters = result.Parameters
+            ?? throw new ArgumentException("The result carries no parameters.", nameof(result));
+        SalaryBandCalculation calculation = result.Calculation
+            ?? throw new ArgumentException("The result carries no calculation.", nameof(result));
+
+        return new ApiSalaryBandView(
+            parameters.Category.ToString(),
+            parameters.MinimumSalary,
+            parameters.GrowthRate,
+            parameters.ProgressionRate,
+            parameters.AnnualMinimumSalary,
+            parameters.AnnualGrowthRate,
+            parameters.AnnualProgressionRate,
+            calculation.Population,
+            calculation.Rows.Select(row => new ApiSalaryBandRowView(
+                row.GradeOrdinal,
+                row.MonthlyMinimum,
+                row.MonthlyMidpoint,
+                row.MonthlyMaximum,
+                row.AnnualMinimum,
+                row.AnnualMidpoint,
+                row.AnnualMaximum)).ToArray());
+    }
+
+    /// <summary>
+    /// Requires a successful result: callers reject the other outcomes first.
+    /// </summary>
+    /// <remarks>
+    /// A mutation and its matching read answer with the same members and the same numeric values,
+    /// but the JSON decimal scale can differ: the mutation projects the instance the use case just
+    /// saved (scale of the submitted value) while the read materializes the stored
+    /// <c>numeric(18,2)</c> column (scale 2). <c>120000</c> and <c>120000.00</c> are the same
+    /// amount; the SPA formats money for display and never compares the serialized text. Changing
+    /// that would alter the payload of the mutation endpoints already shipped in F4, so it is
+    /// recorded here instead of being fixed inside a UI phase.
+    /// </remarks>
+    public static ApiCompensationResultView Results(CompensationResult result)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+        CompensationResultView view = result.View
+            ?? throw new ArgumentException("The result carries no view.", nameof(result));
+
+        return new ApiCompensationResultView(
+            view.PeriodId,
+            view.PeriodName,
+            view.Sales,
+            view.Budget,
+            view.TotalCost,
+            view.SalesDifference,
+            view.SalesRatio,
+            view.BudgetDifference,
+            view.Rows.Select(row => new ApiCompensationResultRowView(
+                row.JobRoleId,
+                row.JobName,
+                row.DepartmentName,
+                row.AnnualCost,
+                row.Grade,
+                row.RangeBucket,
+                row.BandMidpoint,
+                row.BandMaximum,
+                row.AbsoluteDifference,
+                row.CompaRatio,
+                row.Tenure,
+                row.SalesDifference,
+                row.SalesRatio,
+                row.BudgetDifference)).ToArray());
+    }
+}

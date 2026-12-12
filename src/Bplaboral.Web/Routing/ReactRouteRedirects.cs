@@ -14,10 +14,10 @@ public sealed record ReactRouteRedirect(string OldPath, string ReactPath);
 /// <summary>
 /// Approved old-to-new UI route map for the module-by-module Razor retirement. The target of
 /// every row is a terminal React route under <c>/app</c>: no row points at another redirect, so
-/// a client never has to follow a chain. Only read screens are listed; the retired Razor form
-/// actions moved to the versioned JSON API (<c>/api/v1</c>), except the two inputs that have no
-/// API command yet (salary-band parameters and compensation-result sales/budget), which keep
-/// their antiforgery-protected POST action and are not redirected.
+/// a client never has to follow a chain. Only read screens are listed; every retired Razor form
+/// action moved to the versioned JSON API (<c>/api/v1</c>) — as of F5 that includes the salary-band
+/// parameters and the compensation-result sales/budget inputs, so no Razor write path survives and
+/// every row below is a plain screen redirect.
 /// </summary>
 public static class ReactRouteRedirects
 {

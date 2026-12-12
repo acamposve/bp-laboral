@@ -18,15 +18,26 @@ const ALL_MANAGE_PERMISSIONS = [
   "Companies.Read",
   "Departments.Read",
   "Departments.Manage",
+  "Documents.Read",
+  "Glossary.Read",
   "Jobs.Read",
   "Jobs.Manage",
-  "Valuation.Read",
-  "Valuation.Manage",
+  "Links.Read",
   "Payroll.Read",
   "Payroll.Manage",
   "Performance.Read",
   "Performance.Manage",
+  "Profile.Read",
+  "Results.Read",
+  "Results.Manage",
   "Roles.Manage",
+  "SalaryBands.Read",
+  "SalaryBands.Manage",
+  "SharedCatalog.Read",
+  "Users.Read",
+  "Users.Update",
+  "Valuation.Read",
+  "Valuation.Manage",
 ];
 
 function syntheticSession(overrides: SessionOverrides = {}) {
@@ -176,6 +187,49 @@ export const handlers = [
     }),
   ),
 
+  // ------------------------------------------------------------ F5 workspace reads
+  http.get(`${base}/api/v1/company`, () =>
+    HttpResponse.json({
+      companyId: 500,
+      name: "Empresa sintética",
+      sectors: ["Sector sintético"],
+      productServices: ["Producto sintético"],
+      scales: [
+        { category: "Administrative", bandCount: 3, fromPoints: 0, toPoints: 300 },
+        { category: "Plant", bandCount: 2, fromPoints: 0, toPoints: 200 },
+      ],
+    }),
+  ),
+  http.get(`${base}/api/v1/users`, () =>
+    HttpResponse.json([
+      { id: 1, email: "usuario@example.invalid", role: "TenantAdmin", status: "Active", isTrial: false, trialEndsAtUtc: null },
+      { id: 2, email: "prueba@example.invalid", role: "Trial", status: "Active", isTrial: true, trialEndsAtUtc: "2027-01-11T00:00:00Z" },
+    ]),
+  ),
+  http.get(`${base}/api/v1/catalogs/shared`, () =>
+    HttpResponse.json([
+      { id: 100, catalogType: "Competency", name: "Competencia sintética" },
+      { id: 101, catalogType: "Sector", name: "Sector sintético" },
+      { id: 102, catalogType: "ProductService", name: "Producto sintético" },
+      { id: 103, catalogType: "Glossary", name: "Glosario sintético" },
+    ]),
+  ),
+  http.get(`${base}/api/v1/catalogs/documents`, () =>
+    HttpResponse.json([
+      { id: 200, originalName: "documento-sintetico.pdf", contentType: "application/pdf", sizeBytes: 2048, uploadedAtUtc: "2026-12-12T00:00:00Z", isActive: true },
+    ]),
+  ),
+  http.get(`${base}/api/v1/catalogs/links`, () =>
+    HttpResponse.json([
+      { id: 300, title: "Enlace sintético", url: "https://example.invalid/recurso", isActive: true, updatedAt: "2026-12-12T00:00:00Z" },
+    ]),
+  ),
+  http.get(`${base}/api/v1/catalogs/glossary`, () =>
+    HttpResponse.json([
+      { id: 400, term: "Término sintético", definition: "Definición sintética.", isActive: true, updatedAt: "2026-12-12T00:00:00Z" },
+    ]),
+  ),
+
   // ------------------------------------------------------------ mutations (synthetic)
   http.post(`${base}/api/v1/departments`, ({ request }) => {
     const csrf = requireCsrf(request);
@@ -291,5 +345,37 @@ export const handlers = [
     const csrf = requireCsrf(request);
     if (csrf) return csrf;
     return HttpResponse.json({ id: 1, periodId: 3, periodName: "Evaluación sintética 2026", status: "Finalized", objectiveScore: 800, competencyScore: 900, salaryBaseSnapshot: 1000, categoryLabel: "Administrativo", finalizedAtUtc: "2026-12-12T00:00:00Z" });
+  }),
+
+  // ------------------------------------------------------------ F5 mutations (synthetic)
+  http.post(`${base}/api/v1/salary-bands/:category`, async ({ request, params }) => {
+    const csrf = requireCsrf(request);
+    if (csrf) return csrf;
+    const body = (await request.json()) as {
+      minimumSalary?: number | string;
+      growthRate?: number | string;
+      progressionRate?: number | string;
+    };
+    // The mock echoes the configured parameters so the screen can prove it renders server data.
+    return HttpResponse.json({
+      category: params.category === "1" ? "Administrative" : "Workshop",
+      minimumSalary: body.minimumSalary ?? 1000,
+      growthRate: body.growthRate ?? 0.5,
+      progressionRate: body.progressionRate ?? 0.9,
+      annualMinimumSalary: 12000,
+      annualGrowthRate: 0.5,
+      annualProgressionRate: 0.9,
+      population: 2,
+      rows: [{ gradeOrdinal: 1, monthlyMinimum: 1000, monthlyMidpoint: 1500, monthlyMaximum: 2850, annualMinimum: 12000, annualMidpoint: 18000, annualMaximum: 34200 }],
+    });
+  }),
+  http.post(`${base}/api/v1/results/:periodId/inputs`, ({ request }) => {
+    const csrf = requireCsrf(request);
+    if (csrf) return csrf;
+    return HttpResponse.json({
+      periodId: 1, periodName: "Nómina sintética 2026", sales: 120000, budget: 60000, totalCost: 12000,
+      salesDifference: "108000", salesRatio: "9.00", budgetDifference: "48000",
+      rows: [{ jobRoleId: 10, jobName: "Analista sintético", departmentName: "Administración sintética", annualCost: 12000, grade: "G5", rangeBucket: "G5", bandMidpoint: 13200, bandMaximum: 14520, absoluteDifference: -1200, compaRatio: 1.1, tenure: "3", salesDifference: "n/d", salesRatio: "n/d", budgetDifference: "48000" }],
+    });
   }),
 ];
