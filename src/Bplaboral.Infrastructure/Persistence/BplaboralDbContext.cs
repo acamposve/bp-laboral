@@ -89,6 +89,8 @@ public sealed class BplaboralDbContext : DbContext
 
     public DbSet<SalaryBandParameter> SalaryBandParameters => this.Set<SalaryBandParameter>();
 
+    public DbSet<SalaryBandAudit> SalaryBandAudits => this.Set<SalaryBandAudit>();
+
     public DbSet<UserDepartmentAccess> UserDepartmentAccesses => this.Set<UserDepartmentAccess>();
 
     public DbSet<UserManagementAudit> UserManagementAudits => this.Set<UserManagementAudit>();
@@ -570,6 +572,39 @@ public sealed class BplaboralDbContext : DbContext
             .HasForeignKey(entity => entity.TenantId)
             .OnDelete(DeleteBehavior.Restrict);
         bandParameter.HasQueryFilter(entity =>
+            this.isPlatformAdmin
+            || (this.isAuthenticated
+                && this.tenantKind == TenantKind.Customer
+                && entity.TenantId == this.tenantId));
+
+        var bandAudit = modelBuilder.Entity<SalaryBandAudit>();
+        bandAudit.ToTable("salary_band_audits");
+        bandAudit.HasKey(entity => entity.Id);
+        bandAudit.Property(entity => entity.Category).HasConversion<int>();
+        bandAudit.Property(entity => entity.Action).HasMaxLength(32).IsRequired();
+        bandAudit.Property(entity => entity.OldMinimumSalary).HasPrecision(18, 2);
+        bandAudit.Property(entity => entity.OldAnnualMinimumSalary).HasPrecision(18, 2);
+        bandAudit.Property(entity => entity.NewMinimumSalary).HasPrecision(18, 2);
+        bandAudit.Property(entity => entity.NewAnnualMinimumSalary).HasPrecision(18, 2);
+        bandAudit.Property(entity => entity.OldGrowthRate).HasPrecision(18, 4);
+        bandAudit.Property(entity => entity.OldProgressionRate).HasPrecision(18, 4);
+        bandAudit.Property(entity => entity.OldAnnualGrowthRate).HasPrecision(18, 4);
+        bandAudit.Property(entity => entity.OldAnnualProgressionRate).HasPrecision(18, 4);
+        bandAudit.Property(entity => entity.NewGrowthRate).HasPrecision(18, 4);
+        bandAudit.Property(entity => entity.NewProgressionRate).HasPrecision(18, 4);
+        bandAudit.Property(entity => entity.NewAnnualGrowthRate).HasPrecision(18, 4);
+        bandAudit.Property(entity => entity.NewAnnualProgressionRate).HasPrecision(18, 4);
+        bandAudit.Property(entity => entity.CreatedAt).HasColumnType("timestamptz");
+        bandAudit.HasIndex(entity => new { entity.TenantId, entity.Category, entity.CreatedAt });
+        bandAudit.HasOne<Tenant>()
+            .WithMany()
+            .HasForeignKey(entity => entity.TenantId)
+            .OnDelete(DeleteBehavior.Restrict);
+        bandAudit.HasOne<AppUser>()
+            .WithMany()
+            .HasForeignKey(entity => entity.ActorUserId)
+            .OnDelete(DeleteBehavior.Restrict);
+        bandAudit.HasQueryFilter(entity =>
             this.isPlatformAdmin
             || (this.isAuthenticated
                 && this.tenantKind == TenantKind.Customer

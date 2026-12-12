@@ -19,6 +19,7 @@ public enum SalaryBandOutcome
     NotAuthenticated = 3,
     ReferenceTenant = 4,
     ScaleMissing = 5,
+    InvalidActor = 6,
 }
 
 public sealed record SalaryBandResult(
@@ -38,5 +39,6 @@ public interface ISalaryBandService
         decimal annualMinimumSalary,
         decimal annualGrowthRate,
         decimal annualProgressionRate,
+        long actorUserId,
         CancellationToken cancellationToken = default);
 }

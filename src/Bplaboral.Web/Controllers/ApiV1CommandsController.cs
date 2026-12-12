@@ -361,6 +361,7 @@ public sealed class ApiV1CommandsController : ControllerBase
     {
         ISalaryBandService? service = this.services.GetService<ISalaryBandService>();
         if (service is null) return this.ServiceUnavailable();
+        if (!this.TryGetActorId(out long actorUserId)) return this.ActorProblem();
 
         SalaryBandResult result = await service.SetAsync(
             category,
@@ -370,6 +371,7 @@ public sealed class ApiV1CommandsController : ControllerBase
             request.AnnualMinimumSalary,
             request.AnnualGrowthRate,
             request.AnnualProgressionRate,
+            actorUserId,
             cancellationToken);
         if (result.Outcome != SalaryBandOutcome.Success || result.Parameters is null || result.Calculation is null)
         {
@@ -857,6 +859,7 @@ public sealed class ApiV1CommandsController : ControllerBase
                 SalaryBandOutcome.InvalidParameters => (StatusCodes.Status400BadRequest, "Parámetros no válidos", "El mínimo debe ser mayor que cero y los porcentajes no pueden ser negativos."),
                 SalaryBandOutcome.NotAuthenticated => (StatusCodes.Status401Unauthorized, "No autenticado", "La operación requiere una sesión válida."),
                 SalaryBandOutcome.ReferenceTenant => (StatusCodes.Status403Forbidden, "Tenant de referencia", "El tenant activo es de referencia y no admite escrituras."),
+                SalaryBandOutcome.InvalidActor => (StatusCodes.Status403Forbidden, "Actor no válido", "La sesión no identifica a un usuario válido para esta operación."),
                 _ => (StatusCodes.Status400BadRequest, "Operación rechazada", "No se pudieron guardar los parámetros de bandas."),
             },
             "salary_bands_" + outcome.ToString().ToLowerInvariant());

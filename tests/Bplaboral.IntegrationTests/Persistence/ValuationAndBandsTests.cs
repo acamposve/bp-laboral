@@ -119,13 +119,13 @@ public sealed class ValuationAndBandsTests
     {
         await using PostgresTestDatabase database = await CreateMigratedAsync();
         await using BplaboralDbContext context = database.CreateContext();
-        (Tenant tenant, _, _) = await SeedAsync(context);
+        (Tenant tenant, AppUser actor, _) = await SeedAsync(context);
         var service = new SalaryBandService(
             context,
             new FixedValuationTenantContextAccessor(new TenantContext(true, false, tenant.Id, TenantKind.Customer)),
             new FixedValuationTimeProvider(Now));
 
-        SalaryBandResult saved = await service.SetAsync(ValuationCategory.Administrative, 1000m, 0.5m, 0.9m, 12000m, 0.5m, 0.9m);
+        SalaryBandResult saved = await service.SetAsync(ValuationCategory.Administrative, 1000m, 0.5m, 0.9m, 12000m, 0.5m, 0.9m, actor.Id);
         Assert.Equal(SalaryBandOutcome.Success, saved.Outcome);
         Assert.Equal(3, saved.Calculation!.Rows.Count);
         Assert.Equal(2, saved.Calculation.Population);
@@ -139,7 +139,7 @@ public sealed class ValuationAndBandsTests
     {
         await using PostgresTestDatabase database = await CreateMigratedAsync();
         await using BplaboralDbContext context = database.CreateContext();
-        (Tenant tenant, _, _) = await SeedAsync(context);
+        (Tenant tenant, AppUser actor, _) = await SeedAsync(context);
         var service = new SalaryBandService(
             context,
             new FixedValuationTenantContextAccessor(new TenantContext(true, false, tenant.Id, TenantKind.Customer)),
