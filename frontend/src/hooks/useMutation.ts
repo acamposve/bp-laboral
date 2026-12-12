@@ -27,7 +27,7 @@ export function useMutation(): MutationRunner {
   }, []);
 
   const run = useCallback(
-    async <T,>(action: () => Promise<T>, successMessage: string): Promise<T | null> => {
+    async <T>(action: () => Promise<T>, successMessage: string): Promise<T | null> => {
       setPending(true);
       setError(null);
       setSuccess(null);
@@ -36,11 +36,7 @@ export function useMutation(): MutationRunner {
         setSuccess(successMessage);
         return result;
       } catch (cause) {
-        setError(
-          cause instanceof ApiError
-            ? cause.message
-            : mutationMessage(0),
-        );
+        setError(cause instanceof ApiError ? cause.message : mutationMessage(0));
         return null;
       } finally {
         setPending(false);

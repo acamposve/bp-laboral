@@ -3,32 +3,13 @@ import { DataState, PageHeader, Section, useDomainData } from "../components/dom
 import { DeactivateDocumentPanel, UploadDocumentPanel } from "../components/domain/DocumentPanels";
 import { BenefitsImportPanel, Slice2ImportPanel } from "../components/domain/ImportPanels";
 import { OnboardingPanel } from "../components/domain/OnboardingPanel";
+import { formatBytes, formatDate } from "../lib/format";
 
 /**
  * F7 screens: company onboarding, the two staged imports and the document section. Every screen
  * renders server data unchanged — the SPA formats dates and byte counts for display and never
  * derives a report number, a size or a status.
  */
-
-const dateFormatter = new Intl.DateTimeFormat("es-VE", {
-  day: "2-digit",
-  month: "2-digit",
-  year: "numeric",
-});
-
-const byteFormatter = new Intl.NumberFormat("es-VE");
-
-/** Display-only formatting of a server timestamp; an absent or unparsable value renders "—". */
-function formatDate(value: string | null | undefined): string {
-  if (!value) return "—";
-  const parsed = new Date(value);
-  return Number.isNaN(parsed.getTime()) ? "—" : dateFormatter.format(parsed);
-}
-
-/** Display-only formatting of a server byte count; the unit is appended, never derived. */
-function formatBytes(value: number | string): string {
-  return `${byteFormatter.format(Number(value))} B`;
-}
 
 /** `/empresa/onboarding`: alta de la empresa del tenant en un único paso transaccional. */
 export function OnboardingPage() {

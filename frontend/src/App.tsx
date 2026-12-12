@@ -2,7 +2,13 @@ import { Route, Routes } from "react-router";
 
 import { AppShell } from "./components/AppShell";
 import { DashboardPage } from "./pages/DashboardPage";
-import { BandsPage, OperationsPage, OrganizationPage, ResultsPage, ValuationPage } from "./pages/DomainPages";
+import {
+  BandsPage,
+  OperationsPage,
+  OrganizationPage,
+  ResultsPage,
+  ValuationPage,
+} from "./pages/DomainPages";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { SignInPage } from "./pages/SignInPage";
 import { TenantContextPage } from "./pages/TenantContextPage";

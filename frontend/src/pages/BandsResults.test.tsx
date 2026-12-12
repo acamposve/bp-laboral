@@ -4,7 +4,11 @@ import { http, HttpResponse } from "msw";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { fractionToPercentInput, percentInputToFraction, shiftDecimalPoint } from "../components/domain/BandsResultsPanels";
+import {
+  fractionToPercentInput,
+  percentInputToFraction,
+  shiftDecimalPoint,
+} from "../components/domain/BandsResultsPanels";
 import { BandsPage, ResultsPage } from "./DomainPages";
 import { SessionProvider } from "../session/SessionContext";
 import { runAxe } from "../test/axe";
@@ -46,7 +50,17 @@ describe("F5 band and result mutations", () => {
           annualGrowthRate: 0.5,
           annualProgressionRate: 0.9,
           population: 2,
-          rows: [{ gradeOrdinal: 1, monthlyMinimum: 900, monthlyMidpoint: 1350, monthlyMaximum: 2565, annualMinimum: 10800, annualMidpoint: 16200, annualMaximum: 30780 }],
+          rows: [
+            {
+              gradeOrdinal: 1,
+              monthlyMinimum: 900,
+              monthlyMidpoint: 1350,
+              monthlyMaximum: 2565,
+              annualMinimum: 10800,
+              annualMidpoint: 16200,
+              annualMaximum: 30780,
+            },
+          ],
         });
       }),
     );
@@ -150,8 +164,12 @@ describe("F5 band and result mutations", () => {
     await screen.findAllByRole("table", { name: /Resultados por cargo/ });
 
     expect(screen.queryByRole("button", { name: "Guardar parámetros" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Guardar ventas y presupuesto" })).not.toBeInTheDocument();
-    expect(screen.getAllByText(/Las acciones de escritura están deshabilitadas/).length).toBeGreaterThan(0);
+    expect(
+      screen.queryByRole("button", { name: "Guardar ventas y presupuesto" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getAllByText(/Las acciones de escritura están deshabilitadas/).length,
+    ).toBeGreaterThan(0);
   });
 
   it("offers no write control without the module permission", async () => {

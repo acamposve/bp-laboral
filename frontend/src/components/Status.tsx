@@ -1,7 +1,13 @@
 import type { ReactNode } from "react";
 
 /** Non-blocking inline notice (info/warn/error) with an accessible role. */
-export function Banner({ tone, children }: { tone: "info" | "warn" | "error"; children: ReactNode }) {
+export function Banner({
+  tone,
+  children,
+}: {
+  tone: "info" | "warn" | "error";
+  children: ReactNode;
+}) {
   return (
     <div className={`banner banner-${tone}`} role={tone === "error" ? "alert" : "status"}>
       {children}

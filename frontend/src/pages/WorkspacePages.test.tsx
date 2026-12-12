@@ -32,7 +32,9 @@ describe("F5 workspace pages", () => {
 
     // The header renders before the session resolves, so the first await must wait for session
     // data; waiting on the heading alone leaves a race against the session fetch.
-    expect(await screen.findByText("Usuario sintético", undefined, { timeout: 5000 })).toBeInTheDocument();
+    expect(
+      await screen.findByText("Usuario sintético", undefined, { timeout: 5000 }),
+    ).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1, name: "Mi cuenta" })).toBeInTheDocument();
     expect(screen.getByText("TenantAdmin")).toBeInTheDocument();
     expect(screen.getByText("1000")).toBeInTheDocument();
@@ -183,7 +185,9 @@ describe("F5 workspace pages", () => {
 
     const { container } = renderPage(<CatalogsPage />);
 
-    expect(await screen.findByRole("rowheader", { name: "Enlace no seguro sintético" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("rowheader", { name: "Enlace no seguro sintético" }),
+    ).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "javascript:alert(1)" })).not.toBeInTheDocument();
     expect(screen.getByText("javascript:alert(1)")).toBeInTheDocument();
     expect((await runAxe(container)).violations).toEqual([]);

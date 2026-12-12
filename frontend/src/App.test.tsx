@@ -20,7 +20,9 @@ describe("App shell (F1)", () => {
   it("renders the dashboard with Spanish heading and skip link", async () => {
     renderApp("/panel");
 
-    expect(await screen.findByRole("heading", { level: 1, name: "Panel principal" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Panel principal" }),
+    ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Saltar al contenido principal" })).toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: "Navegación principal" })).toBeInTheDocument();
   });
@@ -38,14 +40,18 @@ describe("App shell (F1)", () => {
   it("renders the tenant context empty state", async () => {
     renderApp("/tenant");
 
-    expect(screen.getByRole("heading", { level: 1, name: "Contexto de empresa" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Contexto de empresa" }),
+    ).toBeInTheDocument();
     expect(await screen.findByText("Sin contexto de tenant")).toBeInTheDocument();
   });
 
   it("renders a 404 screen with a way back", () => {
     renderApp("/ruta-inexistente");
 
-    expect(screen.getByRole("heading", { level: 1, name: "Página no encontrada" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Página no encontrada" }),
+    ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Volver al panel principal" })).toBeInTheDocument();
   });
 
@@ -108,6 +114,8 @@ describe("App shell (F1)", () => {
     await user.type(screen.getByLabelText("Contraseña"), "Wrong-Pass-123!");
     await user.click(screen.getByRole("button", { name: "Ingresar" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("La sesión no está iniciada o expiró.");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "La sesión no está iniciada o expiró.",
+    );
   });
 });

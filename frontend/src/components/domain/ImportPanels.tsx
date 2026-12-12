@@ -8,6 +8,7 @@ import {
 } from "../../api/commands";
 import type { ImportReportCommand } from "../../api/commands";
 import { useMutation } from "../../hooks/useMutation";
+import { formatCount, formatDate } from "../../lib/format";
 import { Banner } from "../Status";
 import { TextField } from "../forms/Fields";
 import { WritePanel } from "./Mutations";
@@ -21,26 +22,6 @@ import type { ReactNode, RefObject } from "react";
  * picked — the format, the encoding, the headers and the whole validation belong to the server, so
  * no CSV is ever parsed locally and no production data or `Legacy/` file is read by the screen.
  */
-
-const countFormatter = new Intl.NumberFormat("es-VE");
-
-const dateFormatter = new Intl.DateTimeFormat("es-VE", {
-  day: "2-digit",
-  month: "2-digit",
-  year: "numeric",
-});
-
-/** Display-only rendering of a server count; the value is never derived or recomputed here. */
-function formatCount(value: number | string): string {
-  return countFormatter.format(Number(value));
-}
-
-/** Display-only formatting of a server timestamp; an absent or unparsable value renders "—". */
-function formatDate(value: string | null | undefined): string {
-  if (!value) return "—";
-  const parsed = new Date(value);
-  return Number.isNaN(parsed.getTime()) ? "—" : dateFormatter.format(parsed);
-}
 
 function Feedback({ error, success }: { error: string | null; success: string | null }) {
   return (
@@ -242,7 +223,12 @@ function ImportReportLookup({
     }
     setFieldError(null);
     const result = await mutation.run(() => lookup(value), "Lote consultado.");
-    setReport(result);
+    // A failed lookup keeps the report already on screen: losing it would force the operator to
+    // re-enter a valid identifier just to see what they were reading. The failure is announced by
+    // the shared banner, so the retained report is never mistaken for the new answer.
+    if (result) {
+      setReport(result);
+    }
   }
 
   return (

@@ -94,7 +94,9 @@ function SubmitButton({ pending, children }: { pending: boolean; children: React
 }
 
 /** Flattens the organization tree into the selectable jobs of the tenant. */
-export function jobOptions(departments: OrganizationDepartment[]): { value: string; label: string }[] {
+export function jobOptions(
+  departments: OrganizationDepartment[],
+): { value: string; label: string }[] {
   return departments.flatMap((department) =>
     department.jobs.map((job) => ({
       value: String(job.id),
@@ -138,10 +140,7 @@ export function DepartmentPanel({
   async function deactivate() {
     const id = parseIntInput(target);
     if (id === null) return;
-    const result = await mutation.run(
-      () => deactivateDepartment(id),
-      "Departamento desactivado.",
-    );
+    const result = await mutation.run(() => deactivateDepartment(id), "Departamento desactivado.");
     if (result) {
       setTarget("");
       onChanged();
@@ -186,10 +185,20 @@ export function DepartmentPanel({
           label="Desactivar departamento"
           value={target}
           onChange={setTarget}
-          options={[{ value: "", label: "Seleccione un departamento" }, ...departments.map((department) => ({ value: String(department.id), label: department.name }))]}
+          options={[
+            { value: "", label: "Seleccione un departamento" },
+            ...departments.map((department) => ({
+              value: String(department.id),
+              label: department.name,
+            })),
+          ]}
           disabled={mutation.pending || departments.length === 0}
         />
-        <button className="button button-secondary" type="submit" disabled={mutation.pending || target === ""}>
+        <button
+          className="button button-secondary"
+          type="submit"
+          disabled={mutation.pending || target === ""}
+        >
           Desactivar
         </button>
       </form>
@@ -211,7 +220,9 @@ export function JobPanel({
   const [name, setName] = useState("");
   const [score, setScore] = useState("");
   const [grade, setGrade] = useState("");
-  const [errors, setErrors] = useState<{ departmentId?: string; name?: string; score?: string }>({});
+  const [errors, setErrors] = useState<{ departmentId?: string; name?: string; score?: string }>(
+    {},
+  );
   const [target, setTarget] = useState("");
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
@@ -220,7 +231,8 @@ export function JobPanel({
     if (departmentId === "") nextErrors.departmentId = "Seleccione un departamento.";
     if (name.trim().length === 0) nextErrors.name = "El nombre del cargo es obligatorio.";
     const parsedScore = score.trim() === "" ? null : parseIntInput(score);
-    if (score.trim() !== "" && parsedScore === null) nextErrors.score = "El puntaje debe ser un número entero.";
+    if (score.trim() !== "" && parsedScore === null)
+      nextErrors.score = "El puntaje debe ser un número entero.";
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
@@ -264,7 +276,13 @@ export function JobPanel({
           label="Departamento"
           value={departmentId}
           onChange={setDepartmentId}
-          options={[{ value: "", label: "Seleccione un departamento" }, ...departments.map((department) => ({ value: String(department.id), label: department.name }))]}
+          options={[
+            { value: "", label: "Seleccione un departamento" },
+            ...departments.map((department) => ({
+              value: String(department.id),
+              label: department.name,
+            })),
+          ]}
           required
           error={errors.departmentId}
           disabled={mutation.pending || departments.length === 0}
@@ -312,7 +330,11 @@ export function JobPanel({
           options={[{ value: "", label: "Seleccione un cargo" }, ...jobOptions(departments)]}
           disabled={mutation.pending}
         />
-        <button className="button button-secondary" type="submit" disabled={mutation.pending || target === ""}>
+        <button
+          className="button button-secondary"
+          type="submit"
+          disabled={mutation.pending || target === ""}
+        >
           Desactivar
         </button>
       </form>
@@ -367,7 +389,9 @@ export function DescriptionPanel({
     if (parsedJobId === null) return;
     const result = await mutation.run(
       () => setDescriptionStatus(parsedJobId, status),
-      status === "complete" ? "Descripción marcada como completa." : "Descripción devuelta a borrador.",
+      status === "complete"
+        ? "Descripción marcada como completa."
+        : "Descripción devuelta a borrador.",
     );
     if (result) onChanged();
   }
@@ -411,7 +435,11 @@ export function DescriptionPanel({
             required
             aria-required
             aria-invalid={linesError ? true : undefined}
-            aria-describedby={linesError ? "descripcion-items-hint descripcion-items-error" : "descripcion-items-hint"}
+            aria-describedby={
+              linesError
+                ? "descripcion-items-hint descripcion-items-error"
+                : "descripcion-items-hint"
+            }
             disabled={mutation.pending}
             onChange={(event) => setItems(event.target.value)}
           />
@@ -447,7 +475,13 @@ export function DescriptionPanel({
 
 // ---------------------------------------------------------------- valuation
 
-export function ValuationPanel({ rows, onChanged }: { rows: ValuationRow[]; onChanged: () => void }) {
+export function ValuationPanel({
+  rows,
+  onChanged,
+}: {
+  rows: ValuationRow[];
+  onChanged: () => void;
+}) {
   const mutation = useMutation();
   const [jobRoleId, setJobRoleId] = useState("");
   const [score, setScore] = useState("");
@@ -462,7 +496,9 @@ export function ValuationPanel({ rows, onChanged }: { rows: ValuationRow[]; onCh
   const [factorsError, setFactorsError] = useState<string | null>(null);
 
   const selected = rows.find((row) => String(row.jobRoleId) === jobRoleId);
-  const staleRows = rows.filter((row) => row.isStale && row.valuationId !== null && row.valuationId !== undefined);
+  const staleRows = rows.filter(
+    (row) => row.isStale && row.valuationId !== null && row.valuationId !== undefined,
+  );
 
   async function submitDirect(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -510,7 +546,9 @@ export function ValuationPanel({ rows, onChanged }: { rows: ValuationRow[]; onCh
       setFactorNames(names);
       setFactorValues(Object.fromEntries(names.map((name) => [name, ""])));
     } catch (cause) {
-      setFactorsError(cause instanceof Error ? cause.message : "No se pudieron cargar los factores.");
+      setFactorsError(
+        cause instanceof Error ? cause.message : "No se pudieron cargar los factores.",
+      );
     }
   }
 
@@ -548,13 +586,23 @@ export function ValuationPanel({ rows, onChanged }: { rows: ValuationRow[]; onCh
           label="Cargo"
           value={jobRoleId}
           onChange={setJobRoleId}
-          options={[{ value: "", label: "Seleccione un cargo" }, ...rows.map((row) => ({ value: String(row.jobRoleId), label: `${row.jobName} · ${row.departmentName}` }))]}
+          options={[
+            { value: "", label: "Seleccione un cargo" },
+            ...rows.map((row) => ({
+              value: String(row.jobRoleId),
+              label: `${row.jobName} · ${row.departmentName}`,
+            })),
+          ]}
           required
           disabled={mutation.pending}
         />
         <NumberField
           label="Puntaje directo"
-          hint={selected ? `Categoría ${selected.category === "Workshop" ? "taller" : "administrativa"}; entero entre 0 y 1000.` : "Entero entre 0 y 1000."}
+          hint={
+            selected
+              ? `Categoría ${selected.category === "Workshop" ? "taller" : "administrativa"}; entero entre 0 y 1000.`
+              : "Entero entre 0 y 1000."
+          }
           value={score}
           onChange={setScore}
           min={0}
@@ -593,10 +641,20 @@ export function ValuationPanel({ rows, onChanged }: { rows: ValuationRow[]; onCh
           label="Cargo a valorar por factores"
           value={factorsJobId}
           onChange={setFactorsJobId}
-          options={[{ value: "", label: "Seleccione un cargo" }, ...rows.map((row) => ({ value: String(row.jobRoleId), label: `${row.jobName} · ${row.departmentName}` }))]}
+          options={[
+            { value: "", label: "Seleccione un cargo" },
+            ...rows.map((row) => ({
+              value: String(row.jobRoleId),
+              label: `${row.jobName} · ${row.departmentName}`,
+            })),
+          ]}
           disabled={mutation.pending}
         />
-        <button className="button button-secondary" type="submit" disabled={mutation.pending || factorsJobId === ""}>
+        <button
+          className="button button-secondary"
+          type="submit"
+          disabled={mutation.pending || factorsJobId === ""}
+        >
           Cargar factores
         </button>
       </form>
@@ -604,7 +662,8 @@ export function ValuationPanel({ rows, onChanged }: { rows: ValuationRow[]; onCh
       {factorNames.length > 0 ? (
         <form onSubmit={submitDetailed} noValidate style={{ marginTop: "1rem" }}>
           <p className="field-hint">
-            Deje un factor vacío para no incluirlo en el puntaje. Los factores no válidos los rechaza el servidor.
+            Deje un factor vacío para no incluirlo en el puntaje. Los factores no válidos los
+            rechaza el servidor.
           </p>
           {factorNames.map((name) => (
             <NumberField
@@ -649,7 +708,11 @@ export function ValuationPanel({ rows, onChanged }: { rows: ValuationRow[]; onCh
           ]}
           disabled={mutation.pending || staleRows.length === 0}
         />
-        <button className="button button-secondary" type="submit" disabled={mutation.pending || staleTarget === ""}>
+        <button
+          className="button button-secondary"
+          type="submit"
+          disabled={mutation.pending || staleTarget === ""}
+        >
           Recalcular grado
         </button>
       </form>
@@ -755,7 +818,11 @@ export function JobUpdatePanel({
           options={[{ value: "", label: "Sin cargo superior" }, ...jobOptions(departments)]}
           disabled={mutation.pending || jobId === ""}
         />
-        <button className="button button-secondary" type="submit" disabled={mutation.pending || jobId === ""}>
+        <button
+          className="button button-secondary"
+          type="submit"
+          disabled={mutation.pending || jobId === ""}
+        >
           Guardar línea de reporte
         </button>
       </form>

@@ -52,9 +52,7 @@ export function shiftDecimalPoint(value: string, places: number): string {
     shifted = `${digits.slice(0, pointIndex)}.${digits.slice(pointIndex)}`;
   }
 
-  shifted = shifted.includes(".")
-    ? shifted.replace(/0+$/, "").replace(/\.$/, "")
-    : shifted;
+  shifted = shifted.includes(".") ? shifted.replace(/0+$/, "").replace(/\.$/, "") : shifted;
   shifted = shifted.replace(/^0+(?=\d)/, "");
   return `${negative ? "-" : ""}${shifted}`;
 }
@@ -114,7 +112,12 @@ export function SalaryBandParametersPanel({
       setFieldError("El mínimo mensual y el mínimo anual deben ser importes válidos.");
       return;
     }
-    if (growthRate === null || progressionRate === null || annualGrowthRate === null || annualProgressionRate === null) {
+    if (
+      growthRate === null ||
+      progressionRate === null ||
+      annualGrowthRate === null ||
+      annualProgressionRate === null
+    ) {
       setFieldError("Los cuatro porcentajes deben ser valores numéricos.");
       return;
     }
@@ -153,7 +156,9 @@ export function SalaryBandParametersPanel({
         <NumberField
           label="Salario mínimo anual"
           value={amounts.annualMinimumSalary}
-          onChange={(value) => setAmounts((current) => ({ ...current, annualMinimumSalary: value }))}
+          onChange={(value) =>
+            setAmounts((current) => ({ ...current, annualMinimumSalary: value }))
+          }
           required
           min={0}
           hint="BAN-6: los parámetros anuales son independientes de los mensuales."
@@ -174,7 +179,12 @@ export function SalaryBandParametersPanel({
           </p>
         ) : null}
         <Feedback error={mutation.error} success={mutation.success} />
-        <button className="button" type="submit" disabled={mutation.pending} aria-busy={mutation.pending}>
+        <button
+          className="button"
+          type="submit"
+          disabled={mutation.pending}
+          aria-busy={mutation.pending}
+        >
           {mutation.pending ? "Guardando…" : "Guardar parámetros"}
         </button>
       </form>
@@ -241,7 +251,12 @@ export function ResultInputsPanel({
           </p>
         ) : null}
         <Feedback error={mutation.error} success={mutation.success} />
-        <button className="button" type="submit" disabled={mutation.pending} aria-busy={mutation.pending}>
+        <button
+          className="button"
+          type="submit"
+          disabled={mutation.pending}
+          aria-busy={mutation.pending}
+        >
           {mutation.pending ? "Guardando…" : "Guardar ventas y presupuesto"}
         </button>
       </form>
