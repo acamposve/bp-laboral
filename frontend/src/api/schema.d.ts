@@ -165,6 +165,310 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/organization": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiOrganizationDepartmentView"][];
+                        "application/json": components["schemas"]["ApiOrganizationDepartmentView"][];
+                        "text/json": components["schemas"]["ApiOrganizationDepartmentView"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/valuations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiValuationRowView"][];
+                        "application/json": components["schemas"]["ApiValuationRowView"][];
+                        "text/json": components["schemas"]["ApiValuationRowView"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/salary-bands/{category}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    category: components["schemas"]["ValuationCategory"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiSalaryBandView"];
+                        "application/json": components["schemas"]["ApiSalaryBandView"];
+                        "text/json": components["schemas"]["ApiSalaryBandView"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/periods/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    kind: components["schemas"]["PeriodKind"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiPeriodView"][];
+                        "application/json": components["schemas"]["ApiPeriodView"][];
+                        "text/json": components["schemas"]["ApiPeriodView"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/{periodId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    periodId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiPayrollEntryView"][];
+                        "application/json": components["schemas"]["ApiPayrollEntryView"][];
+                        "text/json": components["schemas"]["ApiPayrollEntryView"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/benefits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiBenefitRowView"][];
+                        "application/json": components["schemas"]["ApiBenefitRowView"][];
+                        "text/json": components["schemas"]["ApiBenefitRowView"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/performance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiPerformanceRowView"][];
+                        "application/json": components["schemas"]["ApiPerformanceRowView"][];
+                        "text/json": components["schemas"]["ApiPerformanceRowView"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/results/{periodId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    periodId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiCompensationResultView"];
+                        "application/json": components["schemas"]["ApiCompensationResultView"];
+                        "text/json": components["schemas"]["ApiCompensationResultView"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/session": {
         parameters: {
             query?: never;
@@ -243,6 +547,63 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        ApiBenefitRowView: {
+            /** Format: int64 */
+            id: number | string;
+            /** Format: int64 */
+            periodId: number | string;
+            periodName: string;
+            name: string;
+            /** Format: double */
+            amount: number | string;
+            /** Format: int32 */
+            headcount: number | string;
+            frequency: string;
+            kind: string;
+            /** Format: double */
+            budget: number | string;
+            /** Format: double */
+            total: number | string;
+            /** Format: double */
+            difference: number | string;
+        };
+        ApiCompensationResultRowView: {
+            /** Format: int64 */
+            jobRoleId: number | string;
+            jobName: string;
+            departmentName: string;
+            /** Format: double */
+            annualCost: number | string;
+            grade: string | null;
+            rangeBucket: string;
+            /** Format: double */
+            bandMidpoint: (number | string | (null)) | null;
+            /** Format: double */
+            bandMaximum: (number | string | (null)) | null;
+            /** Format: double */
+            absoluteDifference: (number | string | (null)) | null;
+            /** Format: double */
+            compaRatio: (number | string | (null)) | null;
+            tenure: string;
+            salesDifference: string;
+            salesRatio: string;
+            budgetDifference: string;
+        };
+        ApiCompensationResultView: {
+            /** Format: int64 */
+            periodId: number | string;
+            periodName: string;
+            /** Format: double */
+            sales: (number | string | (null)) | null;
+            /** Format: double */
+            budget: (number | string | (null)) | null;
+            /** Format: double */
+            totalCost: number | string;
+            salesDifference: string;
+            salesRatio: string;
+            budgetDifference: string;
+            rows: components["schemas"]["ApiCompensationResultRowView"][];
+        };
         ApiCsrfView: {
             token: string;
         };
@@ -251,6 +612,108 @@ export interface components {
             userId: number | string;
             displayName: string;
             roles: string[];
+        };
+        ApiOrganizationDepartmentView: {
+            /** Format: int64 */
+            id: number | string;
+            name: string;
+            category: string;
+            isActive: boolean;
+            jobs: components["schemas"]["ApiOrganizationJobView"][];
+        };
+        ApiOrganizationJobView: {
+            /** Format: int64 */
+            id: number | string;
+            name: string;
+            /** Format: int64 */
+            parentJobId: (number | string | (null)) | null;
+            parentName: string | null;
+            /** Format: int32 */
+            score: (number | string | (null)) | null;
+            grade: string | null;
+            isActive: boolean;
+        };
+        ApiPayrollEntryView: {
+            /** Format: int64 */
+            id: number | string;
+            /** Format: int64 */
+            periodId: number | string;
+            periodName: string;
+            jobName: string;
+            departmentName: string;
+            /** Format: double */
+            monthlySalary: number | string;
+            /** Format: double */
+            annualPackage: number | string;
+            /** Format: double */
+            foreignCurrencyMonthly: number | string;
+            /** Format: double */
+            factor: number | string;
+            factorOutOfRange: boolean;
+            /** Format: int32 */
+            tenureYears: (number | string | (null)) | null;
+        };
+        ApiPerformanceRowView: {
+            /** Format: int64 */
+            id: number | string;
+            /** Format: int64 */
+            periodId: number | string;
+            periodName: string;
+            status: string;
+            /** Format: double */
+            objectiveScore: (number | string | (null)) | null;
+            /** Format: double */
+            competencyScore: (number | string | (null)) | null;
+            /** Format: double */
+            salaryBaseSnapshot: (number | string | (null)) | null;
+            categoryLabel: string | null;
+            /** Format: date-time */
+            finalizedAtUtc: string | null;
+        };
+        ApiPeriodView: {
+            /** Format: int64 */
+            id: number | string;
+            name: string;
+            kind: string;
+            status: string;
+            /** Format: date */
+            startDate: string;
+            /** Format: date */
+            endDate: string;
+        };
+        ApiSalaryBandRowView: {
+            /** Format: int32 */
+            gradeOrdinal: number | string;
+            /** Format: double */
+            monthlyMinimum: number | string;
+            /** Format: double */
+            monthlyMidpoint: number | string;
+            /** Format: double */
+            monthlyMaximum: number | string;
+            /** Format: double */
+            annualMinimum: number | string;
+            /** Format: double */
+            annualMidpoint: number | string;
+            /** Format: double */
+            annualMaximum: number | string;
+        };
+        ApiSalaryBandView: {
+            category: string;
+            /** Format: double */
+            minimumSalary: number | string;
+            /** Format: double */
+            growthRate: number | string;
+            /** Format: double */
+            progressionRate: number | string;
+            /** Format: double */
+            annualMinimumSalary: number | string;
+            /** Format: double */
+            annualGrowthRate: number | string;
+            /** Format: double */
+            annualProgressionRate: number | string;
+            /** Format: int32 */
+            population: number | string;
+            rows: components["schemas"]["ApiSalaryBandRowView"][];
         };
         ApiSessionView: {
             identity: components["schemas"]["ApiIdentityView"];
@@ -273,9 +736,26 @@ export interface components {
             isReference: boolean;
             isReadOnly: boolean;
         };
+        ApiValuationRowView: {
+            /** Format: int64 */
+            jobRoleId: number | string;
+            jobName: string;
+            departmentName: string;
+            category: string;
+            /** Format: int32 */
+            score: (number | string | (null)) | null;
+            grade: string | null;
+            hasValuation: boolean;
+            provenance: string | null;
+            gradeStatus: string | null;
+            isStale: boolean;
+            /** Format: date-time */
+            evaluatedAtUtc: string | null;
+        };
         CatalogType: number;
         /** Format: binary */
         IFormFile: string;
+        PeriodKind: number;
         ProblemDetails: {
             type?: string | null;
             title?: string | null;
@@ -286,6 +766,7 @@ export interface components {
         };
         UserRole: number;
         UserStatus: number;
+        ValuationCategory: number;
     };
     responses: never;
     parameters: never;
