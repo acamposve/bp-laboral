@@ -30,8 +30,10 @@ describe("F5 workspace pages", () => {
   it("renders the account summary with the effective permissions of the session", async () => {
     const { container } = renderPage(<AccountPage />);
 
-    expect(await screen.findByRole("heading", { level: 1, name: "Mi cuenta" })).toBeInTheDocument();
-    expect(screen.getByText("Usuario sintético")).toBeInTheDocument();
+    // The header renders before the session resolves, so the first await must wait for session
+    // data; waiting on the heading alone leaves a race against the session fetch.
+    expect(await screen.findByText("Usuario sintético", undefined, { timeout: 5000 })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Mi cuenta" })).toBeInTheDocument();
     expect(screen.getByText("TenantAdmin")).toBeInTheDocument();
     expect(screen.getByText("1000")).toBeInTheDocument();
     expect(screen.getByText("Cliente")).toBeInTheDocument();

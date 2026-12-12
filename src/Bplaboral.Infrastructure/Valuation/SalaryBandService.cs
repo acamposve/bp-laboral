@@ -48,8 +48,12 @@ public sealed class SalaryBandService : ISalaryBandService
             return new SalaryBandResult(SalaryBandOutcome.NotFound);
         }
 
+        // No-tracking read: SetAsync answers with this result, and the parameters it just saved are
+        // still tracked with the submitted decimal scale. Materializing from the database makes the
+        // mutation answer identical to the read (numeric(18,2) amounts, numeric(18,4) rates).
         SalaryBandParameter? parameters = await this.context.SalaryBandParameters
             .IgnoreQueryFilters()
+            .AsNoTracking()
             .SingleOrDefaultAsync(
                 candidate => candidate.TenantId == tenantId && candidate.Category == category,
                 cancellationToken);

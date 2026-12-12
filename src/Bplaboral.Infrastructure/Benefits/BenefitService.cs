@@ -113,7 +113,11 @@ public sealed class BenefitService : IBenefitService
                 this.timeProvider.GetUtcNow());
             this.context.Benefits.Add(item);
             await this.context.SaveChangesAsync(cancellationToken);
-            return new BenefitResult(BenefitOutcome.Success, ToView(item));
+            // The response must carry the persisted numeric(18,2) representation, not the scale
+            // of the submitted value (see PersistedResponseReader).
+            BenefitItem persisted = await this.context.Benefits
+                .ReadBackAsync(candidate => candidate.Id == item.Id && candidate.TenantId == tenantId, cancellationToken);
+            return new BenefitResult(BenefitOutcome.Success, ToView(persisted));
         }
         catch (ArgumentException)
         {
@@ -149,7 +153,10 @@ public sealed class BenefitService : IBenefitService
         {
             item.Update(name, amount, headcount, frequency, kind, budget, this.timeProvider.GetUtcNow());
             await this.context.SaveChangesAsync(cancellationToken);
-            return new BenefitResult(BenefitOutcome.Success, ToView(item));
+            // Same reason as CreateAsync: answer with the stored representation.
+            BenefitItem persisted = await this.context.Benefits
+                .ReadBackAsync(candidate => candidate.Id == item.Id && candidate.TenantId == tenantId, cancellationToken);
+            return new BenefitResult(BenefitOutcome.Success, ToView(persisted));
         }
         catch (ArgumentException)
         {

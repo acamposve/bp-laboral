@@ -167,20 +167,26 @@ public sealed class Slice1ScreensTests
         return System.Text.Encoding.UTF8.GetString(bytes);
     }
 
-    [Fact]
-    public async Task GlossaryScreen_RequiresAuthentication()
+    /// <summary>
+    /// F6: the glossary, links and user-administration screens are React routes now. Their old
+    /// Razor URLs answer one permanent redirect with no body, whether or not the caller is signed
+    /// in — the redirect runs before authorization and carries no data.
+    /// </summary>
+    [Theory]
+    [InlineData("/catalogos/glosario", "/app/catalogos")]
+    [InlineData("/catalogos/enlaces", "/app/catalogos")]
+    [InlineData("/administracion/usuarios", "/app/administracion")]
+    [InlineData("/empresa/perfil", "/app/empresa")]
+    [InlineData("/empresa/escalas", "/app/empresa")]
+    public async Task Retired_screens_redirect_permanently_to_the_react_routes(string retiredPath, string reactPath)
     {
         HttpClient client = this.factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
-        HttpResponseMessage response = await client.GetAsync("/catalogos/glosario");
-        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
-    }
 
-    [Fact]
-    public async Task LinksScreen_RequiresAuthentication()
-    {
-        HttpClient client = this.factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
-        HttpResponseMessage response = await client.GetAsync("/catalogos/enlaces");
-        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        HttpResponseMessage response = await client.GetAsync(retiredPath);
+
+        Assert.Equal(HttpStatusCode.MovedPermanently, response.StatusCode);
+        Assert.Equal(reactPath, response.Headers.Location?.ToString());
+        Assert.Empty(await response.Content.ReadAsStringAsync());
     }
 
     [Fact]
@@ -188,14 +194,6 @@ public sealed class Slice1ScreensTests
     {
         HttpClient client = this.factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
         HttpResponseMessage response = await client.GetAsync("/catalogos/documentos");
-        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
-    }
-
-    [Fact]
-    public async Task UsersScreen_RequiresAuthentication()
-    {
-        HttpClient client = this.factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
-        HttpResponseMessage response = await client.GetAsync("/administracion/usuarios");
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
@@ -215,26 +213,7 @@ public sealed class Slice1ScreensTests
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
-    [Fact]
-    public async Task GlossaryScreen_ForCustomerWithReadPermission_RendersSpanishContent()
-    {
-        HttpClient client = this.CreateClient("customer-a");
-        HttpResponseMessage response = await client.GetAsync("/catalogos/glosario");
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        string html = await ReadBodyAsync(response);
-        Assert.Contains("Glosario", html);
-        Assert.Contains("lang=\"es\"", html);
-    }
 
-    [Fact]
-    public async Task LinksScreen_ForCustomerWithReadPermission_RendersSpanishContent()
-    {
-        HttpClient client = this.CreateClient("customer-a");
-        HttpResponseMessage response = await client.GetAsync("/catalogos/enlaces");
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        string html = await ReadBodyAsync(response);
-        Assert.Contains("Enlaces de interés", html);
-    }
 
     [Fact]
     public async Task DocumentsScreen_ForCustomerWithReadPermission_RendersSpanishContent()
@@ -256,15 +235,6 @@ public sealed class Slice1ScreensTests
         Assert.Contains("Catálogos compartidos", html);
     }
 
-    [Fact]
-    public async Task UsersScreen_ForCustomerWithReadPermission_RendersSpanishContent()
-    {
-        HttpClient client = this.CreateClient("customer-a");
-        HttpResponseMessage response = await client.GetAsync("/administracion/usuarios");
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        string html = await ReadBodyAsync(response);
-        Assert.Contains("Usuarios", html);
-    }
 
     [Fact]
     public async Task ReferenceDataScreen_ForReferenceAdmin_RendersSpanishContent()
@@ -294,22 +264,7 @@ public sealed class Slice1ScreensTests
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
 
-    [Fact]
-    public async Task GlossaryScreen_ForReferenceUserWithoutPermission_IsForbidden()
-    {
-        HttpClient client = this.CreateClient("reference-user");
-        HttpResponseMessage response = await client.GetAsync("/catalogos/glosario");
-        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
-    }
 
-    [Fact]
-    public async Task GlossaryScreen_HidesCreateFormWithoutUpdatePermission()
-    {
-        HttpClient client = this.CreateClient("customer-a");
-        HttpResponseMessage response = await client.GetAsync("/catalogos/glosario");
-        string html = await ReadBodyAsync(response);
-        Assert.DoesNotContain("Agregar término", html);
-    }
 
     [Fact]
     public async Task DocumentsScreen_HidesUploadFormWithoutUpdatePermission()

@@ -77,6 +77,16 @@ internal sealed class TestAuthenticationHandler : AuthenticationHandler<Authenti
                 claims.Add(new Claim(TenantClaimTypes.TenantKind, "Customer"));
                 AddAdminPermissions(claims);
                 break;
+            case "customer-manager-numeric":
+                // Same grants as customer-manager, but with a numeric NameIdentifier like a real
+                // user: the commands that audit the actor (company and user administration) read
+                // the user id from that claim, so this principal exercises the success path.
+                claims.Add(new Claim(TenantClaimTypes.TenantId, "10"));
+                claims.Add(new Claim(TenantClaimTypes.TenantKind, "Customer"));
+                AddAdminPermissions(claims);
+                claims.RemoveAll(claim => claim.Type == ClaimTypes.NameIdentifier);
+                claims.Add(new Claim(ClaimTypes.NameIdentifier, "10"));
+                break;
             case "customer-readonly":
                 // Authenticated customer with read-only policies: no *.Manage permission at all.
                 claims.Add(new Claim(TenantClaimTypes.TenantId, "10"));

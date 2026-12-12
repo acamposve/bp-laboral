@@ -96,7 +96,24 @@ jobs:
       - name: Build solution
         run: dotnet build BPlaboral.slnx --no-restore --configuration Release -warnaserror
 
+      # The application is started with a real (ephemeral) database so the authenticated axe
+      # fixture can actually sign in. Two ordering rules matter here:
+      #   1. migrations run first, so the app never starts against an unmigrated schema;
+      #   2. ConnectionStrings__Default is scoped to this step only — the web-test step below
+      #      deliberately runs without persistence to assert the fail-closed 503 paths.
+      # The value points at the job's throwaway service container (synthetic data only, A-002).
+      - name: Apply database migrations
+        run: |
+          dotnet tool restore
+          dotnet ef database update \
+            --project src/Bplaboral.Infrastructure \
+            --startup-project src/Bplaboral.Infrastructure \
+            --connection "$BPLABORAL_TEST_POSTGRES"
+
       - name: Run web application
+        env:
+          ASPNETCORE_ENVIRONMENT: Development
+          ConnectionStrings__Default: ${{ env.BPLABORAL_TEST_POSTGRES }}
         run: |
           dotnet run --project src/Bplaboral.Web/Bplaboral.Web.csproj --no-build --configuration Release --urls http://127.0.0.1:5080 > web.log 2>&1 &
           echo $! > web.pid
@@ -115,17 +132,6 @@ jobs:
 
       - name: Install Playwright Chromium
         run: npx --yes playwright@1.65.2 install --with-deps chromium
-
-      # Authenticated axe provisioning (A-002 synthetic-only): apply EF Core migrations to
-      # the ephemeral PostgreSQL container, then seed a synthetic tenant + user through the
-      # documented synthetic seed path before starting the application.
-      - name: Apply database migrations
-        run: |
-          dotnet tool restore
-          dotnet ef database update \
-            --project src/Bplaboral.Infrastructure \
-            --startup-project src/Bplaboral.Infrastructure \
-            --connection "$BPLABORAL_TEST_POSTGRES"
 
       # The synthetic credential secrets (BPLABORAL_A11Y_AUTH_EMAIL / BPLABORAL_A11Y_AUTH_PASSWORD)
       # are owner-created repository secrets holding synthetic-only values. Until the owner

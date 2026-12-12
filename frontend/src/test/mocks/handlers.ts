@@ -16,13 +16,16 @@ const ALL_MANAGE_PERMISSIONS = [
   "Benefits.Read",
   "Benefits.Manage",
   "Companies.Read",
+  "Companies.Update",
   "Departments.Read",
   "Departments.Manage",
   "Documents.Read",
   "Glossary.Read",
+  "Glossary.Update",
   "Jobs.Read",
   "Jobs.Manage",
   "Links.Read",
+  "Links.Update",
   "Payroll.Read",
   "Payroll.Manage",
   "Performance.Read",
@@ -35,7 +38,9 @@ const ALL_MANAGE_PERMISSIONS = [
   "SalaryBands.Manage",
   "SharedCatalog.Read",
   "Users.Read",
+  "Users.Create",
   "Users.Update",
+  "Users.Delete",
   "Valuation.Read",
   "Valuation.Manage",
 ];
@@ -78,16 +83,45 @@ function requireCsrf(request: Request): Response | null {
     : HttpResponse.json({ title: "CSRF", status: 400, detail: "Token ausente." }, { status: 400 });
 }
 
+/** `UserRole` is numeric on the wire; `ApiUserView` reports the role name. */
+const USER_ROLE_NAMES: Record<string, string> = {
+  "1": "Trial",
+  "2": "Customer",
+  "3": "PlatformAdmin",
+  "4": "TenantAdmin",
+};
+
 /** Keyed by the numeric `kind` route value the client sends (1 payroll, 2 benefit, 3 evaluation). */
 const periodsByKind: Record<string, unknown[]> = {
   "1": [
-    { id: 1, name: "Nómina sintética 2026", kind: "Payroll", status: "Open", startDate: "2026-12-01", endDate: "2026-12-31" },
+    {
+      id: 1,
+      name: "Nómina sintética 2026",
+      kind: "Payroll",
+      status: "Open",
+      startDate: "2026-12-01",
+      endDate: "2026-12-31",
+    },
   ],
   "2": [
-    { id: 2, name: "Beneficios sintéticos 2026", kind: "Benefit", status: "Open", startDate: "2026-01-01", endDate: "2026-12-31" },
+    {
+      id: 2,
+      name: "Beneficios sintéticos 2026",
+      kind: "Benefit",
+      status: "Open",
+      startDate: "2026-01-01",
+      endDate: "2026-12-31",
+    },
   ],
   "3": [
-    { id: 3, name: "Evaluación sintética 2026", kind: "Evaluation", status: "Open", startDate: "2026-01-01", endDate: "2026-12-31" },
+    {
+      id: 3,
+      name: "Evaluación sintética 2026",
+      kind: "Evaluation",
+      status: "Open",
+      startDate: "2026-01-01",
+      endDate: "2026-12-31",
+    },
   ],
 };
 
@@ -145,13 +179,41 @@ export const handlers = [
   // ------------------------------------------------------------ reads
   http.get(`${base}/api/v1/organization`, () =>
     HttpResponse.json([
-      { id: 1, name: "Administración sintética", category: "Administrative", isActive: true,
-        jobs: [{ id: 10, name: "Analista sintético", parentJobId: null, parentName: null, score: 500, grade: "G5", isActive: true }] },
+      {
+        id: 1,
+        name: "Administración sintética",
+        category: "Administrative",
+        isActive: true,
+        jobs: [
+          {
+            id: 10,
+            name: "Analista sintético",
+            parentJobId: null,
+            parentName: null,
+            score: 500,
+            grade: "G5",
+            isActive: true,
+          },
+        ],
+      },
     ]),
   ),
   http.get(`${base}/api/v1/valuations`, () =>
     HttpResponse.json([
-      { jobRoleId: 10, valuationId: 200, jobName: "Analista sintético", departmentName: "Administración sintética", category: "Administrative", score: 500, grade: "G5", hasValuation: true, provenance: "Detailed", gradeStatus: "Derived", isStale: false, evaluatedAtUtc: "2026-12-11T00:00:00Z" },
+      {
+        jobRoleId: 10,
+        valuationId: 200,
+        jobName: "Analista sintético",
+        departmentName: "Administración sintética",
+        category: "Administrative",
+        score: 500,
+        grade: "G5",
+        hasValuation: true,
+        provenance: "Detailed",
+        gradeStatus: "Derived",
+        isStale: false,
+        evaluatedAtUtc: "2026-12-11T00:00:00Z",
+      },
     ]),
   ),
   http.get(`${base}/api/v1/valuations/factors/:category`, () =>
@@ -160,30 +222,107 @@ export const handlers = [
   http.get(`${base}/api/v1/salary-bands/:category`, ({ params }) =>
     HttpResponse.json({
       category: params.category === "1" ? "Administrative" : "Workshop",
-      minimumSalary: 1000, growthRate: 0.1, progressionRate: 0.05,
-      annualMinimumSalary: 12000, annualGrowthRate: 0.1, annualProgressionRate: 0.05,
+      minimumSalary: 1000,
+      growthRate: 0.1,
+      progressionRate: 0.05,
+      annualMinimumSalary: 12000,
+      annualGrowthRate: 0.1,
+      annualProgressionRate: 0.05,
       population: 2,
-      rows: [{ gradeOrdinal: 1, monthlyMinimum: 1000, monthlyMidpoint: 1100, monthlyMaximum: 1210, annualMinimum: 12000, annualMidpoint: 13200, annualMaximum: 14520 }],
+      rows: [
+        {
+          gradeOrdinal: 1,
+          monthlyMinimum: 1000,
+          monthlyMidpoint: 1100,
+          monthlyMaximum: 1210,
+          annualMinimum: 12000,
+          annualMidpoint: 13200,
+          annualMaximum: 14520,
+        },
+      ],
     }),
   ),
   http.get(`${base}/api/v1/periods/:kind`, ({ params }) =>
     HttpResponse.json(periodsByKind[String(params.kind)] ?? []),
   ),
   http.get(`${base}/api/v1/payroll/:periodId`, () =>
-    HttpResponse.json([{ id: 1, periodId: 1, periodName: "Nómina sintética 2026", jobName: "Analista sintético", departmentName: "Administración sintética", monthlySalary: 1000, annualPackage: 12000, foreignCurrencyMonthly: 0, factor: 1, factorOutOfRange: false, tenureYears: 3 }]),
+    HttpResponse.json([
+      {
+        id: 1,
+        periodId: 1,
+        periodName: "Nómina sintética 2026",
+        jobName: "Analista sintético",
+        departmentName: "Administración sintética",
+        monthlySalary: 1000,
+        annualPackage: 12000,
+        foreignCurrencyMonthly: 0,
+        factor: 1,
+        factorOutOfRange: false,
+        tenureYears: 3,
+      },
+    ]),
   ),
   http.get(`${base}/api/v1/benefits`, () =>
-    HttpResponse.json([{ id: 1, periodId: 2, periodName: "Beneficios sintéticos", name: "Seguro sintético", amount: 100, headcount: 2, frequency: "Monthly", kind: "Fixed", budget: 3000, total: 2400, difference: 600 }]),
+    HttpResponse.json([
+      {
+        id: 1,
+        periodId: 2,
+        periodName: "Beneficios sintéticos",
+        name: "Seguro sintético",
+        amount: 100,
+        headcount: 2,
+        frequency: "Monthly",
+        kind: "Fixed",
+        budget: 3000,
+        total: 2400,
+        difference: 600,
+      },
+    ]),
   ),
   http.get(`${base}/api/v1/performance`, () =>
-    HttpResponse.json([{ id: 1, periodId: 3, periodName: "Evaluación sintética 2026", status: "Draft", objectiveScore: null, competencyScore: null, salaryBaseSnapshot: 1000, categoryLabel: "Administrativo", finalizedAtUtc: null }]),
+    HttpResponse.json([
+      {
+        id: 1,
+        periodId: 3,
+        periodName: "Evaluación sintética 2026",
+        status: "Draft",
+        objectiveScore: null,
+        competencyScore: null,
+        salaryBaseSnapshot: 1000,
+        categoryLabel: "Administrativo",
+        finalizedAtUtc: null,
+      },
+    ]),
   ),
   http.get(`${base}/api/v1/performance/:evaluationId`, () => HttpResponse.json(performanceDetail)),
   http.get(`${base}/api/v1/results/:periodId`, () =>
     HttpResponse.json({
-      periodId: 1, periodName: "Nómina sintética 2026", sales: 100000, budget: 50000, totalCost: 12000,
-      salesDifference: "88000", salesRatio: "8.33", budgetDifference: "38000",
-      rows: [{ jobRoleId: 10, jobName: "Analista sintético", departmentName: "Administración sintética", annualCost: 12000, grade: "G5", rangeBucket: "G5", bandMidpoint: 13200, bandMaximum: 14520, absoluteDifference: -1200, compaRatio: 1.1, tenure: "3", salesDifference: "n/d", salesRatio: "n/d", budgetDifference: "38000" }],
+      periodId: 1,
+      periodName: "Nómina sintética 2026",
+      sales: 100000,
+      budget: 50000,
+      totalCost: 12000,
+      salesDifference: "88000",
+      salesRatio: "8.33",
+      budgetDifference: "38000",
+      rows: [
+        {
+          jobRoleId: 10,
+          jobName: "Analista sintético",
+          departmentName: "Administración sintética",
+          annualCost: 12000,
+          grade: "G5",
+          rangeBucket: "G5",
+          bandMidpoint: 13200,
+          bandMaximum: 14520,
+          absoluteDifference: -1200,
+          compaRatio: 1.1,
+          tenure: "3",
+          salesDifference: "n/d",
+          salesRatio: "n/d",
+          budgetDifference: "38000",
+        },
+      ],
     }),
   ),
 
@@ -202,8 +341,22 @@ export const handlers = [
   ),
   http.get(`${base}/api/v1/users`, () =>
     HttpResponse.json([
-      { id: 1, email: "usuario@example.invalid", role: "TenantAdmin", status: "Active", isTrial: false, trialEndsAtUtc: null },
-      { id: 2, email: "prueba@example.invalid", role: "Trial", status: "Active", isTrial: true, trialEndsAtUtc: "2027-01-11T00:00:00Z" },
+      {
+        id: 1,
+        email: "usuario@example.invalid",
+        role: "TenantAdmin",
+        status: "Active",
+        isTrial: false,
+        trialEndsAtUtc: null,
+      },
+      {
+        id: 2,
+        email: "prueba@example.invalid",
+        role: "Trial",
+        status: "Active",
+        isTrial: true,
+        trialEndsAtUtc: "2027-01-11T00:00:00Z",
+      },
     ]),
   ),
   http.get(`${base}/api/v1/catalogs/shared`, () =>
@@ -216,17 +369,36 @@ export const handlers = [
   ),
   http.get(`${base}/api/v1/catalogs/documents`, () =>
     HttpResponse.json([
-      { id: 200, originalName: "documento-sintetico.pdf", contentType: "application/pdf", sizeBytes: 2048, uploadedAtUtc: "2026-12-12T00:00:00Z", isActive: true },
+      {
+        id: 200,
+        originalName: "documento-sintetico.pdf",
+        contentType: "application/pdf",
+        sizeBytes: 2048,
+        uploadedAtUtc: "2026-12-12T00:00:00Z",
+        isActive: true,
+      },
     ]),
   ),
   http.get(`${base}/api/v1/catalogs/links`, () =>
     HttpResponse.json([
-      { id: 300, title: "Enlace sintético", url: "https://example.invalid/recurso", isActive: true, updatedAt: "2026-12-12T00:00:00Z" },
+      {
+        id: 300,
+        title: "Enlace sintético",
+        url: "https://example.invalid/recurso",
+        isActive: true,
+        updatedAt: "2026-12-12T00:00:00Z",
+      },
     ]),
   ),
   http.get(`${base}/api/v1/catalogs/glossary`, () =>
     HttpResponse.json([
-      { id: 400, term: "Término sintético", definition: "Definición sintética.", isActive: true, updatedAt: "2026-12-12T00:00:00Z" },
+      {
+        id: 400,
+        term: "Término sintético",
+        definition: "Definición sintética.",
+        isActive: true,
+        updatedAt: "2026-12-12T00:00:00Z",
+      },
     ]),
   ),
 
@@ -234,32 +406,74 @@ export const handlers = [
   http.post(`${base}/api/v1/departments`, ({ request }) => {
     const csrf = requireCsrf(request);
     if (csrf) return csrf;
-    return HttpResponse.json({ id: 2, name: "Departamento creado", category: "Administrative", isActive: true });
+    return HttpResponse.json({
+      id: 2,
+      name: "Departamento creado",
+      category: "Administrative",
+      isActive: true,
+    });
   }),
   http.patch(`${base}/api/v1/departments/:departmentId`, ({ request }) => {
     const csrf = requireCsrf(request);
     if (csrf) return csrf;
-    return HttpResponse.json({ id: 1, name: "Departamento renombrado", category: "Administrative", isActive: true });
+    return HttpResponse.json({
+      id: 1,
+      name: "Departamento renombrado",
+      category: "Administrative",
+      isActive: true,
+    });
   }),
   http.post(`${base}/api/v1/departments/:departmentId/deactivate`, ({ request }) => {
     const csrf = requireCsrf(request);
     if (csrf) return csrf;
-    return HttpResponse.json({ id: 1, name: "Administración sintética", category: "Administrative", isActive: false });
+    return HttpResponse.json({
+      id: 1,
+      name: "Administración sintética",
+      category: "Administrative",
+      isActive: false,
+    });
   }),
   http.post(`${base}/api/v1/jobs`, ({ request }) => {
     const csrf = requireCsrf(request);
     if (csrf) return csrf;
-    return HttpResponse.json({ id: 12, departmentId: 1, departmentName: "Administración sintética", name: "Cargo creado", category: "Administrative", score: 500, grade: "G5", isActive: true });
+    return HttpResponse.json({
+      id: 12,
+      departmentId: 1,
+      departmentName: "Administración sintética",
+      name: "Cargo creado",
+      category: "Administrative",
+      score: 500,
+      grade: "G5",
+      isActive: true,
+    });
   }),
   http.patch(`${base}/api/v1/jobs/:jobId`, ({ request }) => {
     const csrf = requireCsrf(request);
     if (csrf) return csrf;
-    return HttpResponse.json({ id: 10, departmentId: 1, departmentName: "Administración sintética", name: "Analista sintético", category: "Administrative", score: 520, grade: "G5", isActive: true });
+    return HttpResponse.json({
+      id: 10,
+      departmentId: 1,
+      departmentName: "Administración sintética",
+      name: "Analista sintético",
+      category: "Administrative",
+      score: 520,
+      grade: "G5",
+      isActive: true,
+    });
   }),
   http.post(`${base}/api/v1/jobs/:jobId/deactivate`, ({ request }) => {
     const csrf = requireCsrf(request);
     if (csrf) return csrf;
-    return HttpResponse.json({ id: 10, departmentId: 1, departmentName: "Administración sintética", name: "Analista sintético", category: "Administrative", score: 500, grade: "G5", isActive: false });
+    return HttpResponse.json({
+      id: 10,
+      departmentId: 1,
+      departmentName: "Administración sintética",
+      name: "Analista sintético",
+      category: "Administrative",
+      score: 500,
+      grade: "G5",
+      isActive: false,
+    });
   }),
   http.put(`${base}/api/v1/jobs/:jobId/description/:section`, ({ request }) => {
     const csrf = requireCsrf(request);
@@ -284,67 +498,196 @@ export const handlers = [
   http.post(`${base}/api/v1/valuations/:jobRoleId/direct`, ({ request }) => {
     const csrf = requireCsrf(request);
     if (csrf) return csrf;
-    return HttpResponse.json({ valuationId: 202, jobRoleId: 10, score: 500, grade: "G5", provenance: "Direct", gradeStatus: "Derived", isStale: false });
+    return HttpResponse.json({
+      valuationId: 202,
+      jobRoleId: 10,
+      score: 500,
+      grade: "G5",
+      provenance: "Direct",
+      gradeStatus: "Derived",
+      isStale: false,
+    });
   }),
   http.post(`${base}/api/v1/valuations/:jobRoleId/detailed`, ({ request }) => {
     const csrf = requireCsrf(request);
     if (csrf) return csrf;
-    return HttpResponse.json({ valuationId: 203, jobRoleId: 10, score: 500, grade: "G5", provenance: "Detailed", gradeStatus: "Derived", isStale: false });
+    return HttpResponse.json({
+      valuationId: 203,
+      jobRoleId: 10,
+      score: 500,
+      grade: "G5",
+      provenance: "Detailed",
+      gradeStatus: "Derived",
+      isStale: false,
+    });
   }),
   http.post(`${base}/api/v1/valuations/:valuationId/recalculate`, ({ request }) => {
     const csrf = requireCsrf(request);
     if (csrf) return csrf;
-    return HttpResponse.json({ valuationId: 201, jobRoleId: 11, score: 400, grade: "G4", provenance: "Detailed", gradeStatus: "Derived", isStale: false });
+    return HttpResponse.json({
+      valuationId: 201,
+      jobRoleId: 11,
+      score: 400,
+      grade: "G4",
+      provenance: "Detailed",
+      gradeStatus: "Derived",
+      isStale: false,
+    });
   }),
   http.post(`${base}/api/v1/periods`, ({ request }) => {
     const csrf = requireCsrf(request);
     if (csrf) return csrf;
-    return HttpResponse.json({ id: 4, name: "Periodo creado", kind: "Payroll", status: "Open", startDate: "2027-01-01", endDate: "2027-01-31" });
+    return HttpResponse.json({
+      id: 4,
+      name: "Periodo creado",
+      kind: "Payroll",
+      status: "Open",
+      startDate: "2027-01-01",
+      endDate: "2027-01-31",
+    });
   }),
   http.post(`${base}/api/v1/periods/:periodId/close`, ({ request }) => {
     const csrf = requireCsrf(request);
     if (csrf) return csrf;
-    return HttpResponse.json({ id: 1, name: "Nómina sintética 2026", kind: "Payroll", status: "Closed", startDate: "2026-12-01", endDate: "2026-12-31" });
+    return HttpResponse.json({
+      id: 1,
+      name: "Nómina sintética 2026",
+      kind: "Payroll",
+      status: "Closed",
+      startDate: "2026-12-01",
+      endDate: "2026-12-31",
+    });
   }),
   http.post(`${base}/api/v1/payroll`, ({ request }) => {
     const csrf = requireCsrf(request);
     if (csrf) return csrf;
-    return HttpResponse.json({ id: 2, periodId: 1, periodName: "Nómina sintética 2026", jobName: "Analista sintético", departmentName: "Administración sintética", monthlySalary: 1200, annualPackage: 14400, foreignCurrencyMonthly: 0, factor: 12, factorOutOfRange: false, tenureYears: 3 });
+    return HttpResponse.json({
+      id: 2,
+      periodId: 1,
+      periodName: "Nómina sintética 2026",
+      jobName: "Analista sintético",
+      departmentName: "Administración sintética",
+      monthlySalary: 1200,
+      annualPackage: 14400,
+      foreignCurrencyMonthly: 0,
+      factor: 12,
+      factorOutOfRange: false,
+      tenureYears: 3,
+    });
   }),
   http.put(`${base}/api/v1/payroll/:entryId`, ({ request }) => {
     const csrf = requireCsrf(request);
     if (csrf) return csrf;
-    return HttpResponse.json({ id: 1, periodId: 1, periodName: "Nómina sintética 2026", jobName: "Analista sintético", departmentName: "Administración sintética", monthlySalary: 1300, annualPackage: 15600, foreignCurrencyMonthly: 0, factor: 12, factorOutOfRange: false, tenureYears: 3 });
+    return HttpResponse.json({
+      id: 1,
+      periodId: 1,
+      periodName: "Nómina sintética 2026",
+      jobName: "Analista sintético",
+      departmentName: "Administración sintética",
+      monthlySalary: 1300,
+      annualPackage: 15600,
+      foreignCurrencyMonthly: 0,
+      factor: 12,
+      factorOutOfRange: false,
+      tenureYears: 3,
+    });
   }),
   http.post(`${base}/api/v1/benefits`, ({ request }) => {
     const csrf = requireCsrf(request);
     if (csrf) return csrf;
-    return HttpResponse.json({ id: 2, periodId: 2, periodName: "Beneficios sintéticos", name: "Beneficio creado", amount: 100, headcount: 2, frequency: "Monthly", kind: "Fixed", budget: 3000, total: 2400, difference: 600 });
+    return HttpResponse.json({
+      id: 2,
+      periodId: 2,
+      periodName: "Beneficios sintéticos",
+      name: "Beneficio creado",
+      amount: 100,
+      headcount: 2,
+      frequency: "Monthly",
+      kind: "Fixed",
+      budget: 3000,
+      total: 2400,
+      difference: 600,
+    });
   }),
   http.put(`${base}/api/v1/benefits/:benefitId`, ({ request }) => {
     const csrf = requireCsrf(request);
     if (csrf) return csrf;
-    return HttpResponse.json({ id: 1, periodId: 2, periodName: "Beneficios sintéticos", name: "Seguro sintético", amount: 150, headcount: 2, frequency: "Monthly", kind: "Fixed", budget: 3000, total: 3600, difference: -600 });
+    return HttpResponse.json({
+      id: 1,
+      periodId: 2,
+      periodName: "Beneficios sintéticos",
+      name: "Seguro sintético",
+      amount: 150,
+      headcount: 2,
+      frequency: "Monthly",
+      kind: "Fixed",
+      budget: 3000,
+      total: 3600,
+      difference: -600,
+    });
   }),
   http.post(`${base}/api/v1/performance`, ({ request }) => {
     const csrf = requireCsrf(request);
     if (csrf) return csrf;
-    return HttpResponse.json({ id: 5, periodId: 3, periodName: "Evaluación sintética 2026", status: "Draft", objectiveScore: null, competencyScore: null, salaryBaseSnapshot: 1000, categoryLabel: "Administrativo", finalizedAtUtc: null });
+    return HttpResponse.json({
+      id: 5,
+      periodId: 3,
+      periodName: "Evaluación sintética 2026",
+      status: "Draft",
+      objectiveScore: null,
+      competencyScore: null,
+      salaryBaseSnapshot: 1000,
+      categoryLabel: "Administrativo",
+      finalizedAtUtc: null,
+    });
   }),
   http.post(`${base}/api/v1/performance/:evaluationId/tasks/:taskId/rating`, ({ request }) => {
     const csrf = requireCsrf(request);
     if (csrf) return csrf;
-    return HttpResponse.json({ id: 1, periodId: 3, periodName: "Evaluación sintética 2026", status: "Draft", objectiveScore: null, competencyScore: null, salaryBaseSnapshot: 1000, categoryLabel: "Administrativo", finalizedAtUtc: null });
+    return HttpResponse.json({
+      id: 1,
+      periodId: 3,
+      periodName: "Evaluación sintética 2026",
+      status: "Draft",
+      objectiveScore: null,
+      competencyScore: null,
+      salaryBaseSnapshot: 1000,
+      categoryLabel: "Administrativo",
+      finalizedAtUtc: null,
+    });
   }),
-  http.post(`${base}/api/v1/performance/:evaluationId/competencies/:competencyId/rating`, ({ request }) => {
-    const csrf = requireCsrf(request);
-    if (csrf) return csrf;
-    return HttpResponse.json({ id: 1, periodId: 3, periodName: "Evaluación sintética 2026", status: "Draft", objectiveScore: null, competencyScore: null, salaryBaseSnapshot: 1000, categoryLabel: "Administrativo", finalizedAtUtc: null });
-  }),
+  http.post(
+    `${base}/api/v1/performance/:evaluationId/competencies/:competencyId/rating`,
+    ({ request }) => {
+      const csrf = requireCsrf(request);
+      if (csrf) return csrf;
+      return HttpResponse.json({
+        id: 1,
+        periodId: 3,
+        periodName: "Evaluación sintética 2026",
+        status: "Draft",
+        objectiveScore: null,
+        competencyScore: null,
+        salaryBaseSnapshot: 1000,
+        categoryLabel: "Administrativo",
+        finalizedAtUtc: null,
+      });
+    },
+  ),
   http.post(`${base}/api/v1/performance/:evaluationId/finalize`, ({ request }) => {
     const csrf = requireCsrf(request);
     if (csrf) return csrf;
-    return HttpResponse.json({ id: 1, periodId: 3, periodName: "Evaluación sintética 2026", status: "Finalized", objectiveScore: 800, competencyScore: 900, salaryBaseSnapshot: 1000, categoryLabel: "Administrativo", finalizedAtUtc: "2026-12-12T00:00:00Z" });
+    return HttpResponse.json({
+      id: 1,
+      periodId: 3,
+      periodName: "Evaluación sintética 2026",
+      status: "Finalized",
+      objectiveScore: 800,
+      competencyScore: 900,
+      salaryBaseSnapshot: 1000,
+      categoryLabel: "Administrativo",
+      finalizedAtUtc: "2026-12-12T00:00:00Z",
+    });
   }),
 
   // ------------------------------------------------------------ F5 mutations (synthetic)
@@ -366,16 +709,186 @@ export const handlers = [
       annualGrowthRate: 0.5,
       annualProgressionRate: 0.9,
       population: 2,
-      rows: [{ gradeOrdinal: 1, monthlyMinimum: 1000, monthlyMidpoint: 1500, monthlyMaximum: 2850, annualMinimum: 12000, annualMidpoint: 18000, annualMaximum: 34200 }],
+      rows: [
+        {
+          gradeOrdinal: 1,
+          monthlyMinimum: 1000,
+          monthlyMidpoint: 1500,
+          monthlyMaximum: 2850,
+          annualMinimum: 12000,
+          annualMidpoint: 18000,
+          annualMaximum: 34200,
+        },
+      ],
     });
   }),
   http.post(`${base}/api/v1/results/:periodId/inputs`, ({ request }) => {
     const csrf = requireCsrf(request);
     if (csrf) return csrf;
     return HttpResponse.json({
-      periodId: 1, periodName: "Nómina sintética 2026", sales: 120000, budget: 60000, totalCost: 12000,
-      salesDifference: "108000", salesRatio: "9.00", budgetDifference: "48000",
-      rows: [{ jobRoleId: 10, jobName: "Analista sintético", departmentName: "Administración sintética", annualCost: 12000, grade: "G5", rangeBucket: "G5", bandMidpoint: 13200, bandMaximum: 14520, absoluteDifference: -1200, compaRatio: 1.1, tenure: "3", salesDifference: "n/d", salesRatio: "n/d", budgetDifference: "48000" }],
+      periodId: 1,
+      periodName: "Nómina sintética 2026",
+      sales: 120000,
+      budget: 60000,
+      totalCost: 12000,
+      salesDifference: "108000",
+      salesRatio: "9.00",
+      budgetDifference: "48000",
+      rows: [
+        {
+          jobRoleId: 10,
+          jobName: "Analista sintético",
+          departmentName: "Administración sintética",
+          annualCost: 12000,
+          grade: "G5",
+          rangeBucket: "G5",
+          bandMidpoint: 13200,
+          bandMaximum: 14520,
+          absoluteDifference: -1200,
+          compaRatio: 1.1,
+          tenure: "3",
+          salesDifference: "n/d",
+          salesRatio: "n/d",
+          budgetDifference: "48000",
+        },
+      ],
     });
+  }),
+
+  // ------------------------------------------------------------ F6 workspace mutations (synthetic)
+  http.put(`${base}/api/v1/company/name`, async ({ request }) => {
+    const csrf = requireCsrf(request);
+    if (csrf) return csrf;
+    const body = (await request.json()) as { name?: string };
+    // The mock echoes the accepted name so the screen can prove it renders server data.
+    return HttpResponse.json({
+      companyId: 500,
+      name: body.name ?? "Empresa sintética",
+      sectors: ["Sector sintético"],
+      productServices: ["Producto sintético"],
+      scales: [
+        { category: "Administrative", bandCount: 3, fromPoints: 0, toPoints: 300 },
+        { category: "Plant", bandCount: 2, fromPoints: 0, toPoints: 200 },
+      ],
+    });
+  }),
+  http.put(`${base}/api/v1/company/scales/:category`, async ({ request, params }) => {
+    const csrf = requireCsrf(request);
+    if (csrf) return csrf;
+    const body = (await request.json()) as {
+      bands?: { fromPoints?: number | string; toPoints?: number | string }[];
+    };
+    const bands = body.bands ?? [];
+    const scale = {
+      category: params.category === "2" ? "Plant" : "Administrative",
+      bandCount: bands.length,
+      fromPoints: bands[0]?.fromPoints ?? 0,
+      toPoints: bands[bands.length - 1]?.toPoints ?? 0,
+    };
+    return HttpResponse.json({
+      companyId: 500,
+      name: "Empresa sintética",
+      sectors: ["Sector sintético"],
+      productServices: ["Producto sintético"],
+      scales: [scale],
+    });
+  }),
+  http.post(`${base}/api/v1/users`, async ({ request }) => {
+    const csrf = requireCsrf(request);
+    if (csrf) return csrf;
+    const body = (await request.json()) as { email?: string; role?: number };
+    return HttpResponse.json({
+      id: 3,
+      email: body.email ?? "nuevo@example.invalid",
+      role: USER_ROLE_NAMES[String(body.role ?? 2)] ?? "Customer",
+      status: "Active",
+      isTrial: body.role === 1,
+      trialEndsAtUtc: null,
+    });
+  }),
+  http.put(`${base}/api/v1/users/:userId`, async ({ request, params }) => {
+    const csrf = requireCsrf(request);
+    if (csrf) return csrf;
+    const body = (await request.json()) as { email?: string; role?: number; status?: number };
+    return HttpResponse.json({
+      id: Number(params.userId),
+      email: body.email ?? "usuario@example.invalid",
+      role: USER_ROLE_NAMES[String(body.role ?? 4)] ?? "TenantAdmin",
+      status: body.status === 2 ? "Inactive" : "Active",
+      isTrial: false,
+      trialEndsAtUtc: null,
+    });
+  }),
+  http.post(`${base}/api/v1/users/:userId/deactivate`, ({ request, params }) => {
+    const csrf = requireCsrf(request);
+    if (csrf) return csrf;
+    return HttpResponse.json({
+      id: Number(params.userId),
+      email: "usuario@example.invalid",
+      role: "TenantAdmin",
+      status: "Inactive",
+      isTrial: false,
+      trialEndsAtUtc: null,
+    });
+  }),
+  http.post(`${base}/api/v1/catalogs/links`, async ({ request }) => {
+    const csrf = requireCsrf(request);
+    if (csrf) return csrf;
+    const body = (await request.json()) as { title?: string; url?: string };
+    return HttpResponse.json({
+      id: 301,
+      title: body.title ?? "Enlace creado",
+      url: body.url ?? "https://example.invalid/nuevo",
+      isActive: true,
+      updatedAt: "2026-12-12T00:00:00Z",
+    });
+  }),
+  http.put(`${base}/api/v1/catalogs/links/:linkId`, async ({ request, params }) => {
+    const csrf = requireCsrf(request);
+    if (csrf) return csrf;
+    const body = (await request.json()) as { title?: string; url?: string };
+    return HttpResponse.json({
+      id: Number(params.linkId),
+      title: body.title ?? "Enlace sintético",
+      url: body.url ?? "https://example.invalid/recurso",
+      isActive: true,
+      updatedAt: "2026-12-12T00:00:00Z",
+    });
+  }),
+  http.post(`${base}/api/v1/catalogs/links/:linkId/deactivate`, ({ request }) => {
+    const csrf = requireCsrf(request);
+    if (csrf) return csrf;
+    // Active-only read model: the command answers 204 with an empty body.
+    return new HttpResponse(null, { status: 204 });
+  }),
+  http.post(`${base}/api/v1/catalogs/glossary`, async ({ request }) => {
+    const csrf = requireCsrf(request);
+    if (csrf) return csrf;
+    const body = (await request.json()) as { term?: string; definition?: string };
+    return HttpResponse.json({
+      id: 401,
+      term: body.term ?? "Término creado",
+      definition: body.definition ?? "Definición creada.",
+      isActive: true,
+      updatedAt: "2026-12-12T00:00:00Z",
+    });
+  }),
+  http.put(`${base}/api/v1/catalogs/glossary/:entryId`, async ({ request, params }) => {
+    const csrf = requireCsrf(request);
+    if (csrf) return csrf;
+    const body = (await request.json()) as { term?: string; definition?: string };
+    return HttpResponse.json({
+      id: Number(params.entryId),
+      term: body.term ?? "Término sintético",
+      definition: body.definition ?? "Definición sintética.",
+      isActive: true,
+      updatedAt: "2026-12-12T00:00:00Z",
+    });
+  }),
+  http.post(`${base}/api/v1/catalogs/glossary/:entryId/deactivate`, ({ request }) => {
+    const csrf = requireCsrf(request);
+    if (csrf) return csrf;
+    // Active-only read model: the command answers 204 with an empty body.
+    return new HttpResponse(null, { status: 204 });
   }),
 ];

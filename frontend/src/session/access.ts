@@ -10,7 +10,13 @@ export type Permission =
   | "Payroll.Manage"
   | "Benefits.Manage"
   | "Performance.Manage"
-  | "Roles.Manage";
+  | "Roles.Manage"
+  | "Companies.Update"
+  | "Users.Create"
+  | "Users.Update"
+  | "Users.Delete"
+  | "Links.Update"
+  | "Glossary.Update";
 
 export function hasPermission(session: ApiSession | null, permission: Permission): boolean {
   return session?.permissions.includes(permission) ?? false;
@@ -30,10 +36,14 @@ export function canWrite(session: ApiSession | null, permission: Permission): bo
   return hasPermission(session, permission) && !isReadOnly(session);
 }
 
-/** Reason shown next to a disabled write control. */
+/**
+ * Reason shown next to a disabled write control. The read-only wording deliberately does not repeat
+ * the screen banner ("Contexto de referencia: solo lectura"): the panel explanation and the banner
+ * are different messages, so a reader hears which of the two gates closed the form.
+ */
 export function writeBlockReason(session: ApiSession | null): string {
   if (isReadOnly(session)) {
-    return "Contexto de referencia: solo lectura. Las acciones de escritura están deshabilitadas.";
+    return "Tenant de referencia de solo lectura. Las acciones de escritura están deshabilitadas.";
   }
 
   return "Su rol no incluye permiso de escritura sobre este módulo.";

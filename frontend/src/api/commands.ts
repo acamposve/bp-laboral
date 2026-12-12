@@ -27,6 +27,18 @@ export type UpdateBenefitInput = components["schemas"]["ApiBenefitRequest"];
 export type CreatePerformanceInput = components["schemas"]["ApiCreatePerformanceEvaluationRequest"];
 export type SalaryBandParametersInput = components["schemas"]["ApiSaveSalaryBandParametersRequest"];
 export type ResultInputsInput = components["schemas"]["ApiSaveResultInputsRequest"];
+export type CompanyNameInput = components["schemas"]["ApiUpdateCompanyNameRequest"];
+export type CompanyScaleInput = components["schemas"]["ApiReplaceScaleRequest"];
+export type SalaryBandInput = components["schemas"]["ApiSalaryBandInput"];
+export type CreateUserInput = components["schemas"]["CreateUserRequest"];
+export type UpdateUserInput = components["schemas"]["UpdateUserRequest"];
+export type InterestLinkInput = components["schemas"]["ApiInterestLinkRequest"];
+export type GlossaryEntryInput = components["schemas"]["ApiGlossaryEntryRequest"];
+
+export type CompanyCommand = components["schemas"]["ApiCompanyProfileView"];
+export type UserCommand = components["schemas"]["ApiUserView"];
+export type InterestLinkCommand = components["schemas"]["ApiInterestLinkView"];
+export type GlossaryEntryCommand = components["schemas"]["ApiGlossaryEntryView"];
 
 /**
  * Status-to-message map for authorized mutations. The server returns sanitized
@@ -66,7 +78,10 @@ export async function createDepartment(input: CreateDepartmentInput): Promise<De
   return ensure(data, response);
 }
 
-export async function renameDepartment(departmentId: number, name: string): Promise<DepartmentCommand> {
+export async function renameDepartment(
+  departmentId: number,
+  name: string,
+): Promise<DepartmentCommand> {
   const { data, response } = await api.PATCH("/api/v1/departments/{departmentId}", {
     params: { path: { departmentId } },
     body: { name },
@@ -207,7 +222,10 @@ export async function createBenefit(input: CreateBenefitInput): Promise<BenefitC
   return ensure(data, response);
 }
 
-export async function updateBenefit(benefitId: number, input: UpdateBenefitInput): Promise<BenefitCommand> {
+export async function updateBenefit(
+  benefitId: number,
+  input: UpdateBenefitInput,
+): Promise<BenefitCommand> {
   const { data, response } = await api.PUT("/api/v1/benefits/{benefitId}", {
     params: { path: { benefitId } },
     body: input,
@@ -245,6 +263,109 @@ export async function saveResultInputs(
   return ensure(data, response);
 }
 
+// ---------------------------------------------------------------- company (F6)
+
+/** F6: renames the company of the active tenant; the command answers the whole profile view. */
+export async function updateCompanyName(input: CompanyNameInput): Promise<CompanyCommand> {
+  const { data, response } = await api.PUT("/api/v1/company/name", { body: input });
+  return ensure(data, response);
+}
+
+/**
+ * F6: replaces the whole scale of one category. The server validates the scale (starts at 0,
+ * contiguous, non-overlapping, positive salary) and answers `400` with a sanitized problem when the
+ * replacement is rejected, so the previously stored scale is never lost by a client mistake.
+ */
+export async function replaceCompanyScale(
+  category: 1 | 2,
+  input: CompanyScaleInput,
+): Promise<CompanyCommand> {
+  const { data, response } = await api.PUT("/api/v1/company/scales/{category}", {
+    params: { path: { category } },
+    body: input,
+  });
+  return ensure(data, response);
+}
+
+// ---------------------------------------------------------------- users (F6)
+
+export async function createUser(input: CreateUserInput): Promise<UserCommand> {
+  const { data, response } = await api.POST("/api/v1/users", { body: input });
+  return ensure(data, response);
+}
+
+export async function updateUser(userId: number, input: UpdateUserInput): Promise<UserCommand> {
+  const { data, response } = await api.PUT("/api/v1/users/{userId}", {
+    params: { path: { userId } },
+    body: input,
+  });
+  return ensure(data, response);
+}
+
+/** `Users.Delete` is a deactivation: the account keeps its history and can no longer sign in. */
+export async function deactivateUser(userId: number): Promise<UserCommand> {
+  const { data, response } = await api.POST("/api/v1/users/{userId}/deactivate", {
+    params: { path: { userId } },
+  });
+  return ensure(data, response);
+}
+
+// ---------------------------------------------------------------- catalogs (F6)
+
+export async function createInterestLink(input: InterestLinkInput): Promise<InterestLinkCommand> {
+  const { data, response } = await api.POST("/api/v1/catalogs/links", { body: input });
+  return ensure(data, response);
+}
+
+export async function updateInterestLink(
+  linkId: number,
+  input: InterestLinkInput,
+): Promise<InterestLinkCommand> {
+  const { data, response } = await api.PUT("/api/v1/catalogs/links/{linkId}", {
+    params: { path: { linkId } },
+    body: input,
+  });
+  return ensure(data, response);
+}
+
+/**
+ * F6: the two catalog deactivations answer `204 No Content` with an empty body — those read models
+ * are active-only, so a deactivated row is no longer part of what the matching `GET` returns.
+ * Success is `response.ok` here; there is no row to return.
+ */
+export async function deactivateInterestLink(linkId: number): Promise<void> {
+  const { response } = await api.POST("/api/v1/catalogs/links/{linkId}/deactivate", {
+    params: { path: { linkId } },
+  });
+  if (!response.ok) throw fail(response.status);
+}
+
+export async function createGlossaryEntry(
+  input: GlossaryEntryInput,
+): Promise<GlossaryEntryCommand> {
+  const { data, response } = await api.POST("/api/v1/catalogs/glossary", { body: input });
+  return ensure(data, response);
+}
+
+export async function updateGlossaryEntry(
+  entryId: number,
+  input: GlossaryEntryInput,
+): Promise<GlossaryEntryCommand> {
+  const { data, response } = await api.PUT("/api/v1/catalogs/glossary/{entryId}", {
+    params: { path: { entryId } },
+    body: input,
+  });
+  return ensure(data, response);
+}
+
+/** Same `204 No Content` contract as the link deactivation. */
+export async function deactivateGlossaryEntry(entryId: number): Promise<void> {
+  const { response } = await api.POST("/api/v1/catalogs/glossary/{entryId}/deactivate", {
+    params: { path: { entryId } },
+  });
+  if (!response.ok) throw fail(response.status);
+}
+
 // ---------------------------------------------------------------- performance
 
 export async function createPerformanceEvaluation(
@@ -259,10 +380,13 @@ export async function ratePerformanceTask(
   taskId: number,
   quality: number,
 ): Promise<PerformanceCommand> {
-  const { data, response } = await api.POST("/api/v1/performance/{evaluationId}/tasks/{taskId}/rating", {
-    params: { path: { evaluationId, taskId } },
-    body: { quality },
-  });
+  const { data, response } = await api.POST(
+    "/api/v1/performance/{evaluationId}/tasks/{taskId}/rating",
+    {
+      params: { path: { evaluationId, taskId } },
+      body: { quality },
+    },
+  );
   return ensure(data, response);
 }
 
@@ -282,7 +406,9 @@ export async function ratePerformanceCompetency(
 }
 
 /** DES-1/DES-2: the server recomputes both scores and locks the evaluation. */
-export async function finalizePerformanceEvaluation(evaluationId: number): Promise<PerformanceCommand> {
+export async function finalizePerformanceEvaluation(
+  evaluationId: number,
+): Promise<PerformanceCommand> {
   const { data, response } = await api.POST("/api/v1/performance/{evaluationId}/finalize", {
     params: { path: { evaluationId } },
   });

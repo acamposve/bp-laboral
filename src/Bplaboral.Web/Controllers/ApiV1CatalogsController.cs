@@ -10,9 +10,12 @@ using Microsoft.AspNetCore.Mvc;
 namespace Bplaboral.Web.Controllers;
 
 /// <summary>
-/// F5 read-only projections for the catalog and content sections of the SPA: the four shared
-/// reference catalogs, stored documents, interest links and the glossary. Writes stay with their
-/// existing use cases and mutations; this controller exposes no write surface.
+/// Catalog and content surface of the SPA: the four shared reference catalogs, stored documents,
+/// interest links and the glossary. Reads and writes share one projection per resource, so a
+/// mutation answers with exactly what the matching <c>GET</c> returns. State-changing actions
+/// require <c>X-CSRF-TOKEN</c> and the specific <c>*.Update</c> policy; the tenant is resolved on
+/// the server. Document upload stays in the legacy screen: it needs a multipart command that does
+/// not exist yet.
 /// </summary>
 [ApiController]
 [Route("api/v1/catalogs")]
@@ -25,6 +28,8 @@ public sealed class ApiV1CatalogsController : ControllerBase
     {
         this.services = services;
     }
+
+    // ---------------------------------------------------------------- shared catalogs
 
     /// <summary>
     /// The four shared catalogs are controlled read-only reference data for customers (A-003);
@@ -47,6 +52,8 @@ public sealed class ApiV1CatalogsController : ControllerBase
             row.Name)).ToArray());
     }
 
+    // ---------------------------------------------------------------- documents
+
     [HttpGet("documents")]
     [Authorize(Policy = AuthorizationPolicies.DocumentsRead)]
     [ProducesResponseType(typeof(IReadOnlyList<ApiDocumentView>), StatusCodes.Status200OK)]
@@ -65,6 +72,8 @@ public sealed class ApiV1CatalogsController : ControllerBase
             row.IsActive)).ToArray());
     }
 
+    // ---------------------------------------------------------------- interest links
+
     [HttpGet("links")]
     [Authorize(Policy = AuthorizationPolicies.LinksRead)]
     [ProducesResponseType(typeof(IReadOnlyList<ApiInterestLinkView>), StatusCodes.Status200OK)]
@@ -74,13 +83,69 @@ public sealed class ApiV1CatalogsController : ControllerBase
         if (service is null) return this.ServiceUnavailable();
 
         IReadOnlyList<InterestLinkView> rows = await service.ListAsync(cancellationToken);
-        return this.Ok(rows.Select(row => new ApiInterestLinkView(
-            row.Id,
-            row.Title,
-            row.Url,
-            row.IsActive,
-            row.UpdatedAt)).ToArray());
+        return this.Ok(rows.Select(ToView).ToArray());
     }
+
+    [HttpPost("links")]
+    [Authorize(Policy = AuthorizationPolicies.LinksUpdate)]
+    [ValidateAntiForgeryToken]
+    [ProducesResponseType(typeof(ApiInterestLinkView), StatusCodes.Status200OK)]
+    public async Task<ActionResult<ApiInterestLinkView>> CreateLink(
+        [FromBody] ApiInterestLinkRequest request,
+        CancellationToken cancellationToken)
+    {
+        IInterestLinkService? service = this.services.GetService<IInterestLinkService>();
+        if (service is null) return this.ServiceUnavailable();
+
+        InterestLinkResult result = await service.CreateAsync(request.Title, request.Url, cancellationToken);
+        if (result.Outcome != InterestLinkOutcome.Success || result.Link is null)
+        {
+            return this.LinkProblem(result.Outcome);
+        }
+
+        return this.Ok(ToView(result.Link));
+    }
+
+    [HttpPut("links/{linkId:long}")]
+    [Authorize(Policy = AuthorizationPolicies.LinksUpdate)]
+    [ValidateAntiForgeryToken]
+    [ProducesResponseType(typeof(ApiInterestLinkView), StatusCodes.Status200OK)]
+    public async Task<ActionResult<ApiInterestLinkView>> UpdateLink(
+        long linkId,
+        [FromBody] ApiInterestLinkRequest request,
+        CancellationToken cancellationToken)
+    {
+        IInterestLinkService? service = this.services.GetService<IInterestLinkService>();
+        if (service is null) return this.ServiceUnavailable();
+
+        InterestLinkResult result = await service.UpdateAsync(linkId, request.Title, request.Url, cancellationToken);
+        if (result.Outcome != InterestLinkOutcome.Success || result.Link is null)
+        {
+            return this.LinkProblem(result.Outcome);
+        }
+
+        return this.Ok(ToView(result.Link));
+    }
+
+    /// <summary>
+    /// Deactivates a link. The answer is <c>204</c> on purpose: the link list is active-only, so a
+    /// deactivated link is no longer a member of the collection the read returns and the matching
+    /// <c>GET</c> has nothing to offer for it.
+    /// </summary>
+    [HttpPost("links/{linkId:long}/deactivate")]
+    [Authorize(Policy = AuthorizationPolicies.LinksUpdate)]
+    [ValidateAntiForgeryToken]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> DeactivateLink(long linkId, CancellationToken cancellationToken)
+    {
+        IInterestLinkService? service = this.services.GetService<IInterestLinkService>();
+        if (service is null) return this.ServiceUnavailable();
+
+        InterestLinkOutcome outcome = await service.DeactivateAsync(linkId, cancellationToken);
+        return outcome == InterestLinkOutcome.Success ? this.NoContent() : this.LinkProblem(outcome);
+    }
+
+    // ---------------------------------------------------------------- glossary
 
     [HttpGet("glossary")]
     [Authorize(Policy = AuthorizationPolicies.GlossaryRead)]
@@ -91,19 +156,122 @@ public sealed class ApiV1CatalogsController : ControllerBase
         if (service is null) return this.ServiceUnavailable();
 
         IReadOnlyList<GlossaryEntryView> rows = await service.ListAsync(cancellationToken);
-        return this.Ok(rows.Select(row => new ApiGlossaryEntryView(
-            row.Id,
-            row.Term,
-            row.Definition,
-            row.IsActive,
-            row.UpdatedAt)).ToArray());
+        return this.Ok(rows.Select(ToView).ToArray());
     }
 
-    private ObjectResult ServiceUnavailable() =>
-        this.StatusCode(StatusCodes.Status503ServiceUnavailable, new ProblemDetails
+    [HttpPost("glossary")]
+    [Authorize(Policy = AuthorizationPolicies.GlossaryUpdate)]
+    [ValidateAntiForgeryToken]
+    [ProducesResponseType(typeof(ApiGlossaryEntryView), StatusCodes.Status200OK)]
+    public async Task<ActionResult<ApiGlossaryEntryView>> CreateGlossaryEntry(
+        [FromBody] ApiGlossaryEntryRequest request,
+        CancellationToken cancellationToken)
+    {
+        IGlossaryService? service = this.services.GetService<IGlossaryService>();
+        if (service is null) return this.ServiceUnavailable();
+
+        GlossaryResult result = await service.CreateAsync(request.Term, request.Definition, cancellationToken);
+        if (result.Outcome != GlossaryOutcome.Success || result.Entry is null)
         {
-            Status = StatusCodes.Status503ServiceUnavailable,
-            Title = "Servicio no disponible",
-            Detail = "La persistencia no está configurada.",
-        });
+            return this.GlossaryProblem(result.Outcome);
+        }
+
+        return this.Ok(ToView(result.Entry));
+    }
+
+    [HttpPut("glossary/{entryId:long}")]
+    [Authorize(Policy = AuthorizationPolicies.GlossaryUpdate)]
+    [ValidateAntiForgeryToken]
+    [ProducesResponseType(typeof(ApiGlossaryEntryView), StatusCodes.Status200OK)]
+    public async Task<ActionResult<ApiGlossaryEntryView>> UpdateGlossaryEntry(
+        long entryId,
+        [FromBody] ApiGlossaryEntryRequest request,
+        CancellationToken cancellationToken)
+    {
+        IGlossaryService? service = this.services.GetService<IGlossaryService>();
+        if (service is null) return this.ServiceUnavailable();
+
+        GlossaryResult result = await service.UpdateAsync(entryId, request.Term, request.Definition, cancellationToken);
+        if (result.Outcome != GlossaryOutcome.Success || result.Entry is null)
+        {
+            return this.GlossaryProblem(result.Outcome);
+        }
+
+        return this.Ok(ToView(result.Entry));
+    }
+
+    /// <summary>
+    /// Deactivates a glossary entry. The answer is <c>204</c> on purpose: the glossary list is
+    /// active-only, so a deactivated term leaves the collection the read returns.
+    /// </summary>
+    [HttpPost("glossary/{entryId:long}/deactivate")]
+    [Authorize(Policy = AuthorizationPolicies.GlossaryUpdate)]
+    [ValidateAntiForgeryToken]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> DeactivateGlossaryEntry(long entryId, CancellationToken cancellationToken)
+    {
+        IGlossaryService? service = this.services.GetService<IGlossaryService>();
+        if (service is null) return this.ServiceUnavailable();
+
+        GlossaryOutcome outcome = await service.DeactivateAsync(entryId, cancellationToken);
+        return outcome == GlossaryOutcome.Success ? this.NoContent() : this.GlossaryProblem(outcome);
+    }
+
+    // ---------------------------------------------------------------- projections
+
+    private static ApiInterestLinkView ToView(InterestLinkView link) =>
+        new(link.Id, link.Title, link.Url, link.IsActive, link.UpdatedAt);
+
+    private static ApiGlossaryEntryView ToView(GlossaryEntryView entry) =>
+        new(entry.Id, entry.Term, entry.Definition, entry.IsActive, entry.UpdatedAt);
+
+    // ---------------------------------------------------------------- problems
+
+    private ObjectResult ServiceUnavailable() =>
+        this.Problem(
+            StatusCodes.Status503ServiceUnavailable,
+            "Servicio no disponible",
+            "La persistencia no está configurada.",
+            "service_unavailable");
+
+    private ObjectResult LinkProblem(InterestLinkOutcome outcome) =>
+        this.ProblemFor(
+            outcome switch
+            {
+                InterestLinkOutcome.NotFound => (StatusCodes.Status404NotFound, "Enlace no encontrado", "El enlace no existe en el tenant activo."),
+                InterestLinkOutcome.InvalidTitle => (StatusCodes.Status400BadRequest, "Título no válido", "El título del enlace no es válido."),
+                InterestLinkOutcome.InvalidUrl => (StatusCodes.Status400BadRequest, "Dirección no válida", "La dirección debe ser una URL http o https absoluta."),
+                InterestLinkOutcome.Duplicate => (StatusCodes.Status409Conflict, "Enlace duplicado", "Ya existe un enlace con ese título o esa dirección."),
+                InterestLinkOutcome.NotCustomerTenant => (StatusCodes.Status403Forbidden, "Tenant no válido", "La sección de enlaces no está disponible para este tipo de cuenta."),
+                _ => (StatusCodes.Status400BadRequest, "Operación rechazada", "No se pudo completar la operación."),
+            },
+            "link_" + outcome.ToString().ToLowerInvariant());
+
+    private ObjectResult GlossaryProblem(GlossaryOutcome outcome) =>
+        this.ProblemFor(
+            outcome switch
+            {
+                GlossaryOutcome.NotFound => (StatusCodes.Status404NotFound, "Término no encontrado", "El término no existe en el tenant activo."),
+                GlossaryOutcome.InvalidTerm => (StatusCodes.Status400BadRequest, "Término no válido", "El término no es válido."),
+                GlossaryOutcome.InvalidDefinition => (StatusCodes.Status400BadRequest, "Definición no válida", "La definición no es válida."),
+                GlossaryOutcome.Duplicate => (StatusCodes.Status409Conflict, "Término duplicado", "Ya existe un término con ese nombre."),
+                GlossaryOutcome.NotCustomerTenant => (StatusCodes.Status403Forbidden, "Tenant no válido", "La sección de glosario no está disponible para este tipo de cuenta."),
+                _ => (StatusCodes.Status400BadRequest, "Operación rechazada", "No se pudo completar la operación."),
+            },
+            "glossary_" + outcome.ToString().ToLowerInvariant());
+
+    private ObjectResult ProblemFor((int Status, string Title, string Detail) problem, string code) =>
+        this.Problem(problem.Status, problem.Title, problem.Detail, code);
+
+    private ObjectResult Problem(int status, string title, string detail, string code)
+    {
+        var problem = new ProblemDetails
+        {
+            Status = status,
+            Title = title,
+            Detail = detail,
+        };
+        problem.Extensions["code"] = code;
+        return this.StatusCode(status, problem);
+    }
 }

@@ -37,15 +37,21 @@ public sealed class CompanyOnboardingPageTests
         Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
     }
 
+    /// <summary>
+    /// F6: the company profile and scale screens are React routes now; the retirement redirect and
+    /// the <c>/api/v1/company</c> fail-closed behaviour are covered by
+    /// <see cref="Slice1ScreensTests.Retired_screens_redirect_permanently_to_the_react_routes"/>
+    /// and <see cref="ApiV1WorkspaceEndpointTests"/>. The onboarding screen, which has no React
+    /// replacement yet, keeps failing closed without persistence.
+    /// </summary>
     [Fact]
-    public async Task Profile_and_scales_fail_closed_without_database()
+    public async Task Onboarding_fails_closed_without_database()
     {
         using WebApplicationFactory<Program> factory = CreateFactory();
         using HttpClient client = factory.CreateClient();
         client.DefaultRequestHeaders.Add(TestAuthenticationHandler.PrincipalHeader, "customer-a");
 
-        Assert.Equal(HttpStatusCode.ServiceUnavailable, (await client.GetAsync("/empresa/perfil")).StatusCode);
-        Assert.Equal(HttpStatusCode.ServiceUnavailable, (await client.GetAsync("/empresa/escalas")).StatusCode);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, (await client.GetAsync("/empresa/onboarding")).StatusCode);
     }
 
     private static WebApplicationFactory<Program> CreateFactory()

@@ -1,6 +1,12 @@
 import { Banner, Loading } from "../components/Status";
 import { DataState, PageHeader, Section, useDomainData } from "../components/domain/DomainUI";
 import {
+  CatalogWritePanel,
+  CompanyNamePanel,
+  CompanyScalePanel,
+  UserAdminPanel,
+} from "../components/domain/WorkspaceMutations";
+import {
   getCompany,
   getDocuments,
   getGlossary,
@@ -66,6 +72,9 @@ const PERMISSION_SUBJECTS: Record<string, string> = {
 };
 
 const PERMISSION_ACTIONS: Record<string, string> = {
+  // `Delete` is a deactivation in the closed server catalog: users are never physically removed.
+  Create: "Crear",
+  Delete: "Desactivar",
   Manage: "Gestionar",
   Read: "Consultar",
   Update: "Actualizar",
@@ -218,7 +227,7 @@ export function AccountPage() {
 }
 
 export function CompanyPage() {
-  const { data, loading, error } = useDomainData(getCompany);
+  const { data, loading, error, reload } = useDomainData(getCompany);
   const scales = data?.scales ?? [];
   const empty = !loading && !error && (data === null || scales.length === 0);
   return (
@@ -278,16 +287,23 @@ export function CompanyPage() {
           </table>
         </Section>
       ) : null}
+      {data ? (
+        <>
+          <CompanyNamePanel profile={data} onChanged={reload} />
+          <CompanyScalePanel profile={data} onChanged={reload} />
+        </>
+      ) : null}
       <p className="field-hint">
-        Renombrar la empresa y sustituir una escala salarial siguen haciéndose en la pantalla
-        heredada porque todavía no existe un comando <code>/api/v1</code> que los exponga.
+        Limitación conocida: el alta de la empresa (onboarding) y la edición de sectores y productos
+        y servicios siguen pendientes porque todavía no existe un comando <code>/api/v1</code> que
+        los exponga. El nombre de la empresa y las escalas salariales ya se editan en esta pantalla.
       </p>
     </>
   );
 }
 
 export function AdministrationPage() {
-  const { data, loading, error } = useDomainData(getUsers);
+  const { data, loading, error, reload } = useDomainData(getUsers);
   const rows = data ?? [];
   return (
     <>
@@ -326,16 +342,18 @@ export function AdministrationPage() {
           </table>
         </Section>
       ) : null}
+      <UserAdminPanel users={rows} onChanged={reload} />
       <p className="field-hint">
-        Crear, editar y desactivar usuarios sigue haciéndose en la pantalla heredada porque todavía
-        no existe un comando <code>/api/v1</code> que lo exponga.
+        Limitación conocida: no hay comando <code>/api/v1</code> para restaurar una cuenta
+        desactivada ni para ajustar la vigencia de la prueba. La desactivación no borra el usuario:
+        le retira el acceso y conserva el registro para auditoría.
       </p>
     </>
   );
 }
 
 export function CatalogsPage() {
-  const { data, loading, error } = useDomainData(async () => {
+  const { data, loading, error, reload } = useDomainData(async () => {
     const [catalogs, documents, links, glossary] = await Promise.all([
       getSharedCatalog(),
       getDocuments(),
@@ -466,11 +484,15 @@ export function CatalogsPage() {
               </tbody>
             </table>
           </Section>
+          <CatalogWritePanel links={data.links} glossary={data.glossary} onChanged={reload} />
         </>
       ) : null}
       <p className="field-hint">
-        Cargar documentos, editar enlaces y editar el glosario siguen haciéndose en la pantalla
-        heredada porque todavía no existe un comando <code>/api/v1</code> que lo exponga.
+        Limitación conocida: la carga de documentos no se ofrece en esta pantalla porque el comando
+        de carga es multipart y la aplicación todavía no lo expone. Nota de trazabilidad: en F5 la
+        limitación declarada era «Cargar documentos, editar enlaces y editar el glosario»; los
+        enlaces de interés y el glosario ya se editan aquí y solo queda pendiente la carga de
+        documentos.
       </p>
     </>
   );
