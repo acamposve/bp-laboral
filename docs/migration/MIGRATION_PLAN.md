@@ -779,6 +779,17 @@ This applies to every gate in §6.1 and §6.2 (`D-01`–`D-08`, `G-EVID`, `G-FRE
 | Payroll/bands/benefits/performance formulas | **No** | D-04/D-05 open; schema/model/capture allowed, no formula or parity claim |
 | Production data load or cutover | **No** | G-EVID + D-08 + production authorization required; no production writes |
 
+### 6.6 Open owner decisions recorded by the React UI phases (F4–F8)
+
+The React UI phases (`A-004`/UI-6) retired every Razor screen that had an `/api/v1` replacement. Two sections remain server-rendered on purpose, and each one needs an owner input before it can move. Neither is a defect and neither is closed by this plan:
+
+| ID | Open question | Why it cannot be decided by an implementation agent | Current state |
+|---|---|---|---|
+| **R-83** | Should reference-data administration (the four shared catalogs of tenant `83`) be writable through `/api/v1`? | `ReferenceTenantWriteGuardMiddleware` refuses **every** `/api/v1` write whose active tenant is `83`/`0`/`1` (A-003/D-06, fail-closed). Moving that screen to React would either bypass the guard for a platform administrator or require an approved, narrowly scoped exception — an authorization-policy change, which §5 and §9 rule 7 reserve for the owner. | **Blocked, fail-closed.** The screen stays Razor at `/admin/referencia`; no `/api/v1` reference-data surface exists (pinned by `ApiV1GovernanceTests`). The guard keeps refusing `83`/`0`/`1` for all commands (pinned by `ApiV1CommandEndpointTests`). |
+| **R-ACC** | Should the account screen expose profile/e-mail/password changes? | No use case exists: there is no profile-update or password-change service, and a self-service password change is a security-sensitive addition (re-authentication, session rotation, audit) that needs an approved specification. | **Blocked, no workaround.** `/app/cuenta` shows the effective session read-only; the Razor `/cuenta/perfil` page stays as the only profile view. Pinned by `ApiV1GovernanceTests`. |
+
+Both gaps are visible to users as explicit limitation notes in the SPA, never as a broken action.
+
 ---
 
 ### 6.5 Owner decisions recorded 2026-12-08

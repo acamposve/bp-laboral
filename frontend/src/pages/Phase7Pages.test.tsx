@@ -447,3 +447,103 @@ describe("F7 write authorization", () => {
     expect((await runAxe(onboarding.container)).violations).toEqual([]);
   });
 });
+
+/**
+ * F8: reopening a batch report by identifier. The upload already answers with the report, so this
+ * is how an operator recovers it after a reload without re-uploading the file. The client only
+ * validates the shape of the identifier; every number still comes from the server.
+ */
+describe("F8 import report lookup", () => {
+  beforeEach(() => {
+    setSyntheticSignedIn(true);
+    // Same reason as the F7 import block: the policy is authorized by the platform-admin role, so
+    // the synthetic session identifies the administrator instead of carrying a permission claim.
+    setSyntheticSessionOverrides({ isPlatformAdmin: true });
+  });
+
+  const batchId = "44444444-4444-4444-8444-444444444444";
+  const lookupReport = {
+    kind: "Slice2",
+    batchId,
+    inputSha256: "2222222222222222222222222222222222222222222222222222222222222222",
+    inputRows: 9,
+    acceptedRows: 7,
+    quarantinedRows: 2,
+    byEntity: [{ entityType: "Department", accepted: 7, quarantined: 2 }],
+    byReason: [{ reason: "MissingParent", count: 2 }],
+    wasIdempotentReplay: false,
+    completedAtUtc: "2026-12-12T00:00:00Z",
+  };
+
+  it("recovers a batch report without uploading the file again", async () => {
+    const user = userEvent.setup();
+    let requestedPath: string | null = null;
+    server.use(
+      http.get(`${base}/api/v1/imports/slice2/:batchId`, ({ request }) => {
+        requestedPath = new URL(request.url).pathname;
+        return HttpResponse.json(lookupReport);
+      }),
+    );
+
+    const { container } = renderPage(<ImportsPage />);
+    await screen.findByRole("heading", { level: 1, name: "Importaciones" });
+    const panel = screen.getByRole("region", { name: "Importación Slice 2 (estructura)" });
+
+    // The panel paints its header before the session resolves, so the control is awaited: until the
+    // session arrives the write surface is not rendered at all.
+    const batchInput = await within(panel).findByLabelText("Identificador del lote (GUID)");
+    await user.type(batchInput, batchId);
+    await user.click(within(panel).getByRole("button", { name: "Consultar lote" }));
+
+    const report = await screen.findByRole("region", {
+      name: "Resultado del lote Slice 2 consultado",
+    });
+    expect(requestedPath).toBe(`/api/v1/imports/slice2/${batchId}`);
+    expect(within(report).getByText("7")).toBeInTheDocument();
+    expect(within(report).getByText("MissingParent")).toBeInTheDocument();
+    expect((await runAxe(container)).violations).toEqual([]);
+  });
+
+  it("rejects an identifier that is not a GUID without calling the server", async () => {
+    const user = userEvent.setup();
+    let called = false;
+    server.use(
+      http.get(`${base}/api/v1/imports/slice2/:batchId`, () => {
+        called = true;
+        return HttpResponse.json(lookupReport);
+      }),
+    );
+
+    renderPage(<ImportsPage />);
+    await screen.findByRole("heading", { level: 1, name: "Importaciones" });
+    const panel = screen.getByRole("region", { name: "Importación Slice 2 (estructura)" });
+
+    const batchInput = await within(panel).findByLabelText("Identificador del lote (GUID)");
+    await user.type(batchInput, "no-es-un-guid");
+    await user.click(within(panel).getByRole("button", { name: "Consultar lote" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Escriba el identificador del lote con formato GUID.",
+    );
+    expect(called).toBe(false);
+  });
+
+  it("announces a missing batch through the shared alert", async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.get(`${base}/api/v1/imports/slice2/:batchId`, () =>
+        HttpResponse.json({ title: "Lote no encontrado", status: 404 }, { status: 404 }),
+      ),
+    );
+
+    renderPage(<ImportsPage />);
+    await screen.findByRole("heading", { level: 1, name: "Importaciones" });
+    const panel = screen.getByRole("region", { name: "Importación Slice 2 (estructura)" });
+
+    const batchInput = await within(panel).findByLabelText("Identificador del lote (GUID)");
+    await user.type(batchInput, batchId);
+    await user.click(within(panel).getByRole("button", { name: "Consultar lote" }));
+
+    expect(await within(panel).findByRole("alert")).toHaveTextContent(mutationMessage(404));
+  });
+});
