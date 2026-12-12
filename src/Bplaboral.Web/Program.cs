@@ -51,6 +51,25 @@ app.UseExceptionHandler(errorApp => errorApp.Run(async context =>
     await context.Response.WriteAsync("server_error");
 }));
 app.UseBplaboralSecurityHeaders();
+app.UseStatusCodePages(async statusContext =>
+{
+    HttpContext context = statusContext.HttpContext;
+    if (!context.Request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase)
+        || context.Response.HasStarted
+        || context.Response.ContentLength is > 0
+        || context.Response.StatusCode is not (StatusCodes.Status401Unauthorized or StatusCodes.Status403Forbidden))
+    {
+        return;
+    }
+
+    context.Response.ContentType = "application/problem+json; charset=utf-8";
+    await context.Response.WriteAsJsonAsync(new ProblemDetails
+    {
+        Status = context.Response.StatusCode,
+        Title = context.Response.StatusCode == StatusCodes.Status401Unauthorized ? "No autenticado" : "Prohibido",
+        Detail = "La operación requiere una sesión y permisos válidos.",
+    });
+});
 app.UseCanonicalHost();
 app.UseW3CTraceContext();
 app.UseCorrelationId();
@@ -78,6 +97,9 @@ app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
+// A-004 SPA shell: same-origin static React app, anonymous shell; data endpoints stay default-deny.
+app.MapFallbackToFile("/app", "app/index.html").AllowAnonymous();
+app.MapFallbackToFile("/app/{*path:nonfile}", "app/index.html").AllowAnonymous();
 
 app.MapDefaultEndpoints();
 

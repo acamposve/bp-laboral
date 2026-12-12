@@ -1,11 +1,9 @@
-import { Banner, EmptyState } from "../components/Status";
+import { Banner, EmptyState, Loading } from "../components/Status";
+import { useSession } from "../session/SessionContext";
 
-/**
- * Tenant context screen (F1). Tenant isolation (legacy 83/0/1 reference tenants and
- * default-deny policies) is enforced by the backend; this screen only presents the
- * context the authenticated session already holds. No tenant data is fetched yet.
- */
 export function TenantContextPage() {
+  const { session, loading } = useSession();
+
   return (
     <section aria-labelledby="tenant-titulo">
       <h1 id="tenant-titulo" tabIndex={-1}>
@@ -13,15 +11,32 @@ export function TenantContextPage() {
       </h1>
       <div className="panel">
         <h2 className="panel-title">Tenant activo</h2>
-        <Banner tone="info">
-          La sesión autenticada define el tenant activo. El aislamiento por tenant
-          (referencia 83/0/1 excluidos) y las políticas <em>default-deny</em> se aplican en el
-          backend; esta pantalla solo muestra el contexto recibido.
-        </Banner>
-        <EmptyState
-          title="Sin contexto de tenant"
-          hint="Inicie sesión para que el backend establezca el tenant de la sesión."
-        />
+        {loading ? <Loading label="Consultando el tenant activo…" /> : null}
+        {!loading && !session ? (
+          <EmptyState
+            title="Sin contexto de tenant"
+            hint="Inicie sesión para que el backend establezca el tenant de la sesión."
+          />
+        ) : null}
+        {session ? (
+          <>
+            <Banner tone={session.tenant.isReference ? "warn" : "info"}>
+              {session.tenant.isReference
+                ? "Contexto de referencia/prueba: solo lectura. Los tenants 83/0/1 no son tenants operativos."
+                : "El tenant activo lo resuelve el backend desde la sesión; el navegador no puede seleccionarlo."}
+            </Banner>
+            <dl>
+              <dt>Identificador</dt>
+              <dd>{session.tenant.tenantId ?? "—"}</dd>
+              <dt>Tipo</dt>
+              <dd>{session.tenant.kind ?? "—"}</dd>
+              <dt>Administrador de plataforma</dt>
+              <dd>{session.tenant.isPlatformAdmin ? "Sí" : "No"}</dd>
+              <dt>Solo lectura</dt>
+              <dd>{session.tenant.isReadOnly ? "Sí" : "No"}</dd>
+            </dl>
+          </>
+        ) : null}
       </div>
     </section>
   );

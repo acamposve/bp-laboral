@@ -497,3 +497,4 @@ $RECYCLE.BIN/
 
 # DataProtection key ring (development fallback) — never commit keys.
 keys/
+src/Bplaboral.Web/wwwroot/app/

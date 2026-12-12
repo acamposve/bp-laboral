@@ -37,13 +37,253 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/csrf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiCsrfView"];
+                        "application/json": components["schemas"]["ApiCsrfView"];
+                        "text/json": components["schemas"]["ApiCsrfView"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/sign-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ApiSignInRequest"];
+                    "text/json": components["schemas"]["ApiSignInRequest"];
+                    "application/*+json": components["schemas"]["ApiSignInRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiSessionView"];
+                        "application/json": components["schemas"]["ApiSessionView"];
+                        "text/json": components["schemas"]["ApiSessionView"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/sign-out": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiSignOutView"];
+                        "application/json": components["schemas"]["ApiSignOutView"];
+                        "text/json": components["schemas"]["ApiSignOutView"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiSessionView"];
+                        "application/json": components["schemas"]["ApiSessionView"];
+                        "text/json": components["schemas"]["ApiSessionView"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/session/tenant": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiTenantView"];
+                        "application/json": components["schemas"]["ApiTenantView"];
+                        "text/json": components["schemas"]["ApiTenantView"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        ApiCsrfView: {
+            token: string;
+        };
+        ApiIdentityView: {
+            /** Format: int64 */
+            userId: number | string;
+            displayName: string;
+            roles: string[];
+        };
+        ApiSessionView: {
+            identity: components["schemas"]["ApiIdentityView"];
+            tenant: components["schemas"]["ApiTenantView"];
+            permissions: string[];
+            csrfToken: string;
+        };
+        ApiSignInRequest: {
+            email: string;
+            password: string;
+        };
+        ApiSignOutView: {
+            csrfToken: string;
+        };
+        ApiTenantView: {
+            /** Format: int64 */
+            tenantId: (number | string | (null)) | null;
+            kind: string | null;
+            isPlatformAdmin: boolean;
+            isReference: boolean;
+            isReadOnly: boolean;
+        };
         CatalogType: number;
         /** Format: binary */
         IFormFile: string;
+        ProblemDetails: {
+            type?: string | null;
+            title?: string | null;
+            /** Format: int32 */
+            status?: (number | string | (null)) | null;
+            detail?: string | null;
+            instance?: string | null;
+        };
         UserRole: number;
         UserStatus: number;
     };

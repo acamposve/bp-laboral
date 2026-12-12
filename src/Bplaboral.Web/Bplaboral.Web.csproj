@@ -24,4 +24,14 @@
   <Target Name="WriteOpenApiDocument" AfterTargets="Build" Condition="'$(Configuration)' == 'Debug'">
     <Exec Command="dotnet &quot;$(MSBuildProjectDirectory)\$(OutputPath)Bplaboral.Web.dll&quot; --write-openapi &quot;$(MSBuildProjectDirectory)\$(OutputPath)openapi.json&quot;" />
   </Target>
+
+  <!-- A-004: copy the generated Vite output into the web root before static asset discovery.
+       The folder is git-ignored; dist/ itself is never committed. -->
+  <Target Name="CopySpaToWebRoot" BeforeTargets="Build" Condition="Exists('$(MSBuildProjectDirectory)/../../frontend/dist/index.html')">
+    <ItemGroup>
+      <SpaRootFiles Include="$(MSBuildProjectDirectory)/../../frontend/dist/**/*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(SpaRootFiles)" DestinationFiles="@(SpaRootFiles->'$(MSBuildProjectDirectory)/wwwroot/app/%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+  </Target>
+
 </Project>

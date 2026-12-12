@@ -1,28 +1,33 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router";
 
+import { ApiError, signIn } from "../api/session";
 import { Banner } from "../components/Status";
+import { useSession } from "../session/SessionContext";
 
-/**
- * Sign-in screen (F1). The form posts to the existing backend session endpoint through
- * the typed API client; credentials are never stored or logged (constitution §5).
- * Validation errors are announced via role="alert".
- */
 export function SignInPage() {
   const [email, setEmail] = useState("");
   const [credential, setCredential] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const navigate = useNavigate();
+  const { session, refresh } = useSession();
+
+  useEffect(() => {
+    if (session) navigate("/panel", { replace: true });
+  }, [navigate, session]);
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
     setSubmitting(true);
     try {
-      // F1 wires the UI only; the actual authentication endpoint contract is generated
-      // from /api/v1 OpenAPI as backend slices expose it. Until then the flow is a
-      // client-side placeholder that never sends credentials anywhere.
-      await new Promise((resolve) => setTimeout(resolve, 200));
-      setError("El inicio de sesión aún no está conectado al backend (fase F1).");
+      await signIn(email, credential);
+      await refresh();
+      navigate("/panel", { replace: true });
+    } catch (cause) {
+      console.log("signin failure", cause);
+      setError(cause instanceof ApiError ? cause.message : "No se pudo iniciar sesión.");
     } finally {
       setSubmitting(false);
     }
