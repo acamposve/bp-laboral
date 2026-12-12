@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json;
 
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
@@ -9,100 +10,88 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Bplaboral.WebTests;
 
 /// <summary>
-/// T0-10 endpoint-level authorization: default deny, explicit admin policy, customer policy,
-/// missing tenant claims, and global antiforgery on a state-changing endpoint.
+/// T0-10 endpoint-level authorization on the surfaces that survive F10: default deny, an explicit
+/// resource/action policy per action, the server-resolved tenant context (a client cannot choose
+/// its tenant), and the antiforgery requirement on every mutation.
 /// </summary>
 public sealed class AuthorizationEndpointTests
 {
-    [Fact]
-    public async Task Protected_endpoint_is_401_without_authentication()
+    [Theory]
+    [InlineData("/api/v1/session")]
+    [InlineData("/api/v1/session/tenant")]
+    [InlineData("/api/v1/account/profile")]
+    [InlineData("/api/v1/reference-data")]
+    public async Task Default_deny_answers_401_without_authentication(string path)
     {
         using WebApplicationFactory<Program> factory = CreateFactory();
         using HttpClient client = factory.CreateClient();
 
-        HttpResponseMessage response = await client.GetAsync("/api/tenant/context");
+        HttpResponseMessage response = await client.GetAsync(path);
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
+    /// <summary>
+    /// The same action answers differently depending on the grant: without <c>Profile.Read</c> the
+    /// authorization layer refuses it (403); with the grant it reaches the use case, which fails
+    /// closed with 503 because this host has no persistence configured. 503 — not 403 — is what
+    /// proves the policy passed.
+    /// </summary>
     [Fact]
-    public async Task Customer_principal_receives_its_tenant_context()
+    public async Task Profile_read_is_required_and_authorized_by_an_explicit_policy()
+    {
+        using WebApplicationFactory<Program> factory = CreateFactory();
+
+        using HttpClient readOnly = CreateClient(factory, "customer-readonly");
+        Assert.Equal(
+            HttpStatusCode.Forbidden,
+            (await readOnly.GetAsync("/api/v1/account/profile")).StatusCode);
+
+        using HttpClient customer = CreateClient(factory, "customer-a");
+        Assert.Equal(
+            HttpStatusCode.ServiceUnavailable,
+            (await customer.GetAsync("/api/v1/account/profile")).StatusCode);
+    }
+
+    [Theory]
+    [InlineData("incomplete")]
+    [InlineData("reference-user")]
+    public async Task Principal_without_a_usable_tenant_is_refused(string principal)
+    {
+        using WebApplicationFactory<Program> factory = CreateFactory();
+        using HttpClient client = CreateClient(factory, principal);
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/api/v1/session")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Tenant_context_comes_from_the_principal_and_ignores_a_client_supplied_tenant()
     {
         using WebApplicationFactory<Program> factory = CreateFactory();
         using HttpClient client = CreateClient(factory, "customer-a");
 
-        HttpResponseMessage response = await client.GetAsync("/api/tenant/context");
+        HttpResponseMessage response = await client.GetAsync("/api/v1/session/tenant?tenantId=11");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        string body = await response.Content.ReadAsStringAsync();
-        Assert.Contains("\"tenantId\":10", body, StringComparison.Ordinal);
-        Assert.Contains("Customer", body, StringComparison.Ordinal);
+        using JsonDocument body = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync());
+        Assert.Equal(10, body.RootElement.GetProperty("tenantId").GetInt64());
+        Assert.Equal("Customer", body.RootElement.GetProperty("kind").GetString());
+        Assert.False(body.RootElement.GetProperty("isReadOnly").GetBoolean());
     }
 
     [Fact]
-    public async Task Customer_principal_is_forbidden_from_reference_admin_policy()
-    {
-        using WebApplicationFactory<Program> factory = CreateFactory();
-        using HttpClient client = CreateClient(factory, "customer-a");
-
-        HttpResponseMessage response = await client.GetAsync("/api/reference/ping");
-
-        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
-    }
-
-    [Fact]
-    public async Task Platform_admin_can_reach_reference_admin_policy()
+    public async Task Reference_tenant_context_is_marked_read_only()
     {
         using WebApplicationFactory<Program> factory = CreateFactory();
         using HttpClient client = CreateClient(factory, "reference-admin");
 
-        HttpResponseMessage response = await client.GetAsync("/api/reference/ping");
+        HttpResponseMessage response = await client.GetAsync("/api/v1/session/tenant");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-    }
-
-    [Fact]
-    public async Task Reference_principal_without_admin_role_is_forbidden()
-    {
-        using WebApplicationFactory<Program> factory = CreateFactory();
-        using HttpClient client = CreateClient(factory, "reference-user");
-
-        HttpResponseMessage response = await client.GetAsync("/api/tenant/context");
-
-        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
-    }
-
-    [Fact]
-    public async Task Authenticated_principal_without_tenant_claims_is_forbidden()
-    {
-        using WebApplicationFactory<Program> factory = CreateFactory();
-        using HttpClient client = CreateClient(factory, "incomplete");
-
-        HttpResponseMessage response = await client.GetAsync("/api/tenant/context");
-
-        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
-    }
-
-    [Fact]
-    public async Task Admin_principal_is_forbidden_from_customer_only_policy()
-    {
-        using WebApplicationFactory<Program> factory = CreateFactory();
-        using HttpClient client = CreateClient(factory, "reference-admin");
-
-        HttpResponseMessage response = await client.GetAsync("/api/customer/ping");
-
-        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
-    }
-
-    [Fact]
-    public async Task Customer_is_allowed_by_customer_policy()
-    {
-        using WebApplicationFactory<Program> factory = CreateFactory();
-        using HttpClient client = CreateClient(factory, "customer-a");
-
-        HttpResponseMessage response = await client.GetAsync("/api/customer/ping");
-
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using JsonDocument body = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync());
+        Assert.Equal(83, body.RootElement.GetProperty("tenantId").GetInt64());
+        Assert.True(body.RootElement.GetProperty("isReference").GetBoolean());
+        Assert.True(body.RootElement.GetProperty("isReadOnly").GetBoolean());
     }
 
     [Fact]
@@ -111,7 +100,8 @@ public sealed class AuthorizationEndpointTests
         using WebApplicationFactory<Program> factory = CreateFactory();
         using HttpClient client = CreateClient(factory, "customer-a");
 
-        HttpResponseMessage response = await client.PostAsync("/api/tenant/heartbeat", null);
+        HttpResponseMessage response = await client.PostAsync("/api/v1/auth/sign-out", content: null);
+
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 

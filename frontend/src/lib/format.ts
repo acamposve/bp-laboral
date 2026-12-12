@@ -53,3 +53,20 @@ export function formatDate(value: string | null | undefined): string {
 export function formatBytes(value: number | string): string {
   return `${countFormatter.format(Number(value))} B`;
 }
+
+/**
+ * Spanish label for a `CatalogType` name reported by the server. The set of types is never
+ * enumerated in the client contract (`catalogType` is a plain string), so the screens derive the
+ * available types from the server response and use this map only for the readable text; an unknown
+ * name falls back to the raw value instead of inventing a category.
+ */
+const CATALOG_TYPE_LABELS: Record<string, string> = {
+  Competency: "Competencias",
+  Glossary: "Glosario",
+  ProductService: "Productos y servicios",
+  Sector: "Sectores",
+};
+
+export function catalogTypeLabel(value: string): string {
+  return CATALOG_TYPE_LABELS[value] ?? value;
+}

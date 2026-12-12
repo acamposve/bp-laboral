@@ -9,8 +9,12 @@ using Microsoft.OpenApi;
 var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
 
-// MVC with global antiforgery validation for every unsafe HTTP method. Controllers may opt
-// out only where a protocol explicitly requires it (none in Slice 1).
+// API-only application (UI-6 is complete: no Razor view remains to render), with global
+// antiforgery validation for every unsafe HTTP method. AddControllers() alone is not enough: the
+// [ValidateAntiForgeryToken] filter is a ViewFeatures service, so without the MVC view services
+// registered the attribute throws at request time instead of validating the token. Registering the
+// services costs nothing now that no view exists, and the global filter keeps CSRF enforced even
+// for a future action that forgets the attribute.
 builder.Services.AddControllersWithViews(options =>
     options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
 
@@ -96,10 +100,6 @@ app.UseAuthorization();
 app.MapStaticAssets().AllowAnonymous();
 app.MapControllers();
 app.MapOpenApi("/api/v1/openapi/{documentName}.json");
-app.MapControllerRoute(
-    name: "default",
-    pattern: "{controller=Home}/{action=Index}/{id?}")
-    .WithStaticAssets();
 // A-004 SPA shell: same-origin static React app, anonymous shell; data endpoints stay default-deny.
 app.MapFallbackToFile("/app", "app/index.html").AllowAnonymous();
 app.MapFallbackToFile("/app/{*path:nonfile}", "app/index.html").AllowAnonymous();

@@ -62,7 +62,7 @@
 | Salary bands, results, indicators, percentiles | D-04 | “Percentile” is a quartile bucket of `paqueteanual`; rounding/indicator rules are not approved | Schemas, golden-master cases, synthetic capture; no calculation claim |
 | Benefits calculations | D-04 | `total`/`diferencia` are computed only on screen; old/new models conflict | Level/period/catalog model; no calculation |
 | Performance scoring/categories/increases | D-04 | Categories are placeholders; 42/43 competency scores are null; weights/increase rules unresolved | Competency/objective/task model; no scoring or increase workflow |
-| Production deployment/cutover | D-08 | Hosting, RPO/RTO, retention, queue/session/cache undecided | Local/CI/staging only; no production access |
+| Production deployment/cutover | D-08 (resolved 2026-12-12), **G-EVID open** | Operating parameters decided; the production-load authorization is not | Local/CI/staging only; no production access |
 | **Slice 1 — company, identity/session, authorization, tenancy, catalogs** | **None** | D-01/D-06/D-07 resolved; scope fixed in §4.2 | **Delivered 2026-12-10 (T1-01…T1-16; closure evidence `docs/migration/SLICE1_CLOSURE_2026-12-10.md`); open: T-3 glossary/D-06 owner decision, retention deferred to D-08** |
 | **Slice 2 — departments/scales/jobs/valuation** | None for score/grade; D-04 only for bands/consumers | D-02/D-03/D-06 resolved; canonical correction fixed in §3.9 | Start after Slice 1; score/grade/provenance work is authorized |
 
@@ -740,7 +740,7 @@ A slice is not accepted until the owner signs: domain rules, authorization polic
 | **D-05** | Monthly income vs annual package; salary-frequency conversions | **Open** | S3 salary components/factor/currency | Schema/staging and import plumbing; not component semantics |
 | **D-06** | Shared catalog visibility/mutation for tenant `83`; classification/disposition of tenants `0`/`1` | **Approved 2026-12-08** — `83` operational rows and `0`/`1` are admin-only test/reference data; only the four shared catalogs are customer-readable; incomplete `83` accounts get no broad access; no customer flow mixes reference data | S1 tenancy/catalogs; S3–S5 reference/test rows | Customer tenants, explicit reference kind, catalog registry, cross-tenant tests |
 | **D-07** | Exact legacy permission-to-policy mapping and trial/registration behavior | **Approved 2026-12-08** — resource/action policies with default deny replace the 30-flag model; 30 flags are mapping input only; trial is least-privilege, server-enforced, with session rotation/antiforgery/rehash | S1 authorization/registration | 30-column mapping catalog, policy scaffolding, default deny |
-| **D-08** | Production hosting, deployment, queue/session/cache, retention, RPO/RTO | **Open** | Production deployment/cutover; non-functional acceptance | Local Aspire, CI, staging design |
+| **D-08** | Production hosting, deployment, queue/session/cache, retention, RPO/RTO | **Resolved 2026-12-12** (operating values in F10) | Production deployment/cutover; non-functional acceptance | Local Aspire, CI, staging design; DigitalOcean droplet, RPO 15 d, RTO 4 h, retention 7 d, USD 20/month, on-call A. Campos Velazquez (`CUTOVER_RUNBOOK.md` §6) |
 
 ### 6.2 Constitution-derived gates
 
@@ -777,18 +777,20 @@ This applies to every gate in §6.1 and §6.2 (`D-01`–`D-08`, `G-EVID`, `G-FRE
 | Table dispositions, tenant `83`/`0`/`1`, 30-flag mapping | **Yes** | Per 2026-12-08 decisions; all 30 values preserved as mapping input; no flat-flag authority |
 | Canonical score/grade, re-grade, provenance | **Yes** | D-02/D-03 resolved; server recompute, cargo-company scale, transactions/audit per §3.9 |
 | Payroll/bands/benefits/performance formulas | **No** | D-04/D-05 open; schema/model/capture allowed, no formula or parity claim |
-| Production data load or cutover | **No** | G-EVID + D-08 + production authorization required; no production writes |
+| Production data load or cutover | **No** | D-08 is resolved (2026-12-12), but G-EVID and the production authorization are still missing; no production writes |
 
-### 6.6 Open owner decisions recorded by the React UI phases (F4–F8)
+### 6.6 Owner decisions taken by the React UI phases (F4–F10)
 
-The React UI phases (`A-004`/UI-6) retired every Razor screen that had an `/api/v1` replacement. Two sections remain server-rendered on purpose, and each one needs an owner input before it can move. Neither is a defect and neither is closed by this plan:
+The React UI phases (`A-004`/UI-6) retired every Razor screen. F4–F9 left two sections server-rendered because each needed an owner decision; **F10 closes both**, so the whole product UI is React and no Razor view remains.
 
-| ID | Open question | Why it cannot be decided by an implementation agent | Current state |
+**Status update (F10, 2026-12-12).** The owner approved both decisions in this turn. The table below is the decision record; the "Implemented state" column describes what shipped.
+
+| ID | Decision | Scope of the approval | Implemented state |
 |---|---|---|---|
-| **R-83** | Should reference-data administration (the four shared catalogs of tenant `83`) be writable through `/api/v1`? | `ReferenceTenantWriteGuardMiddleware` refuses **every** `/api/v1` write whose active tenant is `83`/`0`/`1` (A-003/D-06, fail-closed). Moving that screen to React would either bypass the guard for a platform administrator or require an approved, narrowly scoped exception — an authorization-policy change, which §5 and §9 rule 7 reserve for the owner. | **Blocked, fail-closed.** The screen stays Razor at `/admin/referencia`; no `/api/v1` reference-data surface exists (pinned by `ApiV1GovernanceTests`). The guard keeps refusing `83`/`0`/`1` for all commands (pinned by `ApiV1CommandEndpointTests`). |
-| **R-ACC** | Should the account screen expose profile/e-mail/password changes? | No use case exists: there is no profile-update or password-change service, and a self-service password change is a security-sensitive addition (re-authentication, session rotation, audit) that needs an approved specification. | **Blocked, no workaround.** `/app/cuenta` shows the effective session read-only; the Razor `/cuenta/perfil` page stays as the only profile view. Pinned by `ApiV1GovernanceTests`. |
+| **R-83** | Reference-data administration of tenant `83` **is** writable through `/api/v1` | Narrow exception (2026-12-12): only `/api/v1/reference-data*`, only tenant `83`, only a `PlatformAdmin` principal, with `X-CSRF-TOKEN`, explicit `ReferenceData.*` policies and server-side tenant resolution | Implemented: `ApiV1ReferenceDataController`, `ReferenceTenantWriteGuardMiddleware.IsApprovedReferenceDataWrite`, React screen `/app/referencia`. Tenants `0`/`1` and every other `/api/v1` write stay fail-closed; the Razor screen and the legacy `/api/admin/reference-catalogs` form API are deleted |
+| **R-ACC** | The account owner **may** change their e-mail and password | Self-scoped only (2026-12-12): the caller supplies no user id, both mutations require the current password, the security stamp rotates so other sessions are revoked, and the audit records the action without the address | Implemented: `IAccountProfileService`, `ApiV1AccountController`, React screen `/app/cuenta`; the Razor account views are deleted |
 
-Both gaps are visible to users as explicit limitation notes in the SPA, never as a broken action.
+Neither decision widened the write guard: the R-83 exemption is checked by three independent conditions (exact path prefix, tenant 83 only, PlatformAdmin role), and the R-ACC surface is self-scoped and password-gated. Both are covered by tests in ApiV1ImportHttpTests (guard matrix) and the new account/reference-data endpoint tests.
 
 ---
 

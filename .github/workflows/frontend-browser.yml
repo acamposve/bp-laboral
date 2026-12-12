@@ -88,6 +88,22 @@ jobs:
         with:
           dotnet-version: "11.0.x"
 
+      # UI-6 is complete: the product UI is the React SPA, and the Web project copies
+      # frontend/dist into its web root only when dist exists. The browser job therefore builds it,
+      # with the same fail-closed Node pin as the toolchain job (ADR 0003 rule 3).
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: frontend/.nvmrc
+
+      - name: Install frontend dependencies (npm ci, lockfile enforced)
+        working-directory: frontend
+        run: npm ci
+
+      - name: Build frontend (Vite → frontend/dist, copied into the web root by the Web build)
+        working-directory: frontend
+        run: npm run build
+
       - name: Restore (locked)
         run: dotnet restore BPlaboral.slnx --locked-mode
         env:

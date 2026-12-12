@@ -37,6 +37,173 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/account/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiAccountProfileView"];
+                        "application/json": components["schemas"]["ApiAccountProfileView"];
+                        "text/json": components["schemas"]["ApiAccountProfileView"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ApiAccountEmailRequest"];
+                    "text/json": components["schemas"]["ApiAccountEmailRequest"];
+                    "application/*+json": components["schemas"]["ApiAccountEmailRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiAccountCredentialChanged"];
+                        "application/json": components["schemas"]["ApiAccountCredentialChanged"];
+                        "text/json": components["schemas"]["ApiAccountCredentialChanged"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ApiAccountPasswordRequest"];
+                    "text/json": components["schemas"]["ApiAccountPasswordRequest"];
+                    "application/*+json": components["schemas"]["ApiAccountPasswordRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiAccountCredentialChanged"];
+                        "application/json": components["schemas"]["ApiAccountCredentialChanged"];
+                        "text/json": components["schemas"]["ApiAccountCredentialChanged"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/csrf": {
         parameters: {
             query?: never;
@@ -111,6 +278,60 @@ export interface paths {
                 };
                 /** @description Unauthorized */
                 401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ApiRegisterRequest"];
+                    "text/json": components["schemas"]["ApiRegisterRequest"];
+                    "application/*+json": components["schemas"]["ApiRegisterRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiSessionView"];
+                        "application/json": components["schemas"]["ApiSessionView"];
+                        "text/json": components["schemas"]["ApiSessionView"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -2261,6 +2482,243 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reference-data/types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiReferenceCatalogTypes"];
+                        "application/json": components["schemas"]["ApiReferenceCatalogTypes"];
+                        "text/json": components["schemas"]["ApiReferenceCatalogTypes"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reference-data": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    type?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiReferenceCatalogList"];
+                        "application/json": components["schemas"]["ApiReferenceCatalogList"];
+                        "text/json": components["schemas"]["ApiReferenceCatalogList"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ApiReferenceCatalogCreateRequest"];
+                    "text/json": components["schemas"]["ApiReferenceCatalogCreateRequest"];
+                    "application/*+json": components["schemas"]["ApiReferenceCatalogCreateRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiReferenceCatalogItemView"];
+                        "application/json": components["schemas"]["ApiReferenceCatalogItemView"];
+                        "text/json": components["schemas"]["ApiReferenceCatalogItemView"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reference-data/{itemId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    itemId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ApiReferenceCatalogRenameRequest"];
+                    "text/json": components["schemas"]["ApiReferenceCatalogRenameRequest"];
+                    "application/*+json": components["schemas"]["ApiReferenceCatalogRenameRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiReferenceCatalogItemView"];
+                        "application/json": components["schemas"]["ApiReferenceCatalogItemView"];
+                        "text/json": components["schemas"]["ApiReferenceCatalogItemView"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/reference-data/{itemId}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    itemId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiReferenceCatalogItemView"];
+                        "application/json": components["schemas"]["ApiReferenceCatalogItemView"];
+                        "text/json": components["schemas"]["ApiReferenceCatalogItemView"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reference-data/{itemId}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    itemId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiReferenceCatalogItemView"];
+                        "application/json": components["schemas"]["ApiReferenceCatalogItemView"];
+                        "text/json": components["schemas"]["ApiReferenceCatalogItemView"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/session": {
         parameters: {
             query?: never;
@@ -2692,6 +3150,30 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        ApiAccountCredentialChanged: {
+            profile: components["schemas"]["ApiAccountProfileView"];
+            csrfToken: string;
+        };
+        ApiAccountEmailRequest: {
+            currentPassword: string;
+            email: string;
+        };
+        ApiAccountPasswordRequest: {
+            currentPassword: string;
+            newPassword: string;
+        };
+        ApiAccountProfileView: {
+            /** Format: int64 */
+            userId: number | string;
+            email: string;
+            role: string;
+            status: string;
+            isTrial: boolean;
+            trialEndsAtUtc: string | null;
+            /** Format: int64 */
+            tenantId: number | string;
+            tenantKind: string;
+        };
         ApiAssignParentRequest: {
             /** Format: int64 */
             parentJobId?: (number | string | (null)) | null;
@@ -3085,6 +3567,32 @@ export interface components {
         ApiRateTaskRequest: {
             /** Format: int32 */
             quality?: number | string;
+        };
+        ApiReferenceCatalogCreateRequest: {
+            catalogType: string;
+            name: string;
+            isShared: boolean;
+        };
+        ApiReferenceCatalogItemView: {
+            /** Format: int64 */
+            id: number | string;
+            catalogType: string;
+            name: string;
+            isShared: boolean;
+            isActive: boolean;
+        };
+        ApiReferenceCatalogList: {
+            items: components["schemas"]["ApiReferenceCatalogItemView"][];
+        };
+        ApiReferenceCatalogRenameRequest: {
+            name: string;
+        };
+        ApiReferenceCatalogTypes: {
+            items: string[];
+        };
+        ApiRegisterRequest: {
+            email: string;
+            password: string;
         };
         ApiRenameRequest: {
             name: string;

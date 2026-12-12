@@ -41,7 +41,14 @@ describe("F5 workspace pages", () => {
     expect(screen.getByText("Cliente")).toBeInTheDocument();
     expect(screen.getByRole("rowheader", { name: "Departments.Manage" })).toBeInTheDocument();
     expect(screen.getByText("Gestionar los departamentos.")).toBeInTheDocument();
-    expect(screen.getByText(/la edición del perfil y el cambio de contraseña/)).toBeInTheDocument();
+    // R-ACC: the account screen now reads the server profile and offers the two credential forms.
+    expect(await screen.findByText("usuario@example.invalid")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Cambio de correo electrónico" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Cambio de contraseña" }),
+    ).toBeInTheDocument();
     expect((await runAxe(container)).violations).toEqual([]);
   });
 

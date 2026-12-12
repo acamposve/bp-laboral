@@ -89,6 +89,22 @@ public static class SecurityStampValidator
         }
     }
 
+    /// <summary>
+    /// Drops the cached stamp for a user whose stamp just rotated.
+    /// </summary>
+    /// <remarks>
+    /// The cache exists to keep the check off the database hot path, so it holds the *previous*
+    /// stamp for up to <see cref="CacheDuration"/>. Without this call, a request that legitimately
+    /// rotated the stamp and re-issued its own ticket (R-ACC: the owner changes their own password
+    /// or e-mail) would be compared against the cached old value and rejected — logging out the very
+    /// person who made the change. Whoever rotates a stamp for a session that must survive calls
+    /// this immediately afterwards.
+    /// </remarks>
+    public static void Invalidate(IMemoryCache cache, long userId)
+    {
+        cache.Remove($"security-stamp:{userId.ToString(CultureInfo.InvariantCulture)}");
+    }
+
     private static void Reject(CookieValidatePrincipalContext context, IMemoryCache cache, string cacheKey)
     {
         cache.Remove(cacheKey);

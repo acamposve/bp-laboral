@@ -5,7 +5,7 @@
 | Status | **Approved baseline (T0-12-ROUTES-001) — implemented and tested** |
 | Date | 2026-12-05 |
 | Scope | Legacy HTTP route entrypoints observed in `Legacy/app`, `layouts/menu.php`, `layouts/menu2.php`, and the `menu*` table URLs |
-| Target-route status | **Approved baseline 2026-12-06 (T0-12-ROUTES-001); 18 routes with explicit D-06/D-07 or tenant 0/83 dependencies remain policy-deferred** |
+| Target-route status | **Approved baseline 2026-12-06 (T0-12-ROUTES-001); 18 routes with explicit D-06/D-07 or tenant 0/83 dependencies remain policy-deferred. F10 (2026-12-12): every Razor target was repointed to its terminal `/app` route because UI-6 is complete — no redirect names a deleted screen** |
 | Related | `MIGRATION_PLAN.md` §2.8 and Appendix E; `TASK_BACKLOG.md` T0-12 |
 | Approval | **T0-12-ROUTES-001** — Alex Campos Velazquez, 2026-12-06; inventory SHA `8decf40ca3e4793cde6f0921c18132aad36d3575` |
 | Changes authorised | None to source, schema, `.NET` projects, or production |
@@ -46,11 +46,11 @@ Counts are derived from the table below; they are provisional and do not authori
 | ID | Legacy path and query/action variants | Target area / slice | Proposed target route or disposition | Redirect type | Query-string / action handling | Auth / tenant notes | Approval status |
 |---|---|---|---|---|---|---|---|
 
-| R-001 | `/` (Legacy/app/index.php) | S0 Foundation | Redirect → `/cuenta/iniciar-sesion` | 302 | None; drop unknown query parameters | Public; legacy redirects to login | **Approved — T0-12-ROUTES-001** |
-| R-002 | `/login/` | S1 Auth | Redirect → `/cuenta/iniciar-sesion` | 302 | None; POST body `email`, `password` becomes form body | Public; add throttling, lockout, status check, session rotation | **Approved — T0-12-ROUTES-001** |
-| R-003 | `/registration/` | S1 Auth | Redirect → `/cuenta/registro` | 302 | None; POST body becomes form body | Public; trial/registration policy blocked by D-07 | **Approved — T0-12-ROUTES-001 (policy deferred)** |
-| R-004 | `/layouts/logout` | S1 Auth | Redirect → `/cuenta/salir` | 302 | None; target should be POST + antiforgery | Session required; legacy logout is GET | **Approved — T0-12-ROUTES-001** |
-| R-005 | `/destroy_session.php` | S1 Auth | Redirect → `/cuenta/salir` | 302 | None | Session required; legacy direct session destruction | **Approved — T0-12-ROUTES-001** |
+| R-001 | `/` (Legacy/app/index.php) | S0 Foundation | Redirect → `/app/sesion` | 302 | None; drop unknown query parameters | Public; legacy redirects to login | **Approved — T0-12-ROUTES-001** |
+| R-002 | `/login/` | S1 Auth | Redirect → `/app/sesion` | 302 | None; POST body `email`, `password` becomes form body | Public; add throttling, lockout, status check, session rotation | **Approved — T0-12-ROUTES-001** |
+| R-003 | `/registration/` | S1 Auth | Redirect → `/app/registro` | 302 | None; POST body becomes form body | Public; trial/registration policy blocked by D-07 | **Approved — T0-12-ROUTES-001 (policy deferred)** |
+| R-004 | `/layouts/logout` | S1 Auth | Redirect → `/app/sesion` (the SPA signs out with `POST /api/v1/auth/sign-out`) | 302 | None; target should be POST + antiforgery | Session required; legacy logout is GET | **Approved — T0-12-ROUTES-001** |
+| R-005 | `/destroy_session.php` | S1 Auth | Redirect → `/app/sesion` (the SPA signs out with `POST /api/v1/auth/sign-out`) | 302 | None | Session required; legacy direct session destruction | **Approved — T0-12-ROUTES-001** |
 | R-006 | `/dashboard/` | S1 Company | Redirect → `/app/panel` | 302 | None | Session required; tenant from session `id_empresa` | **Approved — T0-12-ROUTES-001** |
 | R-007 | `/insert-empresa/` | S1 Company | Redirect → `/empresa/registro` | 302 | None; preserve only safe return target if approved | Session required; tenant `0`/unassigned onboarding, D-06 | **Approved — T0-12-ROUTES-001 (policy deferred)** |
 | R-008 | `/insert-empresa/saveempresa.php` (POST) | S1 Company | Redirect → `/empresa/registro` (POST target) | 302 after POST | Form body only; reject GET; drop flash query flags | Session + tenant `0`; target must be transactional and CSRF-protected | **Approved — T0-12-ROUTES-001 (policy deferred)** |
@@ -60,8 +60,8 @@ Counts are derived from the table below; they are provisional and do not authori
 | R-012 | `/usuarios/` | S1 Users | Redirect → `/app/administracion` | 302 | None | Session + `p_usuarios`; tenant-scoped list | **Approved — T0-12-ROUTES-001** |
 | R-013 | `/usuarios/save.php` (POST) | S1 Users | Redirect → `/app/administracion` (POST target) | 302 after POST | Form body only; `id` as path/body; reject `deleteid` GET | Session + `p_usuarios`; legacy IDOR/no tenant predicate must be fixed | **Approved — T0-12-ROUTES-001** |
 | R-014 | `/usuarios/data_permisos.php` (POST `id`) | S1 Users | Direct → `/app/administracion` (partial/JSON; the React administration screen is the destination and per-user permission editing does not exist because permissions are policy-derived, T1-08) | N/A — direct target | `id` in body; validate integer/tenant; no arbitrary column selection | Session + `p_usuarios`; return only authorized permission data | **Approved — T0-12-ROUTES-001** |
-| R-015 | `/perfil-usuario/` | S1 Users | Redirect → `/cuenta/perfil` | 302 | None | Session required; self-service tenant scope | **Approved — T0-12-ROUTES-001** |
-| R-016 | `/perfil-usuario/save.php` (POST) | S1 Users | Redirect → `/cuenta/perfil` (POST target) | 302 after POST | Form body only; reject GET | Session; no cross-tenant user ID accepted | **Approved — T0-12-ROUTES-001** |
+| R-015 | `/perfil-usuario/` | S1 Users | Redirect → `/app/cuenta` | 302 | None | Session required; self-service tenant scope | **Approved — T0-12-ROUTES-001** |
+| R-016 | `/perfil-usuario/save.php` (POST) | S1 Users | Redirect → `/app/cuenta` (the POST form is retired: the React screen calls `PUT /api/v1/account/email`) | 302 after POST | Form body only; reject GET | Session; no cross-tenant user ID accepted | **Approved — T0-12-ROUTES-001** |
 | R-017 | `/actividades/` | S1 Catalogs | Redirect → `/catalogos/actividades` | 302 | None | Session + `p_setup`; shared `83` or tenant query | **Approved — T0-12-ROUTES-001 (policy deferred)** |
 | R-018 | `/actividades/save.php` (POST) | S1 Catalogs | Redirect → `/catalogos/actividades` (POST target) | 302 after POST | Form body only; drop flash flags | Session + `p_setup`; shared-catalog mutation policy D-06 | **Approved — T0-12-ROUTES-001 (policy deferred)** |
 | R-019 | `/sectores/` | S1 Catalogs | Redirect → `/catalogos/sectores` | 302 | None | Session + `p_setup`; shared `83` or tenant query | **Approved — T0-12-ROUTES-001 (policy deferred)** |
@@ -167,9 +167,9 @@ Counts are derived from the table below; they are provisional and do not authori
 - **Unscoped/IDOR:** legacy endpoint accepts object IDs without a tenant predicate; target must add tenant authorization and tests.
 - **Public upload path:** legacy serves files under the web root; target must store outside the web root with randomized names and authorization.
 
-## Retired Razor screens mapped to React routes (F4–F7)
+## Retired Razor screens mapped to React routes (F4–F10)
 
-The 100 approved rows above are the legacy→new contract and are unchanged in count. The Razor screens built during Slice 1 were themselves retired as their React replacements shipped (constitution §8, A-004/UI-6). `ReactRouteRedirects` holds the old→new map with a permanent redirect per retired route, and the rows whose target was an old Razor screen were repointed to the React route in a single hop. The React destinations referenced by that map are: `/app/panel`, `/app/estructura`, `/app/valoracion`, `/app/bandas`, `/app/resultados`, `/app/operaciones`, `/app/beneficios`, `/app/desempeno`, `/app/empresa`, `/app/empresa/onboarding`, `/app/administracion`, `/app/catalogos`, `/app/catalogos/enlaces`, `/app/catalogos/glosario`, `/app/documentos`, `/app/importaciones` and `/app/cuenta`. A retired screen never appears as a redirect target, and no row points at another redirect.
+The 100 approved rows above are the legacy→new contract and are unchanged in count. The Razor screens built during Slice 1 were themselves retired as their React replacements shipped (constitution §8, A-004/UI-6). `ReactRouteRedirects` holds the old→new map with a permanent redirect per retired route, and the rows whose target was an old Razor screen were repointed to the React route in a single hop. The React destinations referenced by that map are: `/app/panel`, `/app/estructura`, `/app/valoracion`, `/app/bandas`, `/app/resultados`, `/app/operaciones`, `/app/beneficios`, `/app/desempeno`, `/app/empresa`, `/app/empresa/onboarding`, `/app/administracion`, `/app/catalogos`, `/app/catalogos/enlaces`, `/app/catalogos/glosario`, `/app/documentos`, `/app/importaciones` and `/app/cuenta`. A retired screen never appears as a redirect target, and no row points at another redirect. F10 completed the retirement, so the map also answers the last Razor screens — `/cuenta/iniciar-sesion` → `/app/sesion`, `/cuenta/registro` → `/app/registro`, `/cuenta/acceso-denegado` → `/app/acceso-denegado`, `/cuenta/perfil` → `/app/cuenta`, `/admin/referencia` → `/app/referencia` and `/Home/Privacy` → `/app/privacidad` — and those destinations are part of the React route set: `/app/sesion`, `/app/registro`, `/app/acceso-denegado`, `/app/cuenta`, `/app/referencia` and `/app/privacidad`.
 
 ## Open route decisions (owner + T0-12)
 

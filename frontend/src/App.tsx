@@ -9,7 +9,11 @@ import {
   ResultsPage,
   ValuationPage,
 } from "./pages/DomainPages";
+import { AccessDeniedPage } from "./pages/AccessDeniedPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
+import { PrivacyPage } from "./pages/PrivacyPage";
+import { ReferenceDataPage } from "./pages/ReferenceDataPage";
+import { RegisterPage } from "./pages/RegisterPage";
 import { SignInPage } from "./pages/SignInPage";
 import { TenantContextPage } from "./pages/TenantContextPage";
 import { DocumentsPage, ImportsPage, OnboardingPage } from "./pages/Phase7Pages";
@@ -24,6 +28,8 @@ export function App() {
           <Route path="/" element={<DashboardPage />} />
           <Route path="/panel" element={<DashboardPage />} />
           <Route path="/sesion" element={<SignInPage />} />
+          {/* R-ACC: trial self-registration, reached from the session screen. */}
+          <Route path="/registro" element={<RegisterPage />} />
           <Route path="/tenant" element={<TenantContextPage />} />
           <Route path="/estructura" element={<OrganizationPage />} />
           <Route path="/valoracion" element={<ValuationPage />} />
@@ -47,6 +53,11 @@ export function App() {
           <Route path="/empresa/onboarding" element={<OnboardingPage />} />
           <Route path="/importaciones" element={<ImportsPage />} />
           <Route path="/documentos" element={<DocumentsPage />} />
+          {/* R-83: the reference-data screen that replaces the retired Razor page; R-ACC: the
+              denied-access explanation and the static privacy note. */}
+          <Route path="/referencia" element={<ReferenceDataPage />} />
+          <Route path="/acceso-denegado" element={<AccessDeniedPage />} />
+          <Route path="/privacidad" element={<PrivacyPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>

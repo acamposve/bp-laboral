@@ -85,6 +85,17 @@ public static class ReactRouteRedirects
         new("/catalogos/documentos", "/app/documentos"),
         // F7: the shared-catalog screen was already rendered by /app/catalogos since F5.
         new("/catalogos/compartidos", "/app/catalogos"),
+
+        // F10 (UI-6 completed): the last Razor screens retire, so authentication, registration,
+        // the account screen, the reference-data administration and the privacy page all have a
+        // React destination. A challenge or an access-denied answer now points at those routes
+        // (SecurityServiceCollectionExtensions), so a bookmarked Razor URL lands on the SPA.
+        new("/cuenta/iniciar-sesion", "/app/sesion"),
+        new("/cuenta/registro", "/app/registro"),
+        new("/cuenta/acceso-denegado", "/app/acceso-denegado"),
+        new("/cuenta/perfil", "/app/cuenta"),
+        new("/admin/referencia", "/app/referencia"),
+        new("/Home/Privacy", "/app/privacidad"),
     ];
 
     /// <summary>

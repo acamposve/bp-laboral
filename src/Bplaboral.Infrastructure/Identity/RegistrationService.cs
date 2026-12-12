@@ -35,7 +35,7 @@ public sealed class RegistrationService : IRegistrationService
         string password,
         CancellationToken cancellationToken = default)
     {
-        if (!IsValidEmail(email))
+        if (!EmailPolicy.IsAcceptable(email))
         {
             return new RegistrationResult(RegistrationOutcome.InvalidEmail, null);
         }
@@ -45,7 +45,7 @@ public sealed class RegistrationService : IRegistrationService
             return new RegistrationResult(RegistrationOutcome.WeakPassword, null);
         }
 
-        string normalizedEmail = email.Trim().ToLowerInvariant();
+        string normalizedEmail = EmailPolicy.Normalize(email);
         bool duplicate = await this.context.AppUsers
             .IgnoreQueryFilters()
             .AnyAsync(user => user.NormalizedEmail == normalizedEmail, cancellationToken);
@@ -83,21 +83,4 @@ public sealed class RegistrationService : IRegistrationService
         });
     }
 
-    private static bool IsValidEmail(string email)
-    {
-        if (string.IsNullOrWhiteSpace(email) || email.Length > 320)
-        {
-            return false;
-        }
-
-        try
-        {
-            var address = new System.Net.Mail.MailAddress(email.Trim());
-            return string.Equals(address.Address, email.Trim(), StringComparison.OrdinalIgnoreCase);
-        }
-        catch (FormatException)
-        {
-            return false;
-        }
-    }
 }

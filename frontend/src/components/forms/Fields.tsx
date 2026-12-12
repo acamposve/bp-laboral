@@ -63,7 +63,7 @@ export function TextField({
 }: BaseFieldProps & {
   value: string;
   onChange: (value: string) => void;
-  type?: "text" | "date";
+  type?: "text" | "date" | "email";
   maxLength?: number;
   autoComplete?: string;
 }) {
@@ -76,6 +76,45 @@ export function TextField({
         type={type}
         value={value}
         maxLength={maxLength}
+        autoComplete={autoComplete}
+        required={required}
+        aria-required={required}
+        disabled={disabled}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={describedBy(id, hint, error)}
+        onChange={(event) => onChange(event.target.value)}
+      />
+    </FieldShell>
+  );
+}
+
+/**
+ * Password control with the same accessibility contract as {@link TextField}. The value is never
+ * prefilled, echoed or persisted; `autoComplete` distinguishes the current credential from a new
+ * one so password managers behave.
+ */
+export function PasswordField({
+  label,
+  value,
+  onChange,
+  hint,
+  error,
+  required,
+  disabled,
+  autoComplete = "new-password",
+}: BaseFieldProps & {
+  value: string;
+  onChange: (value: string) => void;
+  autoComplete?: "current-password" | "new-password";
+}) {
+  const id = useId();
+  return (
+    <FieldShell id={id} label={label} hint={hint} error={error} required={required}>
+      <input
+        id={id}
+        className="text-input"
+        type="password"
+        value={value}
         autoComplete={autoComplete}
         required={required}
         aria-required={required}

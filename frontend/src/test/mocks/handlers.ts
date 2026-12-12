@@ -54,7 +54,8 @@ const ALL_MANAGE_PERMISSIONS = [
   "Valuation.Manage",
 ];
 
-function syntheticSession(overrides: SessionOverrides = {}) {
+/** Synthetic session fixture; exported so tests can re-answer `/session` after a refresh. */
+export function syntheticSession(overrides: SessionOverrides = {}) {
   return {
     identity: { userId: 1, displayName: "Usuario sintético", roles: ["TenantAdmin"] },
     tenant: {
@@ -93,6 +94,50 @@ function requireCsrf(request: Request): Response | null {
     ? null
     : HttpResponse.json({ title: "CSRF", status: 400, detail: "Token ausente." }, { status: 400 });
 }
+
+/** Sanitized problem with a `code` extension, as the R-ACC/R-83 commands answer it. */
+function problem(status: number, code: string, title = "Solicitud no válida"): Response {
+  return HttpResponse.json({ title, status, code }, { status });
+}
+
+/** Synthetic self-profile of the signed-in session (A-002: invented values, no real person). */
+const syntheticProfile = {
+  userId: 1,
+  email: "usuario@example.invalid",
+  role: "TenantAdmin",
+  status: "Active",
+  isTrial: false,
+  trialEndsAtUtc: null,
+  tenantId: 1000,
+  tenantKind: "Customer",
+};
+
+/** Synthetic shared reference catalogs of tenant 83 (R-83); one row of each catalog type. */
+const referenceCatalogItems = [
+  {
+    id: 100,
+    catalogType: "Competency",
+    name: "Competencia sintética",
+    isShared: true,
+    isActive: true,
+  },
+  { id: 101, catalogType: "Sector", name: "Sector sintético", isShared: true, isActive: true },
+  {
+    id: 201,
+    catalogType: "Sector",
+    name: "Sector inactivo sintético",
+    isShared: true,
+    isActive: false,
+  },
+  {
+    id: 102,
+    catalogType: "ProductService",
+    name: "Producto sintético",
+    isShared: true,
+    isActive: true,
+  },
+  { id: 103, catalogType: "Glossary", name: "Glosario sintético", isShared: false, isActive: true },
+];
 
 /** `UserRole` is numeric on the wire; `ApiUserView` reports the role name. */
 const USER_ROLE_NAMES: Record<string, string> = {
@@ -221,6 +266,124 @@ export const handlers = [
   http.post(`${base}/api/v1/auth/sign-out`, () => {
     signedIn = false;
     return HttpResponse.json({ csrfToken: "synthetic-csrf-token" });
+  }),
+  http.post(`${base}/api/v1/auth/register`, async ({ request }) => {
+    const csrf = requireCsrf(request);
+    if (csrf) return csrf;
+    const body = (await request.json()) as { email?: string; password?: string };
+    const email = body.email ?? "";
+    if (!email.includes("@")) return problem(400, "invalid_email", "Correo no válido");
+    if (email === "duplicado@example.invalid") {
+      return problem(400, "duplicate_email", "Correo ya registrado");
+    }
+    if ((body.password ?? "").length < 12) {
+      return problem(400, "weak_password", "Contraseña no válida");
+    }
+    signedIn = true;
+    // A trial registration issues a session with the same shape as sign-in (201 Created).
+    return HttpResponse.json(syntheticSession(sessionOverrides), { status: 201 });
+  }),
+
+  // ------------------------------------------------------------ R-ACC account (synthetic)
+  // The mock echoes the accepted email so the screen can prove it renders the profile the server
+  // returned; it never stores credentials nor compares real passwords.
+  http.get(`${base}/api/v1/account/profile`, () =>
+    signedIn
+      ? HttpResponse.json(syntheticProfile)
+      : problem(401, "account_not_found", "Cuenta no disponible"),
+  ),
+  http.put(`${base}/api/v1/account/email`, async ({ request }) => {
+    const csrf = requireCsrf(request);
+    if (csrf) return csrf;
+    const body = (await request.json()) as { currentPassword?: string; email?: string };
+    if (body.currentPassword !== "Synthetic-Pass-123!") {
+      return problem(400, "invalid_current_password", "Contraseña actual incorrecta");
+    }
+    const email = body.email ?? "";
+    if (!email.includes("@")) return problem(400, "invalid_email", "Correo no válido");
+    if (email === "duplicado@example.invalid") {
+      return problem(400, "duplicate_email", "Correo ya registrado");
+    }
+    return HttpResponse.json({
+      profile: { ...syntheticProfile, email },
+      csrfToken: "synthetic-csrf-token",
+    });
+  }),
+  http.post(`${base}/api/v1/account/password`, async ({ request }) => {
+    const csrf = requireCsrf(request);
+    if (csrf) return csrf;
+    const body = (await request.json()) as {
+      currentPassword?: string;
+      newPassword?: string;
+    };
+    if (body.currentPassword !== "Synthetic-Pass-123!") {
+      return problem(400, "invalid_current_password", "Contraseña actual incorrecta");
+    }
+    if ((body.newPassword ?? "").length < 12) {
+      return problem(400, "weak_password", "Contraseña nueva no válida");
+    }
+    if (body.newPassword === body.currentPassword) {
+      return problem(400, "same_password", "Contraseña sin cambios");
+    }
+    return HttpResponse.json({ profile: syntheticProfile, csrfToken: "synthetic-csrf-token" });
+  }),
+
+  // ------------------------------------------------------------ R-83 reference data (synthetic)
+  // Stateless on purpose: the tests that prove the screen reloads after a mutation override the
+  // matching handlers with their own stateful fixtures. The `type` query is honoured, although the
+  // screen reads the unfiltered list to derive the type options from the server.
+  http.get(`${base}/api/v1/reference-data/types`, () =>
+    // The create form is fed from this read, so it works even when the catalog list is empty.
+    HttpResponse.json({ items: ["Competency", "Sector", "ProductService", "Glossary"] }),
+  ),
+  http.get(`${base}/api/v1/reference-data`, ({ request }) => {
+    const type = new URL(request.url).searchParams.get("type");
+    const items =
+      type === null
+        ? referenceCatalogItems
+        : referenceCatalogItems.filter((item) => item.catalogType === type);
+    return HttpResponse.json({ items });
+  }),
+  http.post(`${base}/api/v1/reference-data`, async ({ request }) => {
+    const csrf = requireCsrf(request);
+    if (csrf) return csrf;
+    const body = (await request.json()) as {
+      catalogType?: string;
+      name?: string;
+      isShared?: boolean;
+    };
+    return HttpResponse.json(
+      {
+        id: 500,
+        catalogType: body.catalogType ?? "Sector",
+        name: body.name ?? "Registro creado",
+        isShared: body.isShared ?? false,
+        isActive: true,
+      },
+      { status: 201 },
+    );
+  }),
+  http.patch(`${base}/api/v1/reference-data/:itemId`, async ({ request, params }) => {
+    const csrf = requireCsrf(request);
+    if (csrf) return csrf;
+    const body = (await request.json()) as { name?: string };
+    const item = referenceCatalogItems.find((row) => String(row.id) === String(params.itemId));
+    if (!item) return problem(404, "reference_catalog_not_found", "Registro no encontrado");
+    return HttpResponse.json({ ...item, name: body.name ?? item.name });
+  }),
+  http.post(`${base}/api/v1/reference-data/:itemId/activate`, ({ request, params }) => {
+    const csrf = requireCsrf(request);
+    if (csrf) return csrf;
+    const item = referenceCatalogItems.find((row) => String(row.id) === String(params.itemId));
+    if (!item) return problem(404, "reference_catalog_not_found", "Registro no encontrado");
+    return HttpResponse.json({ ...item, isActive: true });
+  }),
+  http.post(`${base}/api/v1/reference-data/:itemId/deactivate`, ({ request, params }) => {
+    const csrf = requireCsrf(request);
+    if (csrf) return csrf;
+    const item = referenceCatalogItems.find((row) => String(row.id) === String(params.itemId));
+    if (!item) return problem(404, "reference_catalog_not_found", "Registro no encontrado");
+    return HttpResponse.json({ ...item, isActive: false });
   }),
 
   // ------------------------------------------------------------ reads

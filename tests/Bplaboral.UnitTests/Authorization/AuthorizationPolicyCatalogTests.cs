@@ -33,9 +33,20 @@ public sealed class AuthorizationPolicyCatalogTests
     public void Navigation_items_all_name_an_existing_policy()
     {
         Assert.NotEmpty(NavigationCatalog.All);
-        Assert.All(NavigationCatalog.All, item => Assert.True(
-            PolicyCatalog.Exists(item.Policy),
-            $"Navigation policy does not exist: {item.Policy}"));
+        Assert.All(NavigationCatalog.All, item =>
+        {
+            // Two shell entries (the dashboard and the tenant context) are gated only by the
+            // session itself. "Authenticated" is a policy the security baseline registers, but it
+            // is not a resource/action pair, so it deliberately has no PolicyCatalog row; every
+            // other entry must resolve inside the closed catalog.
+            bool isSessionPolicy = string.Equals(
+                item.Policy,
+                AuthorizationPolicies.Authenticated,
+                StringComparison.Ordinal);
+            Assert.True(
+                isSessionPolicy || PolicyCatalog.Exists(item.Policy),
+                $"Navigation policy does not exist: {item.Policy}");
+        });
         Assert.Equal(
             NavigationCatalog.All.Count,
             NavigationCatalog.All.Select(item => item.Path).Distinct(StringComparer.Ordinal).Count());
