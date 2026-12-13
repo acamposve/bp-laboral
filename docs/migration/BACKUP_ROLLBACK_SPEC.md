@@ -2,32 +2,34 @@
 
 | Field | Value |
 |---|---|
-| Status | **Local drill implemented and executed (2026-12-06); production objectives decided 2026-12-12 (D-08: RPO 15 days, RTO/SLA 4 hours, retention 7 days, DigitalOcean droplet)** |
+| Status | **Local drill implemented and executed (2026-12-06); production objectives decided 2026-12-12 and recorded in the constitution by A-005 (2026-12-13) (D-08: RPO 15 days, RTO/SLA 4 hours, retention 7 days, DigitalOcean droplet)** |
 | Date | 2026-12-05 |
 | Scope | Application rollback, database/data rollback, file rollback, post-switch writes, no-dual-write enforcement, verification, and local/staging drills |
-| Related | `constitution.md:97`, `:100`, `:142-147`; `MIGRATION_PLAN.md` §3.8.1, §5.2, §6.4; `TASK_BACKLOG.md` T0-14 |
-| Gate status | T0-14 **unblocked for its objectives** (D-08 approved 2026-12-10, operating values recorded 2026-12-12 in `CUTOVER_RUNBOOK.md` §6); G-NET resolved (ADR 0002, SDK `11.0.100` / `net10.0`); D-01 remains open for schema/ETL |
+| Related | `constitution.md` §12.4 and A-005, `:97`, `:100`, `:142-147`; `MIGRATION_PLAN.md` §3.8.1, §5.2, §6.4; `TASK_BACKLOG.md` T0-14 |
+| Gate status | T0-14 **unblocked for its objectives** (D-08 approved 2026-12-10, operating values recorded 2026-12-12 in `CUTOVER_RUNBOOK.md` §6 and in `constitution.md` §12.4 by A-005, 2026-12-13); G-NET resolved (ADR 0002, SDK `11.0.100` / `net10.0`); D-01 remains open for schema/ETL |
 | Changes authorised | Local/CI synthetic drill script and test-only harness; no production data, backups, secrets, schema, or legacy evidence |
 
 > **No destructive production action.** This specification authorises local/CI drills against synthetic data only. No production backup, restore, migration, cutover, or rollback is authorised. Staging drills require explicit approval and isolated resources.
 
 > **No PII or secrets.** This document contains no real rows, names, documents, salaries, passwords, keys, connection strings, backup locations, or credentials. Checksums are described as methods, not production values.
 
-> **D-01 is open; D-08 is decided.** The production objectives are now owner-approved — DigitalOcean droplet, backup every 15 days (RPO 15 days), RTO/SLA 4 hours, 7-day retention — and are recorded in `CUTOVER_RUNBOOK.md` §6. Schema/ETL disposition (D-01) is still open, so no placeholder in this document becomes a production value because of that approval.
+> **D-01 is open; D-08 is decided.** The production objectives are now owner-approved — DigitalOcean droplet, backup every 15 days (RPO 15 days), RTO/SLA 4 hours, 7-day retention — and are recorded in `CUTOVER_RUNBOOK.md` §6 and in `constitution.md` §12.4 by A-005 (2026-12-13). The production-load/cutover authorization remains open. Schema/ETL disposition (D-01) is still open, so no placeholder in this document becomes a production value because of that approval.
 
-## 1. Approved production objectives (D-08, 2026-12-12)
+## 1. Approved production objectives (D-08, 2026-12-12; constitution A-005, 2026-12-13)
 
 | Objective | Approved value | Operational consequence |
 |---|---|---|
 | Hosting | DigitalOcean Droplet (single instance) | Rollback is "restore on the same droplet"; no managed failover or warm standby |
 | Backup cadence / RPO | Every **15 days** | Up to 15 days of writes can be lost; the 4-hour RTO restores the *system*, not that data |
 | RTO / service SLA | **4 hours** | Restore must be rehearsed against a production-sized synthetic dataset |
-| Backup retention | **7 days** | At most one or two retained backups under a 15-day cadence, so the newest backup must be verified before it is needed |
+| Backup retention | **7 days** | At most **one** retained backup under a 15-day cadence, leaving up to **eight days with no retained backup**; the newest backup must be verified before it is needed |
 | Budget ceiling | **USD 20/month** | Rules out managed replication and a second region (OPS-10) |
 | On-call / break-glass operator | **Alex Campos Velazquez** | Sole holder of the break-glass envelope; every restore described here is executed by that operator, and the credential stays in approved secret storage — never in this repository |
 
-These values are recorded in `CUTOVER_RUNBOOK.md` §6; the G-EVID production-load authorization is
-still open, so none of them authorizes a production backup or restore.
+These values are recorded in `CUTOVER_RUNBOOK.md` §6 and in `constitution.md` §12.4 by A-005
+(2026-12-13); the production-load/cutover authorization is still open, so none of them authorizes a
+production backup or restore. A-005 also marks OPS-2/3/4 (managed database, Blob storage and Key
+Vault) as superseded in effect; no replacement service is authorized by this specification.
 
 ## 2. Purpose and non-goals
 
@@ -194,7 +196,7 @@ For each migrated table:
 | **Local (Aspire)** | Full backup/restore into fresh local PostgreSQL; application rollback rehearsal; checksum verification; timed | Synthetic only | Production data/secrets; destructive host actions; exposing ports publicly |
 | **CI** | Automated ephemeral backup/restore test; migration/rollback compatibility; checksum/row-count assertions | Synthetic fixtures | Persistent state; production access; real credentials |
 | **Staging** | Approved restore/rollback rehearsal on isolated staging resources; UAT; timed RTO measurement | Synthetic or owner-approved sanitized data; no unapproved PII | Production writes; shared production secrets; destructive production actions |
-| **Production** | Only after the cutover approval (D-08 is decided; G-EVID is not); controlled runbook with backups, maintenance, observers, rollback criteria | Real data under approved policy | Unapproved destructive test; drill without backup/approval; dual writers |
+| **Production** | Only after the cutover approval (D-08 is decided and recorded in the constitution by A-005; the production-load authorization is not); controlled runbook with backups, maintenance, observers, rollback criteria | Real data under approved policy | Unapproved destructive test; drill without backup/approval; dual writers |
 
 ### 9.1 Local drill checklist
 
@@ -230,13 +232,13 @@ Until the cutover gate (G-EVID; D-08 is decided) is approved, no production rest
 | File storage failure | App rollback | Maybe | Preserve | Restore/reconcile | orphan/missing files |
 | Partial module failure | Module flag/previous artifact | Module tables only if safe | Preserve/audit | Preserve | cross-module inconsistency |
 
-## 12. RPO/RTO and retention values in the drill scripts (D-08 decided)
+## 12. RPO/RTO and retention values in the drill scripts (D-08 decided; constitution A-005)
 
 | Item | Status | Value the drill must use |
 |---|---|---|
-| Recovery point objective (RPO) | **Decided 2026-12-12** | 15 days — the drill must show that losing the last 15 days is the stated, accepted exposure |
-| Recovery time objective (RTO) | **Decided 2026-12-12** | 4 hours from incident declaration to restored service |
-| Backup frequency / retention | **Decided 2026-12-12** | A backup every 15 days, retaining **7 days** — so the drill restores the newest backup, which is the only one that will exist at runtime |
+| Recovery point objective (RPO) | **Decided 2026-12-12; constitution A-005** | 15 days — the drill must show that losing the last 15 days is the stated, accepted exposure |
+| Recovery time objective (RTO) | **Decided 2026-12-12; constitution A-005** | 4 hours from incident declaration to restored service |
+| Backup frequency / retention | **Decided 2026-12-12; constitution A-005** | A backup every 15 days, retaining **7 days** — so the drill restores the newest backup, which is the only one that will exist at runtime |
 | PITR window | **Not approved** | No point-in-time recovery is contracted under the USD 20/month ceiling; the drill must not assume one |
 | Restore target capacity | **Open — derived at first drill** | Measured on the droplet during the drill; no figure exists in this repository yet |
 | Drill cadence | **Open — owner calendar** | The operator named in §1 schedules it; the runbook requires one before cutover week |

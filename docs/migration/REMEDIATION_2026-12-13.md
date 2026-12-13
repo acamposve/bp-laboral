@@ -7,14 +7,14 @@
 | Migrations | 4 additive migrations; the solution total becomes **35** |
 | Verification | 968 backend tests (239 unit, 52 harness, 202 integration, 475 web; 0 failed, 0 skipped) and 96 frontend tests; format, drift, scanners and audit clean |
 | Data | Synthetic fixtures only. No production data, no PII, no secrets and no `Legacy/` access in this change set |
-| Owner sign-off | **None claimed.** Slice acceptance (T0-15/T3-16/T4-09/T5-12) and every production gate remain open |
+| Owner sign-off | **Governance amendment A-005 (2026-12-13)** records the owner-approved OPS-1/6/7/10 parameters. No slice acceptance (T0-15/T3-16/T4-09/T5-12) or production authorization is claimed |
 
 ## 1. Scope and source
 
 The audit reviewed the PHP→.NET/PostgreSQL migration and rejected production readiness on nine
 technical findings plus three open product/governance items. This record covers only the nine
 technical findings. It does not re-score any task unit, does not promote anything to `Done`, and
-does not close G-EVID, G-02 or D-08/OPS-1/6/7.
+does not close the production-load/cutover authorization (H-03) or the G-02 benefits-by-level implementation (H-07); the OPS-1/6/7 governance contradiction is resolved separately by amendment A-005.
 
 The three items left open for the owner are listed in §6 and were deliberately not implemented.
 
@@ -83,11 +83,10 @@ self-approved.
 | Item | State | Reason |
 |---|---|---|
 | **H-03** — operational payroll import | Open | Production load/merge is deferred pending `G-EVID` authorization; the staging path exists but was not activated |
-| **H-07** — benefits by level | Open | Blocked by the owner product decision `G-02` (row-based vs. level-based model); `G-02 A` currently re-scopes the benefit matrix to period rows |
-| **H-06/M-15** — governance | Open | `constitution.md` `OPS-1/6/7` (Azure, RPO ≤ 15 min, 35-day PITR) and `CUTOVER_RUNBOOK.md` (DigitalOcean, 15-day RPO, 7-day retention) disagree; resolving it needs an owner amendment, not a code change |
+| **H-07** — benefits by level | Open | The owner has authorized benefits-by-level as the next step, but the implementation has not started, no acceptance exists and the `G-02 A` record still describes the row-based scope until the owner records the replacement decision |
+| **H-06/M-15** — governance | **Resolved by A-005 (2026-12-13)** | `constitution.md` now records OPS-1 (DigitalOcean, USD 20/month, named operator), OPS-6 (RPO 15 days / RTO 4 h) and OPS-7 (7-day retention, no WAL/PITR), and closes the OPS-10 budget/operator inputs. OPS-2/3/4 are marked superseded in effect pending a re-decision; the G-EVID evidence pack is distinguished from the open production-load/cutover authorization |
 
-No owner acceptance, production authorization, cutover, ETL production load or `Legacy/` access is
-claimed or performed by this change set.
+**H-06/M-15** is resolved by the owner-approved amendment A-005: OPS-1/6/7/10 now match the runbook values, OPS-2/3/4 are explicitly superseded in effect pending a re-decision, and the G-EVID evidence pack is distinguished from the still-open production-load/cutover authorization. No slice acceptance, production authorization, cutover, ETL production load or `Legacy/` access is claimed or performed by this change set.
 
 ## 7. Residual technical notes
 
