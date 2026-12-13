@@ -109,7 +109,7 @@ function ImportReportView({
 }) {
   const headingId = useId();
   return (
-    <section className="panel" aria-labelledby={headingId} style={{ marginTop: "1rem" }}>
+    <section className="panel stack-top" aria-labelledby={headingId}>
       <h3 className="panel-title" id={headingId}>
         {title}
       </h3>
@@ -232,7 +232,7 @@ function ImportReportLookup({
   }
 
   return (
-    <section aria-labelledby={headingId} style={{ marginTop: "1.5rem" }}>
+    <section className="stack-top-lg" aria-labelledby={headingId}>
       <h3 id={headingId} className="panel-title">
         Consultar un lote por identificador · {scope}
       </h3>

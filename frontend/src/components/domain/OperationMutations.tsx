@@ -214,7 +214,7 @@ export function PeriodPanel({
           event.preventDefault();
           void close();
         }}
-        style={{ marginTop: "1rem" }}
+        className="stack-top"
       >
         <SelectField
           label="Cerrar periodo"
@@ -841,7 +841,7 @@ export function PerformancePanel({
           error={createErrors.payrollEntryId}
           disabled={mutation.pending}
         />
-        <fieldset className="field" style={{ border: 0, padding: 0, margin: 0 }}>
+        <fieldset className="field fieldset-reset">
           <legend className="field-label">Objetivos</legend>
           {createErrors.objectives ? (
             <p className="field-error" role="alert">
@@ -924,7 +924,7 @@ export function PerformancePanel({
             Añadir objetivo
           </button>
         </fieldset>
-        <fieldset className="field" style={{ border: 0, padding: 0, margin: 0 }}>
+        <fieldset className="field fieldset-reset">
           <legend className="field-label">Competencias</legend>
           {createErrors.competencies ? (
             <p className="field-error" role="alert">
@@ -985,7 +985,7 @@ export function PerformancePanel({
         <SubmitButton pending={mutation.pending}>Crear evaluación</SubmitButton>
       </form>
 
-      <h3 className="panel-title" style={{ marginTop: "1.5rem" }}>
+      <h3 className="panel-title stack-top-lg">
         Valorar y finalizar
       </h3>
       <SelectField

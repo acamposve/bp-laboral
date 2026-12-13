@@ -253,7 +253,7 @@ export function CompanyScalePanel({
           disabled={mutation.pending}
         />
         {bands.map((band, index) => (
-          <fieldset className="field" style={{ border: 0, padding: 0, margin: 0 }} key={index}>
+          <fieldset className="field fieldset-reset" key={index}>
             <legend className="field-label">Banda {index + 1}</legend>
             <NumberField
               label="Desde (puntos)"
@@ -442,7 +442,7 @@ export function UserAdminPanel({ users, onChanged }: { users: UserRow[]; onChang
       description="Alta, edición y desactivación de usuarios del tenant activo. Crear requiere el permiso Users.Create, editar requiere Users.Update y desactivar requiere Users.Delete; el servidor vuelve a autorizar cada acción y valida el correo y el rol. Las contraseñas nunca se muestran ni se rellenan."
       permission="Users.Create"
     >
-      <fieldset className="field" style={{ border: 0, padding: 0, margin: 0 }}>
+      <fieldset className="field fieldset-reset">
         <legend className="field-label">Crear usuario</legend>
         <p className="field-hint">Requiere el permiso Users.Create.</p>
         <Feedback error={createMutation.error} success={createMutation.success} />
@@ -479,7 +479,7 @@ export function UserAdminPanel({ users, onChanged }: { users: UserRow[]; onChang
         </form>
       </fieldset>
 
-      <fieldset className="field" style={{ border: 0, padding: 0, margin: 0 }}>
+      <fieldset className="field fieldset-reset">
         <legend className="field-label">Editar usuario</legend>
         <p className="field-hint">Requiere el permiso Users.Update.</p>
         <Feedback error={editMutation.error} success={editMutation.success} />
@@ -538,7 +538,7 @@ export function UserAdminPanel({ users, onChanged }: { users: UserRow[]; onChang
         </form>
       </fieldset>
 
-      <fieldset className="field" style={{ border: 0, padding: 0, margin: 0 }}>
+      <fieldset className="field fieldset-reset">
         <legend className="field-label">Desactivar usuario</legend>
         <p className="field-hint">
           Requiere el permiso Users.Delete. La desactivación retira el acceso y conserva el
@@ -663,7 +663,7 @@ export function LinkPanel({
       description="Alta, edición y desactivación de los enlaces de interés del tenant. La dirección la valida el servidor y esta pantalla no la transforma."
       permission="Links.Update"
     >
-      <fieldset className="field" style={{ border: 0, padding: 0, margin: 0 }}>
+      <fieldset className="field fieldset-reset">
         <legend className="field-label">Crear enlace</legend>
         <Feedback error={createMutation.error} success={createMutation.success} />
         <form onSubmit={(event) => void submitCreate(event)} noValidate>
@@ -692,7 +692,7 @@ export function LinkPanel({
         </form>
       </fieldset>
 
-      <fieldset className="field" style={{ border: 0, padding: 0, margin: 0 }}>
+      <fieldset className="field fieldset-reset">
         <legend className="field-label">Editar enlace</legend>
         <Feedback error={editMutation.error} success={editMutation.success} />
         <SelectField
@@ -731,7 +731,7 @@ export function LinkPanel({
         </form>
       </fieldset>
 
-      <fieldset className="field" style={{ border: 0, padding: 0, margin: 0 }}>
+      <fieldset className="field fieldset-reset">
         <legend className="field-label">Desactivar enlace</legend>
         <Feedback error={deactivateMutation.error} success={deactivateMutation.success} />
         <form onSubmit={(event) => void submitDeactivate(event)}>
@@ -853,7 +853,7 @@ export function GlossaryPanel({
       description="Alta, edición y desactivación de términos del glosario. El término duplicado lo rechaza el servidor; esta pantalla no compara términos."
       permission="Glossary.Update"
     >
-      <fieldset className="field" style={{ border: 0, padding: 0, margin: 0 }}>
+      <fieldset className="field fieldset-reset">
         <legend className="field-label">Agregar término</legend>
         <Feedback error={createMutation.error} success={createMutation.success} />
         <form onSubmit={(event) => void submitCreate(event)} noValidate>
@@ -882,7 +882,7 @@ export function GlossaryPanel({
         </form>
       </fieldset>
 
-      <fieldset className="field" style={{ border: 0, padding: 0, margin: 0 }}>
+      <fieldset className="field fieldset-reset">
         <legend className="field-label">Editar término</legend>
         <Feedback error={editMutation.error} success={editMutation.success} />
         <SelectField
@@ -921,7 +921,7 @@ export function GlossaryPanel({
         </form>
       </fieldset>
 
-      <fieldset className="field" style={{ border: 0, padding: 0, margin: 0 }}>
+      <fieldset className="field fieldset-reset">
         <legend className="field-label">Desactivar término</legend>
         <Feedback error={deactivateMutation.error} success={deactivateMutation.success} />
         <form onSubmit={(event) => void submitDeactivate(event)}>

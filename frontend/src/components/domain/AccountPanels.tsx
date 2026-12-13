@@ -27,7 +27,7 @@ function Panel({
 }) {
   const headingId = useId();
   return (
-    <section className="panel" aria-labelledby={headingId} style={{ marginTop: "1rem" }}>
+    <section className="panel stack-top" aria-labelledby={headingId}>
       <h2 className="panel-title" id={headingId}>
         {title}
       </h2>

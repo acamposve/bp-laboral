@@ -60,7 +60,7 @@ export function WritePanel({ title, description, permission, children }: PanelPr
   const allowed = canWrite(session, permission);
 
   return (
-    <section className="panel" aria-labelledby={headingId} style={{ marginTop: "1rem" }}>
+    <section className="panel stack-top" aria-labelledby={headingId}>
       <h2 className="panel-title" id={headingId}>
         {title}
       </h2>
@@ -179,7 +179,7 @@ export function DepartmentPanel({
           event.preventDefault();
           void deactivate();
         }}
-        style={{ marginTop: "1rem" }}
+        className="stack-top"
       >
         <SelectField
           label="Desactivar departamento"
@@ -321,7 +321,7 @@ export function JobPanel({
           event.preventDefault();
           void deactivate();
         }}
-        style={{ marginTop: "1rem" }}
+        className="stack-top"
       >
         <SelectField
           label="Desactivar cargo"
@@ -451,7 +451,7 @@ export function DescriptionPanel({
         </div>
         <SubmitButton pending={mutation.pending}>Guardar sección</SubmitButton>
       </form>
-      <div style={{ marginTop: "1rem" }}>
+      <div className="stack-top">
         <button
           className="button button-secondary"
           type="button"
@@ -628,7 +628,7 @@ export function ValuationPanel({
         <SubmitButton pending={mutation.pending}>Guardar valoración directa</SubmitButton>
       </form>
 
-      <h3 className="panel-title" style={{ marginTop: "1.5rem" }}>
+      <h3 className="panel-title stack-top-lg">
         Valoración detallada por factores
       </h3>
       <form
@@ -660,7 +660,7 @@ export function ValuationPanel({
       </form>
       {factorsError ? <Banner tone="error">{factorsError}</Banner> : null}
       {factorNames.length > 0 ? (
-        <form onSubmit={submitDetailed} noValidate style={{ marginTop: "1rem" }}>
+        <form onSubmit={submitDetailed} noValidate className="stack-top">
           <p className="field-hint">
             Deje un factor vacío para no incluirlo en el puntaje. Los factores no válidos los
             rechaza el servidor.
@@ -681,7 +681,7 @@ export function ValuationPanel({
         </form>
       ) : null}
 
-      <h3 className="panel-title" style={{ marginTop: "1.5rem" }}>
+      <h3 className="panel-title stack-top-lg">
         Grados obsoletos
       </h3>
       <p className="field-hint">
@@ -808,7 +808,7 @@ export function JobUpdatePanel({
           event.preventDefault();
           void saveParent(event);
         }}
-        style={{ marginTop: "1rem" }}
+        className="stack-top"
       >
         <SelectField
           label="Cargo superior"

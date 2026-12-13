@@ -77,7 +77,16 @@ export function DataState({
 }) {
   if (loading) return <Loading label="Cargando datos…" />;
   if (error) return <ErrorAlert message={error} />;
-  if (empty) return <p role="status">No hay datos para este tenant y periodo.</p>;
+  if (empty) {
+    return (
+      <div className="empty-state" role="status">
+        <p className="panel-title">Sin datos todavía</p>
+        <p className="field-hint">
+          Cree un periodo, registre una entrada o importe datos para este tenant.
+        </p>
+      </div>
+    );
+  }
   return null;
 }
 
@@ -100,7 +109,7 @@ export function ScoreBar({ score }: { score: number | string | null }) {
 
 export function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="panel" aria-labelledby={`${title}-heading`} style={{ marginTop: "1rem" }}>
+    <section className="panel stack-top" aria-labelledby={`${title}-heading`}>
       <h2 id={`${title}-heading`} className="panel-title">
         {title}
       </h2>

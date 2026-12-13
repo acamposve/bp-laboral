@@ -161,7 +161,7 @@ export function ReferenceDataPanel({
   }
 
   return (
-    <section className="panel" aria-labelledby={headingId} style={{ marginTop: "1rem" }}>
+    <section className="panel stack-top" aria-labelledby={headingId}>
       <h2 className="panel-title" id={headingId}>
         Catálogo compartido de referencia
       </h2>
@@ -282,7 +282,7 @@ export function ReferenceDataPanel({
         </p>
       ) : null}
 
-      <fieldset className="field" style={{ border: 0, padding: 0, margin: 0 }}>
+      <fieldset className="field fieldset-reset">
         <legend className="field-label">Alta de registro</legend>
         <p className="field-hint">
           El servidor valida el tipo, el nombre y si el tipo admite compartición; esta pantalla no
