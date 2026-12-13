@@ -79,6 +79,8 @@ public sealed class BplaboralDbContext : DbContext
 
     public DbSet<Period> Periods => this.Set<Period>();
 
+    public DbSet<LegacyMonthCode> LegacyMonthCodes => this.Set<LegacyMonthCode>();
+
     public DbSet<PayrollEntry> PayrollEntries => this.Set<PayrollEntry>();
 
     public DbSet<CompensationPeriodInput> CompensationPeriodInputs => this.Set<CompensationPeriodInput>();
@@ -462,6 +464,30 @@ public sealed class BplaboralDbContext : DbContext
             .HasForeignKey(entity => entity.TenantId)
             .OnDelete(DeleteBehavior.Restrict);
         period.HasQueryFilter(entity =>
+            this.isPlatformAdmin
+            || (this.isAuthenticated
+                && this.tenantKind == TenantKind.Customer
+                && entity.TenantId == this.tenantId));
+
+        // T3-13: explicit tenant-scoped legacy month-code mapping. The code is opaque data, not
+        // a formula; an unmapped code is reported by the backfill service and never guessed.
+        var legacyMonthCode = modelBuilder.Entity<LegacyMonthCode>();
+        legacyMonthCode.ToTable("legacy_month_codes");
+        legacyMonthCode.HasKey(entity => entity.Id);
+        legacyMonthCode.Property(entity => entity.Code).IsRequired();
+        legacyMonthCode.Property(entity => entity.Year).IsRequired();
+        legacyMonthCode.Property(entity => entity.Month).IsRequired();
+        legacyMonthCode.Property(entity => entity.Label)
+            .HasMaxLength(LegacyMonthCode.MaxLabelLength)
+            .IsRequired();
+        legacyMonthCode.Property(entity => entity.CreatedAt).HasColumnType("timestamptz");
+        legacyMonthCode.HasIndex(entity => new { entity.TenantId, entity.Code }).IsUnique();
+        legacyMonthCode.HasIndex(entity => new { entity.TenantId, entity.Year, entity.Month });
+        legacyMonthCode.HasOne<Tenant>()
+            .WithMany()
+            .HasForeignKey(entity => entity.TenantId)
+            .OnDelete(DeleteBehavior.Restrict);
+        legacyMonthCode.HasQueryFilter(entity =>
             this.isPlatformAdmin
             || (this.isAuthenticated
                 && this.tenantKind == TenantKind.Customer

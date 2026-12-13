@@ -1295,6 +1295,44 @@ namespace Bplaboral.Infrastructure.Migrations
                     b.ToTable("compensation_period_inputs", (string)null);
                 });
 
+            modelBuilder.Entity("Bplaboral.Domain.Payroll.LegacyMonthCode", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("Code")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamptz");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<int>("Month")
+                        .HasColumnType("integer");
+
+                    b.Property<long>("TenantId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("Year")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "Code")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId", "Year", "Month");
+
+                    b.ToTable("legacy_month_codes", (string)null);
+                });
+
             modelBuilder.Entity("Bplaboral.Domain.Payroll.PayrollEntry", b =>
                 {
                     b.Property<long>("Id")
@@ -2425,6 +2463,15 @@ namespace Bplaboral.Infrastructure.Migrations
                         .HasForeignKey("TenantId", "PeriodId")
                         .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Bplaboral.Domain.Payroll.LegacyMonthCode", b =>
+                {
+                    b.HasOne("Bplaboral.Domain.Tenancy.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 
