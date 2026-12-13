@@ -2,16 +2,16 @@
 
 | Field | Value |
 |---|---|
-| Status | **Specification — implementation completed by T0-13b (2026-12-06); production retention/export policy remains D-08** |
+| Status | **Specification — implementation completed by T0-13b (2026-12-06); production telemetry retention/export policy remains an owner decision; D-08 hosting/RPO/RTO/backup retention amended 2026-12-13 (A-005)** |
 | Date | 2026-12-05 |
 | Scope | Structured logs, traces, metrics, correlation IDs, health/readiness endpoints, and PII/secret redaction |
 | Related | `constitution.md:22`, `:110`, `:113`; `MIGRATION_PLAN.md` §3.7, §6.4; `TASK_BACKLOG.md` T0-13 |
-| Gate status | G-NET resolved (ADR 0002, SDK `11.0.100` / `net10.0`); D-08 remains open for production telemetry/retention/hosting. **A partial implementation was delivered on 2026-12-05 — see §12.1 for the measured gap between this specification and the code.** |
+| Gate status | G-NET resolved (ADR 0002, SDK `11.0.100` / `net10.0`); D-08 hosting/RPO/RTO/backup retention was amended on 2026-12-13 (A-005); production telemetry retention/export policy remains an owner decision. **A partial implementation was delivered on 2026-12-05 — see §12.1 for the measured gap between this specification and the code.** |
 | Changes authorised | None to source, schema, `.NET` projects, production telemetry, or legacy evidence |
 
 > **No PII or secrets.** This specification contains no real names, national IDs/documents, emails, salaries, payroll rows, tokens, keys, connection strings, or production telemetry. Field names below describe classes of data to suppress; they are not values.
 
-> **D-08 is open.** Production telemetry exporter, retention, access control, sampling, hosting, and RPO/RTO are not decided here. This document defines safe defaults and explicit placeholders only.
+> **D-08 hosting/RPO/RTO are decided (A-005, 2026-12-13).** Production telemetry exporter, retention, access control and sampling are not decided here. This document defines safe defaults and explicit placeholders only.
 
 ## 1. Purpose and non-goals
 
@@ -20,7 +20,7 @@
 **Non-goals:**
 
 - Not an implementation of OpenTelemetry, logging providers, exporters, dashboards, or alerting.
-- Not a production telemetry vendor or retention decision; D-08 remains open.
+- Not a production telemetry vendor or retention decision; that policy remains an owner decision (D-08 hosting/RPO/RTO are recorded by A-005).
 - Not an audit specification; security audit is in `SECURITY_BASELINE_SPEC.md`.
 - Not a data-retention or privacy-policy approval.
 - Not a claim that legacy exceptions/logs are safe.

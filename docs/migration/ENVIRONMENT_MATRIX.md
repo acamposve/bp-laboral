@@ -20,7 +20,7 @@
 **Non-goals:**
 
 - Not a deployment runbook or infrastructure-as-code implementation.
-- Not a secret-store vendor selection; D-08 remains open.
+- Not a secret-store vendor selection; the secret-store choice (OPS-4) is a re-decision item, while OPS-1/6/7/10 are recorded by A-005 (2026-12-13).
 - Not a production configuration; no real values are supplied.
 - Not a data-migration or ETL plan; D-01 remains open.
 - Not a tenant or permission policy; D-06/D-07 remain open.
@@ -31,7 +31,7 @@
 |---|---|---|---|---|---|---|
 | **Local (Aspire)** | Developer inner loop, AppHost orchestration, local PostgreSQL container | Synthetic fixtures only; no production rows; no uploaded legacy files | Developer user-secrets or process environment; never committed | Loopback only; no inbound public access | Ephemeral local containers; local logs/traces only | No production secrets; no production access; no shared team database; no cutover |
 | **CI** | Build, format, analyzers, unit/integration/web/ETL/security tests | Synthetic fixtures and ephemeral test data only | CI secret store/injected ephemeral credentials; least privilege; no production secrets | Ephemeral runner network; no public ingress | Ephemeral PostgreSQL and artifacts; logs retained per CI policy | No production data; no deployment to production; no long-lived credentials; no manual approval bypass |
-| **Staging** | Production-like verification, UAT, cutover rehearsal, migration/rollback drills | Synthetic or owner-approved sanitized data only; no unapproved production PII | Dedicated staging secret store; separate from production; least privilege | Restricted VPN/allow-list; authenticated operators; no public data | Persistent staging database with retention/backup; telemetry to staging sink | Requires D-01/D-08 approval; no production writes; no shared production secrets; no live cutover |
+| **Staging** | Production-like verification, UAT, cutover rehearsal, migration/rollback drills | Synthetic or owner-approved sanitized data only; no unapproved production PII | Dedicated staging secret store; separate from production; least privilege | Restricted VPN/allow-list; authenticated operators; no public data | Persistent staging database with retention/backup; telemetry to staging sink | Requires D-01 and the production-load/cutover authorization; D-08 amended 2026-12-13 (A-005); no production writes; no shared production secrets; no live cutover |
 | **Production** | Live service after approved cutover | Real data only under approved privacy/retention policy | Dedicated production secret store; least privilege; rotation; break-glass | Public ingress through approved edge; operator access via audited bastion/break-glass | Backups, retention, RPO/RTO, audit per D-08 | Requires all cutover gates; no developer direct DB access; no test/synthetic data; no unapproved dual writes |
 
 ### 2.1 Local (Aspire)
@@ -61,7 +61,7 @@
 
 ### 2.4 Production
 
-- Only after D-01/D-08 and cutover gates pass. Real data is handled under approved privacy, retention, and access policies.
+- Only after D-01 and the production-load/cutover gates pass; D-08 was amended on 2026-12-13 (A-005). Real data is handled under approved privacy, retention, and access policies.
 - Separate secret store, separate database, separate storage, separate telemetry sink; no cross-environment secret reuse.
 - Least-privilege application identity; migrations run by a controlled job, not an interactive developer.
 - Backups, restore drills, retention, RPO/RTO, audit retention, and rollback plans are defined by D-08.
@@ -168,7 +168,7 @@ The application must validate configuration before serving traffic. A missing, i
 | **D-01** | Staging data source and any production-derived data remain undefined | Open |
 | **D-06** | Tenant `83`/`0` visibility and storage/file ownership rules | Open |
 | **D-07** | Trial/account policy, permission mapping, bridge sunset account disposition | Open |
-| **D-08** | Hosting, secret-store choice, retention, RPO/RTO, production topology | Open |
+| **D-08** | Hosting, secret-store choice, retention, RPO/RTO, production topology | **Decided 2026-12-10; amended 2026-12-13 (A-005):** OPS-1/6/7/10 recorded (DigitalOcean, USD 20/month, RPO 15 days, RTO 4 h, 7-day retention); OPS-2/3/4 (DB, storage, secret store) require a re-decision |
 | **G-EVID** | Missing table map/ADRs/reports affects data/storage scope | Open |
 | **G-FRESH** | No fresh production dump; no production data in staging | Open |
 
@@ -190,7 +190,7 @@ observations* so the original evidence is preserved rather than deleted.
 |---|---|---|
 | §2.1 — local composition includes a PostgreSQL resource | **Delivered and locally evidenced by `T0-05b`.** `src/Bplaboral.AppHost/AppHost.cs` registers PostgreSQL when `Aspire:UsePostgres` is true, and that key is `true` both in code and in `appsettings.json` / `appsettings.Development.json`; the Aspire connection string is injected under the documented `ConnectionStrings__Default` key instead of a resource-derived one (T0-06a). `Aspire__UsePostgres=false` runs the web application alone. Verified: the AppHost started `postgres:18.6` and the web resource answered `/health` with `200 {"status":"ready"}` | The container path was verified **non-interactively**; the dashboard session and an AppHost restart were not exercised. Recorded as a residual risk of T0-05b, not as a gap in the composition |
 | §4.6 — database readiness: connectivity **and migration state** | **Connectivity delivered by `T0-05b`:** `/health` reports the PostgreSQL dependency (registered only when `ConnectionStrings:Default` is configured) and data-protection key-ring usability; `/alive` stays dependency-free; codes and keys are in §9.2. **Migration state and schema drift are NOT checked** | Schema drift is a deployment concern owned by D-08 and T0-14, outside T0-05b |
-| §3/§4 — fail-closed startup on missing or unsafe configuration | **Delivered by `T0-11b` for the local/CI-safe subset and deployed-environment guards.** `ConnectionStrings:Default` remains conditionally registered locally (T0-06a); in Staging/Production the host requires a usable connection string, absolute data-protection key-ring path, absolute document-storage root, audit sink, telemetry endpoint, HTTPS guard, secure cookie policy, and no enabled `Features:*` flag. Failures use constant codes only and never include values. Local/Development remains runnable without external services. | Production secret-store selection, retention, and hosting remain D-08; no store or value was chosen by T0-11b |
+| §3/§4 — fail-closed startup on missing or unsafe configuration | **Delivered by `T0-11b` for the local/CI-safe subset and deployed-environment guards.** `ConnectionStrings:Default` remains conditionally registered locally (T0-06a); in Staging/Production the host requires a usable connection string, absolute data-protection key-ring path, absolute document-storage root, audit sink, telemetry endpoint, HTTPS guard, secure cookie policy, and no enabled `Features:*` flag. Failures use constant codes only and never include values. Local/Development remains runnable without external services. | Hosting, retention and RPO are recorded by A-005 (2026-12-13); the secret-store choice (OPS-4) is a re-decision item, and no store or value was chosen by T0-11b |
 | §3 — every listed configuration category is present and validated | **Unchanged by `T0-05b`.** Only `ConnectionStrings:Default`, `Database:MaxRetryCount`, `Database:EnableDetailedErrors` and `Health:PostgresProbeTimeoutSeconds` exist. The rest (`DataProtection:*`, `Authentication:Cookie:*`, `LegacyBridge:*`, `Storage:*`, `Telemetry:*`, `Audit:*`, `Backup:*`, `ReverseProxy:*`, `Features:*`) is unimplemented | `T0-11` remains Blocked on D-08 for everything except the database connection |
 
 **Historical observations (2026-12-06 audit), kept as evidence.** Each entry states whether it is

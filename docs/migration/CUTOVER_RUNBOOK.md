@@ -2,13 +2,13 @@
 
 | Field | Value |
 |---|---|
-| Status | **Draft — technical preparation only; D-08/OPS-10 parameters resolved 2026-12-12, no cutover is authorized (G-EVID open)** |
-| Date | 2026-12-11 (D-08/OPS-10 values recorded 2026-12-12 in F10) |
+| Status | **Draft — technical preparation only; D-08/OPS-10 parameters resolved 2026-12-12 and recorded in `constitution.md` §12.4 by A-005 (2026-12-13); no cutover is authorized (production-load authorization open)** |
+| Date | 2026-12-11 (D-08/OPS-10 values recorded 2026-12-12 in F10; constitution amendment A-005 recorded 2026-12-13) |
 | Scope | Technical preparation of the production cutover sequence: preconditions, freeze, writer-epoch switch, verification, and rollback triggers, referencing the existing drill specification |
-| Related | `constitution.md` §8 (cutover/rollback), `G-EVID`, `D-08`; `BACKUP_ROLLBACK_SPEC.md`; `MIGRATION_PLAN.md` §3.8.1, §5.2; `OBSERVABILITY_SPEC.md`; `CI_GATES.md` |
+| Related | `constitution.md` §8 (cutover/rollback), §12.4 and A-005, `G-EVID`, `D-08`; `BACKUP_ROLLBACK_SPEC.md`; `MIGRATION_PLAN.md` §3.8.1, §5.2; `OBSERVABILITY_SPEC.md`; `CI_GATES.md` |
 | Authorised actions | Documentation and local/CI verification only. **No production access, no production load, no cutover execution.** |
 
-> **No production execution.** This runbook is a technical preparation artifact. The operating parameters are now decided (D-08/OPS-10, §6: DigitalOcean droplet, USD 20/month ceiling, on-call operator named, 15-day RPO, 4-hour RTO/SLA, 7-day retention), but every step that touches production additionally requires the **G-EVID production-load authorization**, which is still open. Nothing in this document authorizes a production run, a data load, or any read/write of `Legacy/`.
+> **No production execution.** This runbook is a technical preparation artifact. The operating parameters are now decided (D-08/OPS-10, §6: DigitalOcean droplet, USD 20/month ceiling, on-call operator named, 15-day RPO, 4-hour RTO/SLA, 7-day retention), but every step that touches production additionally requires the **production-load/cutover authorization**, which is still open (the `G-EVID` evidence pack itself is resolved; the authorization is the separate gate clarified by A-005). Nothing in this document authorizes a production run, a data load, or any read/write of `Legacy/`.
 
 > **No PII or secrets.** This document contains no real rows, names, salaries, credentials, or connection strings. All examples are synthetic placeholders (A-002).
 
@@ -17,9 +17,9 @@
 | # | Condition | Evidence source | Status |
 |---|---|---|---|
 | 1 | All slices' backend units Done; no open formula gates (D-04/D-05) | `TASK_BACKLOG.md` | Partial — Slice 4/5 backend in progress |
-| 2 | Production hosting, RPO/RTO, retention decided | `D-08` | **Resolved 2026-12-12** — DigitalOcean droplet; RPO 15 days; RTO/SLA 4 hours; retention 7 days (§6) |
-| 3 | Monthly budget ceiling and on-call operator named | `OPS-10` (D-08) | **Resolved 2026-12-12** — USD 20/month ceiling; on-call/break-glass: Alex Campos Velazquez (§6) |
-| 4 | Production ETL load authorized | `G-EVID` | **Open — blocker** |
+| 2 | Production hosting, RPO/RTO, retention decided | `D-08` | **Resolved 2026-12-12; constitution A-005 2026-12-13** — DigitalOcean droplet; RPO 15 days; RTO/SLA 4 hours; retention 7 days (§6) |
+| 3 | Monthly budget ceiling and on-call operator named | `OPS-10` (D-08) | **Resolved 2026-12-12; constitution A-005 2026-12-13** — USD 20/month ceiling; on-call/break-glass: Alex Campos Velazquez (§6) |
+| 4 | Production ETL load authorized | `G-EVID` (production-load authorization) | **Open — blocker** (the evidence pack is resolved; the load/cutover authorization is not) |
 | 5 | Backup/restore drill passed against production-sized synthetic dataset | `BACKUP_ROLLBACK_SPEC.md` | Local/CI subset done |
 | 6 | Authenticated axe green in CI | `frontend-browser.yml` | Provisioning merged (PostgreSQL service + migrations + synthetic seed tool + no-skip guard); first green run pending the repository secrets `BPLABORAL_A11Y_AUTH_EMAIL` / `BPLABORAL_A11Y_AUTH_PASSWORD` (synthetic-only values) |
 | 7 | Legacy writer ownership map and writer-epoch lease procedure signed | `MIGRATION_PLAN.md` §3.8.1 | Done (spec) |
@@ -59,26 +59,27 @@
 
 ## 5. Open items before this runbook can be finalized
 
-- ~~D-08 decision set (hosting, RPO/RTO, retention, restore targets)~~ — **resolved 2026-12-12**, see §6.
-- ~~OPS-10 budget ceiling and on-call operator~~ — **resolved 2026-12-12**, see §6.
-- G-EVID production-load authorization.
+- ~~D-08 decision set (hosting, RPO/RTO, retention, restore targets)~~ — **resolved 2026-12-12; constitution A-005 2026-12-13**, see §6.
+- ~~OPS-10 budget ceiling and on-call operator~~ — **resolved 2026-12-12; constitution A-005 2026-12-13**, see §6.
+- Production-load/cutover authorization (the G-EVID evidence pack is resolved; the authorization is the separate gate).
+- **OPS-2/3/4 re-decision** (database, document storage and secrets/Data Protection under the single-droplet OPS-1 decision). A-005 marks the 2026-12-10 Azure choices superseded in effect; no replacement is authorized yet.
 - Owner sign-off of the rollback triggers and stabilization windows.
 
-## 6. OPS-10 / D-08 owner inputs — **resolved in F10 (2026-12-12)**
+## 6. OPS-10 / D-08 owner inputs — **resolved in F10 (2026-12-12), recorded in the constitution by A-005 (2026-12-13)**
 
 The product owner (Alex Campos Velazquez) supplied the operating parameters in F10. They are
 recorded here as the approved values; the two that were open under OPS-10 are now closed. This
-closes the *definition* gate only: **G-EVID and the cutover itself remain unauthorized**, so no
+closes the *definition* gate only: **the production-load/cutover authorization remains open**, so no
 production load, no cutover step and no read or write of `Legacy/` happens because of this table.
 
 | Field | Approved value | Status |
 |---|---|---|
-| Production hosting | **DigitalOcean Droplet** (single droplet; no managed cluster, no additional infrastructure) | Resolved 2026-12-12 |
-| Monthly budget ceiling (OPS-10) | **USD 20 / month**, all-inclusive (droplet, backups, egress, monitoring). Any change needs a new owner decision | Resolved 2026-12-12 |
-| On-call / break-glass operator (OPS-10) | **Alex Campos Velazquez**, sole holder of the break-glass credential envelope | Resolved 2026-12-12 |
-| RPO (maximum acceptable data loss) | **15 days** — a backup is taken every 15 days | Resolved 2026-12-12 |
-| RTO / service SLA | **4 hours** from incident declaration to restored service | Resolved 2026-12-12 |
-| Backup retention | **7 days** of retained backups before rotation deletes them | Resolved 2026-12-12 |
+| Production hosting | **DigitalOcean Droplet** (single droplet; no managed cluster, no additional infrastructure) | Resolved 2026-12-12; constitution A-005 |
+| Monthly budget ceiling (OPS-10) | **USD 20 / month**, all-inclusive (droplet, backups, egress, monitoring). Any change needs a new owner decision | Resolved 2026-12-12; constitution A-005 |
+| On-call / break-glass operator (OPS-10) | **Alex Campos Velazquez**, sole holder of the break-glass credential envelope | Resolved 2026-12-12; constitution A-005 |
+| RPO (maximum acceptable data loss) | **15 days** — a backup is taken every 15 days | Resolved 2026-12-12; constitution A-005 |
+| RTO / service SLA | **4 hours** from incident declaration to restored service | Resolved 2026-12-12; constitution A-005 |
+| Backup retention | **7 days** of retained backups before rotation deletes them; no WAL/PITR contracted | Resolved 2026-12-12; constitution A-005 |
 
 **Consequences that follow from these numbers (recorded so they are not rediscovered later):**
 
@@ -86,19 +87,21 @@ production load, no cutover step and no read or write of `Legacy/` happens becau
   RTO for the *system*, not for the *data*: up to 15 days of writes may be unrecoverable. Any module
   whose data changes daily must either accept that exposure explicitly or shorten the backup
   interval before cutover; this runbook does not shorten it on its own.
-- A **7-day retention** window means at most one or two retained backups exist under a 15-day
-  cadence — in practice there is no older generation to fall back to if the newest backup is
-  corrupt. The restore drill must therefore verify the newest backup *before* it is needed, which is
-  what `scripts/backup_restore_drill.py` does against synthetic data.
+- A **7-day retention** window with a **15-day cadence** means at most **one** retained backup
+  exists, and after seven days there is an **eight-day window with no retained backup** before the
+  next one is taken. There is no older generation to fall back to if the newest backup is corrupt.
+  The restore drill must therefore verify the newest backup *before* it is needed, which is what
+  `scripts/backup_restore_drill.py` does against synthetic data. This is the accepted exposure of
+  the owner-approved figures, not a recommendation to keep them.
 - The **USD 20/month ceiling** rules out managed database failover, a second region and a warm
   standby, so the rollback story stays "restore from backup on the same droplet", consistent with
   §7 below.
 - The break-glass envelope stays in approved secret storage; **no credential is written to this
   repository**, and this table records only the operator's name.
 
-## 7. Separate application and database/data rollback plans (D-08, G-EVID)
+## 7. Separate application and database/data rollback plans (D-08, production-load authorization)
 
-Per constitution §8 and the G-EVID acceptance, application rollback and database/data
+Per constitution §8 and the G-EVID evidence acceptance, application rollback and database/data
 rollback are **separate plans with separate preconditions**; neither substitutes the other.
 
 | Plan | Scope | Preconditions (all must be green before cutover week) | Trigger evidence | Reference |
