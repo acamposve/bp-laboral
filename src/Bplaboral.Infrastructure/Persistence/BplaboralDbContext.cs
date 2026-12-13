@@ -4,6 +4,7 @@ using Bplaboral.Domain.Companies;
 using Bplaboral.Domain.Content;
 using Bplaboral.Domain.Departments;
 using Bplaboral.Domain.Etl;
+using Bplaboral.Domain.Exports;
 using Bplaboral.Domain.Identity;
 using Bplaboral.Domain.Payroll;
 using Bplaboral.Domain.Performance;
@@ -80,6 +81,8 @@ public sealed class BplaboralDbContext : DbContext
     public DbSet<Period> Periods => this.Set<Period>();
 
     public DbSet<LegacyMonthCode> LegacyMonthCodes => this.Set<LegacyMonthCode>();
+
+    public DbSet<ExportAudit> ExportAudits => this.Set<ExportAudit>();
 
     public DbSet<PayrollEntry> PayrollEntries => this.Set<PayrollEntry>();
 
@@ -1071,6 +1074,28 @@ public sealed class BplaboralDbContext : DbContext
             .WithMany()
             .HasForeignKey(entity => entity.BatchId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        // T3-15: append-only CSV download audit. No file content or salary value is stored.
+        var exportAudit = modelBuilder.Entity<ExportAudit>();
+        exportAudit.ToTable("export_audits");
+        exportAudit.HasKey(entity => entity.Id);
+        exportAudit.Property(entity => entity.Kind).HasConversion<int>();
+        exportAudit.Property(entity => entity.FileName).HasMaxLength(ExportAudit.MaxFileNameLength).IsRequired();
+        exportAudit.Property(entity => entity.CreatedAt).HasColumnType("timestamptz");
+        exportAudit.HasIndex(entity => new { entity.TenantId, entity.Kind, entity.CreatedAt });
+        exportAudit.HasOne<Tenant>()
+            .WithMany()
+            .HasForeignKey(entity => entity.TenantId)
+            .OnDelete(DeleteBehavior.Restrict);
+        exportAudit.HasOne<AppUser>()
+            .WithMany()
+            .HasForeignKey(entity => entity.ActorUserId)
+            .OnDelete(DeleteBehavior.Restrict);
+        exportAudit.HasQueryFilter(entity =>
+            this.isPlatformAdmin
+            || (this.isAuthenticated
+                && this.tenantKind == TenantKind.Customer
+                && entity.TenantId == this.tenantId));
 
         base.OnModelCreating(modelBuilder);
     }

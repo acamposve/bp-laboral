@@ -60,6 +60,7 @@ describe("F3 domain pages", () => {
 
     expect(await screen.findByRole("table", { name: /Resultados por cargo/ })).toBeInTheDocument();
     expect(screen.getByText("1.10")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Exportar CSV" })).toBeInTheDocument();
     expect((await runAxe(container)).violations).toEqual([]);
   });
 
@@ -78,6 +79,7 @@ describe("F3 domain pages", () => {
     expect(
       screen.getByRole("table", { name: "Evaluaciones de desempeño del tenant" }),
     ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Exportar CSV" })).toBeInTheDocument();
     expect((await runAxe(container)).violations).toEqual([]);
   });
 
