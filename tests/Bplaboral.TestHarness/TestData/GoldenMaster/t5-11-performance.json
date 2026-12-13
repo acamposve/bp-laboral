@@ -1,0 +1,380 @@
+{
+  "capture": {
+    "case_id": "SYNTH-T5-11-PERFORMANCE-001",
+    "module": "performance",
+    "provenance": "synthetic-only",
+    "period": "2026-EVAL",
+    "role": "synthetic-evaluation",
+    "unit": "puntos (0–1000)",
+    "currency": "N/A",
+    "formula": "objective score = Σ (objective weight / task count) × quality; competency score = Σ (weight × rango); the two scores are reported separately (DES-5)",
+    "rounding": "DES-3: one half-up rounding at 2 dp after summing; no per-task rounding",
+    "null_policy": "Unrated quality/rango is null and blocks finalize (DES-2); null is never scored as zero",
+    "weights": "DES-5: objective and competency weights each total 200; 1–10 rows; each weight within [0,200]; quality/rango within [1,5]",
+    "legacy_evidence": "The legacy snapshot has 43 matrix rows and 1 evaluation; 4/4 competency ratings are null and categories are placeholders. These cases are explicitly synthetic and claim no production parity.",
+    "approval": "pending owner sign-off at T5-12",
+    "exceptions": [],
+    "intermediates": [
+      "task_weight = objective_weight / task_count (exact decimal)",
+      "objective_score = Σ task_weight × quality, rounded half-up at 2 dp",
+      "competency_score = Σ competency_weight × rango, rounded half-up at 2 dp",
+      "category = half-open DES-4 bands over the objective score"
+    ]
+  },
+  "objective_cases": {
+    "objective/max-1000": {
+      "input": {
+        "objectives": [
+          { "weight": 100, "qualities": [5, 5, 5, 5, 5] },
+          { "weight": 100, "qualities": [5, 5, 5, 5, 5] }
+        ]
+      },
+      "expected": {
+        "objective_score": 1000.00,
+        "category": "Excellent",
+        "category_label": "Excelente"
+      }
+    },
+    "objective/two-objectives-900": {
+      "input": {
+        "objectives": [
+          { "weight": 100, "qualities": [5] },
+          { "weight": 100, "qualities": [4] }
+        ]
+      },
+      "expected": {
+        "objective_score": 900.00,
+        "category": "Excellent",
+        "category_label": "Excelente"
+      }
+    },
+    "objective/mixed-quality-933-33": {
+      "input": {
+        "objectives": [
+          { "weight": 200, "qualities": [5, 5, 4] }
+        ]
+      },
+      "expected": {
+        "objective_score": 933.33,
+        "category": "Excellent",
+        "category_label": "Excelente"
+      }
+    },
+    "objective/single-task-minimum-200": {
+      "input": {
+        "objectives": [
+          { "weight": 200, "qualities": [1] }
+        ]
+      },
+      "expected": {
+        "objective_score": 200.00,
+        "category": "Deficient",
+        "category_label": "Deficiente"
+      }
+    },
+    "objective/uneven-task-counts-766-67": {
+      "input": {
+        "objectives": [
+          { "weight": 100, "qualities": [5, 5, 4] },
+          { "weight": 100, "qualities": [3] }
+        ]
+      },
+      "expected": {
+        "objective_score": 766.67,
+        "category": "Good",
+        "category_label": "Bueno"
+      }
+    },
+    "objective/rounding-half-up-797-13": {
+      "input": {
+        "objectives": [
+          { "weight": 1, "qualities": [1, 1, 1, 1, 1, 1, 1, 2] },
+          { "weight": 199, "qualities": [4] }
+        ]
+      },
+      "expected": {
+        "objective_score": 797.13,
+        "category": "Good",
+        "category_label": "Bueno"
+      }
+    },
+    "objective/zero-weight-objective-800": {
+      "input": {
+        "objectives": [
+          { "weight": 0, "qualities": [5, 5] },
+          { "weight": 200, "qualities": [4] }
+        ]
+      },
+      "expected": {
+        "objective_score": 800.00,
+        "category": "Good",
+        "category_label": "Bueno"
+      }
+    }
+  },
+  "competency_cases": {
+    "competency/max-1000": {
+      "input": {
+        "competencies": [
+          { "weight": 20, "rango": 5 },
+          { "weight": 20, "rango": 5 },
+          { "weight": 20, "rango": 5 },
+          { "weight": 20, "rango": 5 },
+          { "weight": 20, "rango": 5 },
+          { "weight": 20, "rango": 5 },
+          { "weight": 20, "rango": 5 },
+          { "weight": 20, "rango": 5 },
+          { "weight": 20, "rango": 5 },
+          { "weight": 20, "rango": 5 }
+        ]
+      },
+      "expected": { "competency_score": 1000.00 }
+    },
+    "competency/two-competencies-900": {
+      "input": {
+        "competencies": [
+          { "weight": 100, "rango": 4 },
+          { "weight": 100, "rango": 5 }
+        ]
+      },
+      "expected": { "competency_score": 900.00 }
+    },
+    "competency/single-200": {
+      "input": {
+        "competencies": [
+          { "weight": 200, "rango": 1 }
+        ]
+      },
+      "expected": { "competency_score": 200.00 }
+    },
+    "competency/zero-weight-allowed-900": {
+      "input": {
+        "competencies": [
+          { "weight": 0, "rango": 5 },
+          { "weight": 100, "rango": 4 },
+          { "weight": 100, "rango": 5 }
+        ]
+      },
+      "expected": { "competency_score": 900.00 }
+    },
+    "competency/ten-mixed-600": {
+      "input": {
+        "competencies": [
+          { "weight": 20, "rango": 1 },
+          { "weight": 20, "rango": 2 },
+          { "weight": 20, "rango": 3 },
+          { "weight": 20, "rango": 4 },
+          { "weight": 20, "rango": 5 },
+          { "weight": 20, "rango": 1 },
+          { "weight": 20, "rango": 2 },
+          { "weight": 20, "rango": 3 },
+          { "weight": 20, "rango": 4 },
+          { "weight": 20, "rango": 5 }
+        ]
+      },
+      "expected": { "competency_score": 600.00 }
+    },
+    "competency/mixed-800": {
+      "input": {
+        "competencies": [
+          { "weight": 50, "rango": 5 },
+          { "weight": 50, "rango": 5 },
+          { "weight": 100, "rango": 3 }
+        ]
+      },
+      "expected": { "competency_score": 800.00 }
+    }
+  },
+  "category_cases": {
+    "category/zero": {
+      "input": { "score": 0.00 },
+      "expected": { "category": "Deficient", "category_label": "Deficiente" }
+    },
+    "category/just-below-201": {
+      "input": { "score": 200.99 },
+      "expected": { "category": "Deficient", "category_label": "Deficiente" }
+    },
+    "category/at-201": {
+      "input": { "score": 201.00 },
+      "expected": { "category": "Insufficient", "category_label": "Insuficiente" }
+    },
+    "category/just-below-401": {
+      "input": { "score": 400.99 },
+      "expected": { "category": "Insufficient", "category_label": "Insuficiente" }
+    },
+    "category/at-401": {
+      "input": { "score": 401.00 },
+      "expected": { "category": "Regular", "category_label": "Regular" }
+    },
+    "category/just-below-601": {
+      "input": { "score": 600.99 },
+      "expected": { "category": "Regular", "category_label": "Regular" }
+    },
+    "category/at-601": {
+      "input": { "score": 601.00 },
+      "expected": { "category": "Good", "category_label": "Bueno" }
+    },
+    "category/just-below-801": {
+      "input": { "score": 800.99 },
+      "expected": { "category": "Good", "category_label": "Bueno" }
+    },
+    "category/at-801": {
+      "input": { "score": 801.00 },
+      "expected": { "category": "Excellent", "category_label": "Excelente" }
+    },
+    "category/at-max": {
+      "input": { "score": 1000.00 },
+      "expected": { "category": "Excellent", "category_label": "Excelente" }
+    }
+  },
+  "rounding_cases": {
+    "rounding/at-66-665": {
+      "input": { "value": 66.665 },
+      "expected": { "rounded": 66.67 }
+    },
+    "rounding/at-66-664": {
+      "input": { "value": 66.664 },
+      "expected": { "rounded": 66.66 }
+    },
+    "rounding/at-797-125": {
+      "input": { "value": 797.125 },
+      "expected": { "rounded": 797.13 }
+    },
+    "rounding/at-0-005": {
+      "input": { "value": 0.005 },
+      "expected": { "rounded": 0.01 }
+    },
+    "rounding/at-zero": {
+      "input": { "value": 0.00 },
+      "expected": { "rounded": 0.00 }
+    },
+    "rounding/at-max": {
+      "input": { "value": 1000.00 },
+      "expected": { "rounded": 1000.00 }
+    },
+    "rounding/at-2-345": {
+      "input": { "value": 2.345 },
+      "expected": { "rounded": 2.35 }
+    }
+  },
+  "objective_rejections": {
+    "reject/objective-weights-not-200": {
+      "input": {
+        "objectives": [
+          { "weight": 100, "qualities": [5] }
+        ]
+      },
+      "expected_exception": "ArgumentException"
+    },
+    "reject/objective-too-many": {
+      "input": {
+        "objectives": [
+          { "weight": 20, "qualities": [5] },
+          { "weight": 20, "qualities": [5] },
+          { "weight": 20, "qualities": [5] },
+          { "weight": 20, "qualities": [5] },
+          { "weight": 20, "qualities": [5] },
+          { "weight": 20, "qualities": [5] },
+          { "weight": 20, "qualities": [5] },
+          { "weight": 20, "qualities": [5] },
+          { "weight": 20, "qualities": [5] },
+          { "weight": 20, "qualities": [5] },
+          { "weight": 20, "qualities": [5] }
+        ]
+      },
+      "expected_exception": "ArgumentOutOfRangeException"
+    },
+    "reject/objective-empty-tasks": {
+      "input": {
+        "objectives": [
+          { "weight": 200, "qualities": [] }
+        ]
+      },
+      "expected_exception": "ArgumentException"
+    },
+    "reject/objective-quality-zero": {
+      "input": {
+        "objectives": [
+          { "weight": 200, "qualities": [0] }
+        ]
+      },
+      "expected_exception": "ArgumentOutOfRangeException"
+    },
+    "reject/objective-quality-six": {
+      "input": {
+        "objectives": [
+          { "weight": 200, "qualities": [6] }
+        ]
+      },
+      "expected_exception": "ArgumentOutOfRangeException"
+    },
+    "reject/objective-negative-weight": {
+      "input": {
+        "objectives": [
+          { "weight": -1, "qualities": [5] },
+          { "weight": 201, "qualities": [5] }
+        ]
+      },
+      "expected_exception": "ArgumentOutOfRangeException"
+    }
+  },
+  "competency_rejections": {
+    "reject/competency-weights-not-200": {
+      "input": {
+        "competencies": [
+          { "weight": 150, "rango": 5 },
+          { "weight": 100, "rango": 5 }
+        ]
+      },
+      "expected_exception": "ArgumentException"
+    },
+    "reject/competency-empty-list": {
+      "input": { "competencies": [] },
+      "expected_exception": "ArgumentException"
+    },
+    "reject/competency-too-many": {
+      "input": {
+        "competencies": [
+          { "weight": 20, "rango": 5 },
+          { "weight": 20, "rango": 5 },
+          { "weight": 20, "rango": 5 },
+          { "weight": 20, "rango": 5 },
+          { "weight": 20, "rango": 5 },
+          { "weight": 20, "rango": 5 },
+          { "weight": 20, "rango": 5 },
+          { "weight": 20, "rango": 5 },
+          { "weight": 20, "rango": 5 },
+          { "weight": 20, "rango": 5 },
+          { "weight": 20, "rango": 5 }
+        ]
+      },
+      "expected_exception": "ArgumentException"
+    },
+    "reject/competency-rango-zero": {
+      "input": {
+        "competencies": [
+          { "weight": 200, "rango": 0 }
+        ]
+      },
+      "expected_exception": "ArgumentOutOfRangeException"
+    },
+    "reject/competency-rango-six": {
+      "input": {
+        "competencies": [
+          { "weight": 200, "rango": 6 }
+        ]
+      },
+      "expected_exception": "ArgumentOutOfRangeException"
+    }
+  },
+  "category_rejections": {
+    "reject/category-below-zero": {
+      "input": { "score": -0.01 },
+      "expected_exception": "ArgumentOutOfRangeException"
+    },
+    "reject/category-above-max": {
+      "input": { "score": 1000.01 },
+      "expected_exception": "ArgumentOutOfRangeException"
+    }
+  }
+}
