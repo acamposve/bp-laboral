@@ -51,10 +51,10 @@ public sealed class ExportEndpointTests
         string payrollCsv = await payroll.Content.ReadAsStringAsync();
         string[] payrollLines = payrollCsv.Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
         Assert.Equal(
-            "\"periodo\",\"cargo\",\"departamento\",\"salario_mensual\",\"paquete_anual\",\"divisa_mensual\",\"factor\",\"factor_fuera_rango\",\"antiguedad\"",
+            "\"periodo\",\"cargo\",\"departamento\",\"sueldo_base\",\"salario_mensual\",\"paquete_anual\",\"divisa_mensual\",\"factor\",\"factor_fuera_rango\",\"antiguedad\"",
             payrollLines[0]);
         Assert.Contains("\"Analista sintético\"", payrollLines[1], StringComparison.Ordinal);
-        Assert.Contains("\"1000.00\",\"15000.00\",\"0.00\",\"15.00\",\"false\",\"4\"", payrollLines[1], StringComparison.Ordinal);
+        Assert.Contains("\"1000.00\",\"1000.00\",\"15000.00\",\"0.00\",\"15.00\",\"false\",\"4\"", payrollLines[1], StringComparison.Ordinal);
 
         HttpResponseMessage results = await PostExportAsync(client, $"/api/v1/exports/results/{period.Id}", csrf);
 
@@ -158,7 +158,7 @@ public sealed class ExportEndpointTests
         context.Periods.Add(period);
         await context.SaveChangesAsync();
         context.PayrollEntries.Add(
-            PayrollEntry.Create(10, period.Id, department.Id, job.Id, 1000m, 15000m, 0m, now, 4));
+            PayrollEntry.Create(10, period.Id, department.Id, job.Id, 1000m, 1000m, 15000m, 0m, now, 4));
         await context.SaveChangesAsync();
         return (actor, period);
     }

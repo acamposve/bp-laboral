@@ -94,9 +94,16 @@ public sealed class BenefitService : IBenefitService
             return error ?? new BenefitResult(BenefitOutcome.NotAuthenticated);
         }
 
-        if (!await this.PeriodExistsAsync(periodId, tenantId.Value, cancellationToken))
+        Period? period = await this.LoadPeriodAsync(periodId, tenantId.Value, cancellationToken);
+        if (period is null)
         {
             return new BenefitResult(BenefitOutcome.PeriodNotFound);
+        }
+
+        if (period.Status == PeriodStatus.Closed)
+        {
+            // H-10: closing a benefit period freezes its snapshot until an authorized reopen.
+            return new BenefitResult(BenefitOutcome.PeriodClosed);
         }
 
         try
@@ -149,6 +156,18 @@ public sealed class BenefitService : IBenefitService
             return new BenefitResult(BenefitOutcome.NotFound);
         }
 
+        Period? period = await this.LoadPeriodAsync(item.PeriodId, tenantId.Value, cancellationToken);
+        if (period is null)
+        {
+            return new BenefitResult(BenefitOutcome.PeriodNotFound);
+        }
+
+        if (period.Status == PeriodStatus.Closed)
+        {
+            // H-10: closed-period rows are immutable through this service.
+            return new BenefitResult(BenefitOutcome.PeriodClosed);
+        }
+
         try
         {
             item.Update(name, amount, headcount, frequency, kind, budget, this.timeProvider.GetUtcNow());
@@ -164,10 +183,12 @@ public sealed class BenefitService : IBenefitService
         }
     }
 
-    private async Task<bool> PeriodExistsAsync(long periodId, long tenantId, CancellationToken cancellationToken)
+    private async Task<Period?> LoadPeriodAsync(long periodId, long tenantId, CancellationToken cancellationToken)
     {
         return await this.context.Periods.IgnoreQueryFilters()
-            .AnyAsync(period => period.Id == periodId && period.TenantId == tenantId && period.Kind == PeriodKind.Benefit, cancellationToken);
+            .SingleOrDefaultAsync(
+                period => period.Id == periodId && period.TenantId == tenantId && period.Kind == PeriodKind.Benefit,
+                cancellationToken);
     }
 
     private (long? TenantId, BenefitResult? Error) Resolve()

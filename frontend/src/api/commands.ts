@@ -13,6 +13,7 @@ export type PeriodCommand = components["schemas"]["ApiPeriodView"];
 export type PayrollCommand = components["schemas"]["ApiPayrollEntryView"];
 export type BenefitCommand = components["schemas"]["ApiBenefitRowView"];
 export type PerformanceCommand = components["schemas"]["ApiPerformanceRowView"];
+export type PerformanceDetailCommand = components["schemas"]["ApiPerformanceDetailView"];
 
 export type CreateDepartmentInput = components["schemas"]["ApiCreateDepartmentRequest"];
 export type CreateJobInput = components["schemas"]["ApiCreateJobRequest"];
@@ -25,6 +26,9 @@ export type UpdatePayrollInput = components["schemas"]["ApiUpdatePayrollEntryReq
 export type CreateBenefitInput = components["schemas"]["ApiCreateBenefitRequest"];
 export type UpdateBenefitInput = components["schemas"]["ApiBenefitRequest"];
 export type CreatePerformanceInput = components["schemas"]["ApiCreatePerformanceEvaluationRequest"];
+export type SavePerformanceObjectiveInput = components["schemas"]["ApiSaveObjectiveRequest"];
+export type AddPerformanceTaskInput = components["schemas"]["ApiAddTaskRequest"];
+export type UpdatePerformanceTaskInput = components["schemas"]["ApiUpdateTaskRequest"];
 export type SalaryBandParametersInput = components["schemas"]["ApiSaveSalaryBandParametersRequest"];
 export type ResultInputsInput = components["schemas"]["ApiSaveResultInputsRequest"];
 export type CompanyNameInput = components["schemas"]["ApiUpdateCompanyNameRequest"];
@@ -264,6 +268,20 @@ export async function updatePayrollEntry(
   const { data, response } = await api.PUT("/api/v1/payroll/{entryId}", {
     params: { path: { entryId } },
     body: input,
+  });
+  return ensure(data, response);
+}
+
+export async function deactivatePayrollEntry(entryId: number): Promise<PayrollCommand> {
+  const { data, response } = await api.POST("/api/v1/payroll/{entryId}/deactivate", {
+    params: { path: { entryId } },
+  });
+  return ensure(data, response);
+}
+
+export async function reactivatePayrollEntry(entryId: number): Promise<PayrollCommand> {
+  const { data, response } = await api.POST("/api/v1/payroll/{entryId}/reactivate", {
+    params: { path: { entryId } },
   });
   return ensure(data, response);
 }
@@ -544,6 +562,77 @@ export async function finalizePerformanceEvaluation(
   const { data, response } = await api.POST("/api/v1/performance/{evaluationId}/finalize", {
     params: { path: { evaluationId } },
   });
+  return ensure(data, response);
+}
+
+// ---------------------------------------------------------------- performance structure (H-04)
+
+export async function addPerformanceObjective(
+  evaluationId: number,
+  input: SavePerformanceObjectiveInput,
+): Promise<PerformanceDetailCommand> {
+  const { data, response } = await api.POST(
+    "/api/v1/performance/{evaluationId}/objectives",
+    { params: { path: { evaluationId } }, body: input },
+  );
+  return ensure(data, response);
+}
+
+export async function updatePerformanceObjective(
+  evaluationId: number,
+  objectiveId: number,
+  input: SavePerformanceObjectiveInput,
+): Promise<PerformanceDetailCommand> {
+  const { data, response } = await api.PUT(
+    "/api/v1/performance/{evaluationId}/objectives/{objectiveId}",
+    { params: { path: { evaluationId, objectiveId } }, body: input },
+  );
+  return ensure(data, response);
+}
+
+export async function deletePerformanceObjective(
+  evaluationId: number,
+  objectiveId: number,
+): Promise<PerformanceDetailCommand> {
+  const { data, response } = await api.DELETE(
+    "/api/v1/performance/{evaluationId}/objectives/{objectiveId}",
+    { params: { path: { evaluationId, objectiveId } } },
+  );
+  return ensure(data, response);
+}
+
+export async function addPerformanceTask(
+  evaluationId: number,
+  objectiveId: number,
+  input: AddPerformanceTaskInput,
+): Promise<PerformanceDetailCommand> {
+  const { data, response } = await api.POST(
+    "/api/v1/performance/{evaluationId}/objectives/{objectiveId}/tasks",
+    { params: { path: { evaluationId, objectiveId } }, body: input },
+  );
+  return ensure(data, response);
+}
+
+export async function updatePerformanceTask(
+  evaluationId: number,
+  taskId: number,
+  input: UpdatePerformanceTaskInput,
+): Promise<PerformanceDetailCommand> {
+  const { data, response } = await api.PUT(
+    "/api/v1/performance/{evaluationId}/tasks/{taskId}",
+    { params: { path: { evaluationId, taskId } }, body: input },
+  );
+  return ensure(data, response);
+}
+
+export async function deletePerformanceTask(
+  evaluationId: number,
+  taskId: number,
+): Promise<PerformanceDetailCommand> {
+  const { data, response } = await api.DELETE(
+    "/api/v1/performance/{evaluationId}/tasks/{taskId}",
+    { params: { path: { evaluationId, taskId } } },
+  );
   return ensure(data, response);
 }
 

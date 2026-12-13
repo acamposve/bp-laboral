@@ -86,12 +86,14 @@ public sealed class ExportServiceTests
                     7,
                     "Analista, \"sintético\"",
                     "Ventas sintéticas",
+                    900m,
                     1000m,
                     15000m,
                     250.75m,
                     15m,
                     false,
-                    4),
+                    4,
+                    true),
             ]));
 
         ExportResult result = await service.PayrollAsync(period.Id);
@@ -101,13 +103,13 @@ public sealed class ExportServiceTests
         Assert.Equal("nomina-" + period.Id + ".csv", table.FileName);
         Assert.Equal(
             [
-                "periodo", "cargo", "departamento", "salario_mensual", "paquete_anual",
+                "periodo", "cargo", "departamento", "sueldo_base", "salario_mensual", "paquete_anual",
                 "divisa_mensual", "factor", "factor_fuera_rango", "antiguedad",
             ],
             table.Columns.Select(column => column.Header).ToArray());
         Assert.Equal(
             [
-                period.Name, "Analista, \"sintético\"", "Ventas sintéticas", "1000.00",
+                period.Name, "Analista, \"sintético\"", "Ventas sintéticas", "900.00", "1000.00",
                 "15000.00", "250.75", "15.00", "false", "4",
             ],
             Assert.Single(table.Rows).ToArray());
@@ -342,9 +344,25 @@ public sealed class ExportServiceTests
             CancellationToken cancellationToken = default) =>
             Task.FromResult(rows);
 
+        public Task<IReadOnlyList<PayrollEntryView>> ListIncludingInactiveAsync(
+            long periodId,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult(rows);
+
+        public Task<PayrollResult> DeactivateAsync(
+            long entryId,
+            CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
+        public Task<PayrollResult> ReactivateAsync(
+            long entryId,
+            CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
         public Task<PayrollResult> CreateAsync(
             long periodId,
             long jobRoleId,
+            decimal baseSalary,
             decimal monthlySalary,
             decimal annualPackage,
             decimal foreignCurrencyMonthly,
@@ -354,6 +372,7 @@ public sealed class ExportServiceTests
 
         public Task<PayrollResult> UpdateAsync(
             long entryId,
+            decimal baseSalary,
             decimal monthlySalary,
             decimal annualPackage,
             decimal foreignCurrencyMonthly,

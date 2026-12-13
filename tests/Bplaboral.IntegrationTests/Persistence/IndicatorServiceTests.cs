@@ -203,11 +203,13 @@ public sealed class IndicatorServiceTests
             $"Cargo sintético {id}",
             "Departamento sintético",
             monthlySalary,
+            monthlySalary,
             annualPackage,
             0m,
             annualPackage / monthlySalary,
             false,
-            tenureYears);
+            tenureYears,
+            true);
 
     private static IndicatorItem Item(IndicatorView view, string code) =>
         view.Items.Single(item => item.Code == code);
@@ -273,9 +275,25 @@ public sealed class IndicatorServiceTests
             CancellationToken cancellationToken = default) =>
             Task.FromResult(rows);
 
+        public Task<IReadOnlyList<PayrollEntryView>> ListIncludingInactiveAsync(
+            long periodId,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult(rows);
+
+        public Task<PayrollResult> DeactivateAsync(
+            long entryId,
+            CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
+        public Task<PayrollResult> ReactivateAsync(
+            long entryId,
+            CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
         public Task<PayrollResult> CreateAsync(
             long periodId,
             long jobRoleId,
+            decimal baseSalary,
             decimal monthlySalary,
             decimal annualPackage,
             decimal foreignCurrencyMonthly,
@@ -285,6 +303,7 @@ public sealed class IndicatorServiceTests
 
         public Task<PayrollResult> UpdateAsync(
             long entryId,
+            decimal baseSalary,
             decimal monthlySalary,
             decimal annualPackage,
             decimal foreignCurrencyMonthly,

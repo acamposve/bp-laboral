@@ -40,6 +40,8 @@ public sealed class PayrollImportStagingRow
     public long PeriodId { get; private set; }
     public long DepartmentId { get; private set; }
     public long JobRoleId { get; private set; }
+    /// <summary>Legacy <c>sueldo_base</c>: merit-increase base, kept apart from the monthly income.</summary>
+    public decimal BaseSalary { get; private set; }
     public decimal MonthlySalary { get; private set; }
     public decimal AnnualPackage { get; private set; }
     public decimal ForeignCurrencyMonthly { get; private set; }
@@ -60,6 +62,7 @@ public sealed class PayrollImportStagingRow
         long periodId,
         long departmentId,
         long jobRoleId,
+        decimal baseSalary,
         decimal monthlySalary,
         decimal annualPackage,
         decimal foreignCurrencyMonthly,
@@ -81,7 +84,7 @@ public sealed class PayrollImportStagingRow
             throw new ArgumentOutOfRangeException(nameof(periodId));
         }
 
-        if (monthlySalary < 0m || foreignCurrencyMonthly < 0m)
+        if (baseSalary < 0m || monthlySalary < 0m || foreignCurrencyMonthly < 0m)
         {
             throw new ArgumentOutOfRangeException(nameof(monthlySalary));
         }
@@ -95,6 +98,7 @@ public sealed class PayrollImportStagingRow
             periodId,
             departmentId,
             jobRoleId,
+            baseSalary,
             monthlySalary,
             annualPackage,
             foreignCurrencyMonthly,
@@ -114,6 +118,7 @@ public sealed class PayrollImportStagingRow
         long periodId,
         long departmentId,
         long jobRoleId,
+        decimal baseSalary,
         decimal monthlySalary,
         decimal annualPackage,
         decimal foreignCurrencyMonthly,
@@ -129,6 +134,7 @@ public sealed class PayrollImportStagingRow
         this.PeriodId = periodId;
         this.DepartmentId = departmentId;
         this.JobRoleId = jobRoleId;
+        this.BaseSalary = baseSalary;
         this.MonthlySalary = monthlySalary;
         this.AnnualPackage = annualPackage;
         this.ForeignCurrencyMonthly = foreignCurrencyMonthly;

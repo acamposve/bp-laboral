@@ -23,6 +23,7 @@ public enum BenefitOutcome
     InvalidInput = 3,
     NotAuthenticated = 4,
     ReferenceTenant = 5,
+    PeriodClosed = 6,
 }
 
 public sealed record BenefitResult(BenefitOutcome Outcome, BenefitView? Item = null);

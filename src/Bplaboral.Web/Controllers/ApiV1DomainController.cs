@@ -126,24 +126,31 @@ public sealed class ApiV1DomainController : ControllerBase
     [HttpGet("payroll/{periodId:long}")]
     [Authorize(Policy = AuthorizationPolicies.PayrollRead)]
     [ProducesResponseType(typeof(IReadOnlyList<ApiPayrollEntryView>), StatusCodes.Status200OK)]
-    public async Task<ActionResult<IReadOnlyList<ApiPayrollEntryView>>> Payroll(long periodId, CancellationToken cancellationToken)
+    public async Task<ActionResult<IReadOnlyList<ApiPayrollEntryView>>> Payroll(
+        long periodId,
+        bool includeInactive,
+        CancellationToken cancellationToken)
     {
         IPayrollService? service = this.services.GetService<IPayrollService>();
         if (service is null) return this.ServiceUnavailable();
 
-        IReadOnlyList<PayrollEntryView> rows = await service.ListAsync(periodId, cancellationToken);
+        IReadOnlyList<PayrollEntryView> rows = includeInactive
+            ? await service.ListIncludingInactiveAsync(periodId, cancellationToken)
+            : await service.ListAsync(periodId, cancellationToken);
         return this.Ok(rows.Select(row => new ApiPayrollEntryView(
             row.Id,
             row.PeriodId,
             row.PeriodName,
             row.JobName,
             row.DepartmentName,
+            row.BaseSalary,
             row.MonthlySalary,
             row.AnnualPackage,
             row.ForeignCurrencyMonthly,
             row.Factor,
             row.FactorOutOfRange,
-            row.TenureYears)).ToArray());
+            row.TenureYears,
+            row.IsActive)).ToArray());
     }
 
     [HttpGet("benefits")]
@@ -207,31 +214,7 @@ public sealed class ApiV1DomainController : ControllerBase
             return this.NotFound();
         }
 
-        return this.Ok(new ApiPerformanceDetailView(
-            evaluation.Id,
-            evaluation.PeriodId,
-            evaluation.PeriodName,
-            evaluation.PayrollEntryId,
-            evaluation.Status,
-            evaluation.ObjectiveScore,
-            evaluation.CompetencyScore,
-            evaluation.SalaryBaseSnapshot,
-            evaluation.CategoryLabel,
-            evaluation.FinalizedAtUtc,
-            evaluation.Objectives.Select(objective => new ApiPerformanceObjectiveView(
-                objective.Id,
-                objective.Name,
-                objective.Weight,
-                objective.Tasks.Select(task => new ApiPerformanceTaskView(
-                    task.Id,
-                    task.ObjectiveId,
-                    task.Description,
-                    task.Quality)).ToArray())).ToArray(),
-            evaluation.Competencies.Select(competency => new ApiPerformanceCompetencyView(
-                competency.Id,
-                competency.Name,
-                competency.Weight,
-                competency.Rango)).ToArray()));
+        return this.Ok(ApiDomainProjections.PerformanceDetail(evaluation));
     }
 
     /// <summary>

@@ -319,10 +319,11 @@ public sealed class PeriodBackfillTests
         var payroll = new PayrollService(
             context,
             new FixedTenantAccessor(new TenantContext(true, false, 10, TenantKind.Customer)),
+            new FixedCurrentUserAccessor(7),
             new FixedTimeProvider(Now));
 
-        Assert.Equal(PayrollOutcome.Success, (await payroll.CreateAsync(periods[0].Id, jobRoleId, 1000m, 15000m, 0m, null)).Outcome);
-        Assert.Equal(PayrollOutcome.Success, (await payroll.CreateAsync(periods[1].Id, jobRoleId, 1000m, 15000m, 0m, null)).Outcome);
+        Assert.Equal(PayrollOutcome.Success, (await payroll.CreateAsync(periods[0].Id, jobRoleId, 1000m, 1000m, 15000m, 0m, null)).Outcome);
+        Assert.Equal(PayrollOutcome.Success, (await payroll.CreateAsync(periods[1].Id, jobRoleId, 1000m, 1000m, 15000m, 0m, null)).Outcome);
 
         IReadOnlyList<PayrollEntryView> january = await payroll.ListAsync(periods[0].Id);
         IReadOnlyList<PayrollEntryView> february = await payroll.ListAsync(periods[1].Id);
@@ -419,6 +420,12 @@ public sealed class PeriodBackfillTests
         }
 
         return rows;
+    }
+
+    private sealed class FixedCurrentUserAccessor(long userId)
+        : Bplaboral.Application.Departments.ICurrentUserAccessor
+    {
+        public long? UserId { get; } = userId;
     }
 
     private sealed class FixedTenantAccessor(ITenantContext current) : ITenantContextAccessor

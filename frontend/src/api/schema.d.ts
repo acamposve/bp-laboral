@@ -1641,6 +1641,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/periods/{periodId}/audits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    periodId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiPeriodAuditView"][];
+                        "application/json": components["schemas"]["ApiPeriodAuditView"][];
+                        "text/json": components["schemas"]["ApiPeriodAuditView"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/payroll": {
         parameters: {
             query?: never;
@@ -1723,6 +1762,84 @@ export interface paths {
             };
         };
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/{entryId}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    entryId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiPayrollEntryView"];
+                        "application/json": components["schemas"]["ApiPayrollEntryView"];
+                        "text/json": components["schemas"]["ApiPayrollEntryView"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payroll/{entryId}/reactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    entryId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiPayrollEntryView"];
+                        "application/json": components["schemas"]["ApiPayrollEntryView"];
+                        "text/json": components["schemas"]["ApiPayrollEntryView"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -2033,6 +2150,237 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/performance/{evaluationId}/objectives": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    evaluationId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ApiSaveObjectiveRequest"];
+                    "text/json": components["schemas"]["ApiSaveObjectiveRequest"];
+                    "application/*+json": components["schemas"]["ApiSaveObjectiveRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiPerformanceDetailView"];
+                        "application/json": components["schemas"]["ApiPerformanceDetailView"];
+                        "text/json": components["schemas"]["ApiPerformanceDetailView"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/performance/{evaluationId}/objectives/{objectiveId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    evaluationId: number;
+                    objectiveId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ApiSaveObjectiveRequest"];
+                    "text/json": components["schemas"]["ApiSaveObjectiveRequest"];
+                    "application/*+json": components["schemas"]["ApiSaveObjectiveRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiPerformanceDetailView"];
+                        "application/json": components["schemas"]["ApiPerformanceDetailView"];
+                        "text/json": components["schemas"]["ApiPerformanceDetailView"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    evaluationId: number;
+                    objectiveId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiPerformanceDetailView"];
+                        "application/json": components["schemas"]["ApiPerformanceDetailView"];
+                        "text/json": components["schemas"]["ApiPerformanceDetailView"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/performance/{evaluationId}/objectives/{objectiveId}/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    evaluationId: number;
+                    objectiveId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ApiAddTaskRequest"];
+                    "text/json": components["schemas"]["ApiAddTaskRequest"];
+                    "application/*+json": components["schemas"]["ApiAddTaskRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiPerformanceDetailView"];
+                        "application/json": components["schemas"]["ApiPerformanceDetailView"];
+                        "text/json": components["schemas"]["ApiPerformanceDetailView"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/performance/{evaluationId}/tasks/{taskId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    evaluationId: number;
+                    taskId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ApiUpdateTaskRequest"];
+                    "text/json": components["schemas"]["ApiUpdateTaskRequest"];
+                    "application/*+json": components["schemas"]["ApiUpdateTaskRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiPerformanceDetailView"];
+                        "application/json": components["schemas"]["ApiPerformanceDetailView"];
+                        "text/json": components["schemas"]["ApiPerformanceDetailView"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    evaluationId: number;
+                    taskId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiPerformanceDetailView"];
+                        "application/json": components["schemas"]["ApiPerformanceDetailView"];
+                        "text/json": components["schemas"]["ApiPerformanceDetailView"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organization": {
         parameters: {
             query?: never;
@@ -2155,7 +2503,9 @@ export interface paths {
         };
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    includeInactive?: boolean;
+                };
                 header?: never;
                 path: {
                     periodId: number;
@@ -3328,6 +3678,13 @@ export interface components {
             tenantId: number | string;
             tenantKind: string;
         };
+        ApiAddTaskRequest: {
+            description: string;
+            /** Format: date */
+            startDate?: string | null;
+            /** Format: date */
+            dueDate?: string | null;
+        };
         ApiAssignParentRequest: {
             /** Format: int64 */
             parentJobId?: (number | string | (null)) | null;
@@ -3443,6 +3800,8 @@ export interface components {
             periodId: number | string;
             /** Format: int64 */
             jobRoleId: number | string;
+            /** Format: double */
+            baseSalary?: number | string;
             /** Format: double */
             monthlySalary?: number | string;
             /** Format: double */
@@ -3648,6 +4007,8 @@ export interface components {
             jobName: string;
             departmentName: string;
             /** Format: double */
+            baseSalary: number | string;
+            /** Format: double */
             monthlySalary: number | string;
             /** Format: double */
             annualPackage: number | string;
@@ -3658,6 +4019,7 @@ export interface components {
             factorOutOfRange: boolean;
             /** Format: int32 */
             tenureYears: (number | string | (null)) | null;
+            isActive: boolean;
         };
         ApiPerformanceCompetencyView: {
             /** Format: int64 */
@@ -3714,6 +4076,15 @@ export interface components {
             /** Format: date-time */
             finalizedAtUtc: string | null;
         };
+        ApiPerformanceTaskRevisionView: {
+            /** Format: int64 */
+            id: number | string;
+            /** Format: int32 */
+            sequence: number | string;
+            /** Format: date */
+            reviewDate: string | null;
+            comment: string | null;
+        };
         ApiPerformanceTaskView: {
             /** Format: int64 */
             id: number | string;
@@ -3722,6 +4093,29 @@ export interface components {
             description: string;
             /** Format: int32 */
             quality: (number | string | (null)) | null;
+            /** Format: date */
+            startDate: string | null;
+            /** Format: date */
+            dueDate: string | null;
+            /** Format: int32 */
+            achievedPercent: (number | string | (null)) | null;
+            evaluatedOpinion: string | null;
+            supervisorOpinion: string | null;
+            improvementPlan: string | null;
+            revisions: components["schemas"]["ApiPerformanceTaskRevisionView"][];
+        };
+        ApiPeriodAuditView: {
+            /** Format: int64 */
+            id: number | string;
+            /** Format: int64 */
+            periodId: number | string;
+            action: string;
+            /** Format: int64 */
+            actorUserId: (number | string | (null)) | null;
+            previousStatus: string;
+            newStatus: string;
+            /** Format: date-time */
+            createdAtUtc: string;
         };
         ApiPeriodView: {
             /** Format: int64 */
@@ -3881,6 +4275,11 @@ export interface components {
             score?: number | string;
             acreditacion?: boolean;
         };
+        ApiSaveObjectiveRequest: {
+            name: string;
+            /** Format: int32 */
+            weight?: number | string;
+        };
         ApiSaveResultInputsRequest: {
             /** Format: double */
             sales?: number | string;
@@ -3920,6 +4319,13 @@ export interface components {
         ApiSignOutView: {
             csrfToken: string;
         };
+        ApiTaskRevisionRequest: {
+            /** Format: int32 */
+            sequence?: number | string;
+            /** Format: date */
+            reviewDate?: string | null;
+            comment?: string | null;
+        };
         ApiTenantView: {
             /** Format: int64 */
             tenantId: (number | string | (null)) | null;
@@ -3939,6 +4345,8 @@ export interface components {
         };
         ApiUpdatePayrollEntryRequest: {
             /** Format: double */
+            baseSalary?: number | string;
+            /** Format: double */
             monthlySalary?: number | string;
             /** Format: double */
             annualPackage?: number | string;
@@ -3946,6 +4354,19 @@ export interface components {
             foreignCurrencyMonthly?: number | string;
             /** Format: int32 */
             tenureYears?: (number | string | (null)) | null;
+        };
+        ApiUpdateTaskRequest: {
+            description: string;
+            /** Format: date */
+            startDate?: string | null;
+            /** Format: date */
+            dueDate?: string | null;
+            /** Format: int32 */
+            achievedPercent?: (number | string | (null)) | null;
+            evaluatedOpinion?: string | null;
+            supervisorOpinion?: string | null;
+            improvementPlan?: string | null;
+            revisions?: components["schemas"]["ApiTaskRevisionRequest"][];
         };
         ApiUserView: {
             /** Format: int64 */

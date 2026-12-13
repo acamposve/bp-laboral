@@ -127,7 +127,7 @@ public sealed class TenantIsolationAndConcurrencyTests
         Period period = Period.Create(tenantId, PeriodKind.Evaluation, "Evaluación 2026", new DateOnly(2026, 1, 1), new DateOnly(2026, 12, 31), new DateTimeOffset(2026, 12, 11, 9, 0, 0, TimeSpan.Zero));
         context.Periods.Add(period);
         await context.SaveChangesAsync();
-        PayrollEntry entry = PayrollEntry.Create(tenantId, period.Id, department.Id, job.Id, 1500m, 18000m, 0m, new DateTimeOffset(2026, 12, 11, 9, 0, 0, TimeSpan.Zero));
+        PayrollEntry entry = PayrollEntry.Create(tenantId, period.Id, department.Id, job.Id, 1500m, 1500m, 18000m, 0m, new DateTimeOffset(2026, 12, 11, 9, 0, 0, TimeSpan.Zero));
         context.PayrollEntries.Add(entry);
         await context.SaveChangesAsync();
         return (period.Id, entry.Id);

@@ -1,4 +1,5 @@
 using Bplaboral.Application.Payroll;
+using Bplaboral.Application.Performance;
 using Bplaboral.Application.Valuation;
 using Bplaboral.Domain.Valuation;
 
@@ -54,6 +55,16 @@ public sealed record ApiSalaryBandRowView(
     decimal AnnualMidpoint,
     decimal AnnualMaximum);
 
+/// <summary>M-14: one audited period close/reopen with its actor.</summary>
+public sealed record ApiPeriodAuditView(
+    long Id,
+    long PeriodId,
+    string Action,
+    long? ActorUserId,
+    string PreviousStatus,
+    string NewStatus,
+    DateTimeOffset CreatedAtUtc);
+
 public sealed record ApiPeriodView(
     long Id,
     string Name,
@@ -68,12 +79,14 @@ public sealed record ApiPayrollEntryView(
     string PeriodName,
     string JobName,
     string DepartmentName,
+    decimal BaseSalary,
     decimal MonthlySalary,
     decimal AnnualPackage,
     decimal ForeignCurrencyMonthly,
     decimal Factor,
     bool FactorOutOfRange,
-    int? TenureYears);
+    int? TenureYears,
+    bool IsActive);
 
 public sealed record ApiBenefitRowView(
     long Id,
@@ -124,11 +137,24 @@ public sealed record ApiPerformanceObjectiveView(
     int Weight,
     IReadOnlyList<ApiPerformanceTaskView> Tasks);
 
+public sealed record ApiPerformanceTaskRevisionView(
+    long Id,
+    int Sequence,
+    DateOnly? ReviewDate,
+    string? Comment);
+
 public sealed record ApiPerformanceTaskView(
     long Id,
     long ObjectiveId,
     string Description,
-    int? Quality);
+    int? Quality,
+    DateOnly? StartDate,
+    DateOnly? DueDate,
+    int? AchievedPercent,
+    string? EvaluatedOpinion,
+    string? SupervisorOpinion,
+    string? ImprovementPlan,
+    IReadOnlyList<ApiPerformanceTaskRevisionView> Revisions);
 
 public sealed record ApiPerformanceCompetencyView(
     long Id,
@@ -222,6 +248,45 @@ public sealed record ApiQuartileView(
 /// </summary>
 public static class ApiDomainProjections
 {
+    /// <summary>H-04: one projection for the detail body shared by reads and performance mutations.</summary>
+    public static ApiPerformanceDetailView PerformanceDetail(PerformanceEvaluationView evaluation)
+    {
+        ArgumentNullException.ThrowIfNull(evaluation);
+        return new ApiPerformanceDetailView(
+            evaluation.Id,
+            evaluation.PeriodId,
+            evaluation.PeriodName,
+            evaluation.PayrollEntryId,
+            evaluation.Status,
+            evaluation.ObjectiveScore,
+            evaluation.CompetencyScore,
+            evaluation.SalaryBaseSnapshot,
+            evaluation.CategoryLabel,
+            evaluation.FinalizedAtUtc,
+            evaluation.Objectives.Select(objective => new ApiPerformanceObjectiveView(
+                objective.Id,
+                objective.Name,
+                objective.Weight,
+                objective.Tasks.Select(task => new ApiPerformanceTaskView(
+                    task.Id,
+                    task.ObjectiveId,
+                    task.Description,
+                    task.Quality,
+                    task.StartDate,
+                    task.DueDate,
+                    task.AchievedPercent,
+                    task.EvaluatedOpinion,
+                    task.SupervisorOpinion,
+                    task.ImprovementPlan,
+                    task.Revisions.Select(revision => new ApiPerformanceTaskRevisionView(
+                        revision.Id, revision.Sequence, revision.ReviewDate, revision.Comment)).ToArray())).ToArray())).ToArray(),
+            evaluation.Competencies.Select(competency => new ApiPerformanceCompetencyView(
+                competency.Id,
+                competency.Name,
+                competency.Weight,
+                competency.Rango)).ToArray());
+    }
+
     /// <summary>Requires a successful result: callers reject the other outcomes first.</summary>
     public static ApiSalaryBandView SalaryBands(SalaryBandResult result)
     {

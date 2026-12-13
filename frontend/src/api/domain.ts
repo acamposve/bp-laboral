@@ -51,9 +51,12 @@ export async function getPeriods(kind: 1 | 2 | 3): Promise<PeriodRow[]> {
   return ensure(data, response);
 }
 
-export async function getPayroll(periodId: number): Promise<PayrollRow[]> {
+export async function getPayroll(
+  periodId: number,
+  includeInactive = false,
+): Promise<PayrollRow[]> {
   const { data, response } = await api.GET("/api/v1/payroll/{periodId}", {
-    params: { path: { periodId } },
+    params: { path: { periodId }, query: { includeInactive } },
   });
   return ensure(data, response);
 }

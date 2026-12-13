@@ -479,6 +479,36 @@ public sealed class ApiV1CommandsController : ControllerBase
         return this.Ok(ToView(result.Period));
     }
 
+    /// <summary>M-14: the audited close/reopen trail of one period; admin-only like the reopen.</summary>
+    [HttpGet("periods/{periodId:long}/audits")]
+    [Authorize(Policy = AuthorizationPolicies.PayrollRead)]
+    [Authorize(Policy = AuthorizationPolicies.RolesManage)]
+    [ProducesResponseType(typeof(IReadOnlyList<ApiPeriodAuditView>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<ApiPeriodAuditView>>> PeriodAudits(
+        long periodId,
+        CancellationToken cancellationToken)
+    {
+        IPeriodService? service = this.services.GetService<IPeriodService>();
+        if (service is null) return this.ServiceUnavailable();
+
+        PeriodAuditResult result = await service.ListAuditsAsync(periodId, cancellationToken);
+        if (result.Outcome != PeriodOutcome.Success)
+        {
+            return this.NotFound();
+        }
+
+        return this.Ok(result.Audits
+            .Select(audit => new ApiPeriodAuditView(
+                audit.Id,
+                audit.PeriodId,
+                audit.Action.ToString(),
+                audit.ActorUserId,
+                audit.PreviousStatus.ToString(),
+                audit.NewStatus.ToString(),
+                audit.CreatedAtUtc))
+            .ToArray());
+    }
+
     // ---------------------------------------------------------------- payroll
 
     [HttpPost("payroll")]
@@ -494,6 +524,7 @@ public sealed class ApiV1CommandsController : ControllerBase
         PayrollResult result = await service.CreateAsync(
             request.PeriodId,
             request.JobRoleId,
+            request.BaseSalary,
             request.MonthlySalary,
             request.AnnualPackage,
             request.ForeignCurrencyMonthly,
@@ -520,11 +551,52 @@ public sealed class ApiV1CommandsController : ControllerBase
 
         PayrollResult result = await service.UpdateAsync(
             entryId,
+            request.BaseSalary,
             request.MonthlySalary,
             request.AnnualPackage,
             request.ForeignCurrencyMonthly,
             request.TenureYears,
             cancellationToken);
+        if (result.Outcome != PayrollOutcome.Success || result.Entry is null)
+        {
+            return this.PayrollProblem(result.Outcome);
+        }
+
+        return this.Ok(ToView(result.Entry));
+    }
+
+    /// <summary>M-12: logical deactivation; the row and its amounts stay for reconciliation.</summary>
+    [HttpPost("payroll/{entryId:long}/deactivate")]
+    [Authorize(Policy = AuthorizationPolicies.PayrollManage)]
+    [ValidateAntiForgeryToken]
+    public async Task<ActionResult<ApiPayrollEntryView>> DeactivatePayrollEntry(
+        long entryId,
+        CancellationToken cancellationToken)
+    {
+        IPayrollService? service = this.services.GetService<IPayrollService>();
+        if (service is null) return this.ServiceUnavailable();
+
+        PayrollResult result = await service.DeactivateAsync(entryId, cancellationToken);
+        if (result.Outcome != PayrollOutcome.Success || result.Entry is null)
+        {
+            return this.PayrollProblem(result.Outcome);
+        }
+
+        return this.Ok(ToView(result.Entry));
+    }
+
+    /// <summary>M-12: explicit reactivation of a previously deactivated entry.</summary>
+    [HttpPost("payroll/{entryId:long}/reactivate")]
+    [Authorize(Policy = AuthorizationPolicies.PayrollManage)]
+    [ValidateAntiForgeryToken]
+    public async Task<ActionResult<ApiPayrollEntryView>> ReactivatePayrollEntry(
+        long entryId,
+        CancellationToken cancellationToken)
+    {
+        IPayrollService? service = this.services.GetService<IPayrollService>();
+        if (service is null) return this.ServiceUnavailable();
+
+        PayrollResult result = await service.ReactivateAsync(entryId, cancellationToken);
         if (result.Outcome != PayrollOutcome.Success || result.Entry is null)
         {
             return this.PayrollProblem(result.Outcome);
@@ -685,6 +757,123 @@ public sealed class ApiV1CommandsController : ControllerBase
         return this.Ok(ToView(result.Evaluation));
     }
 
+    /// <summary>H-04: adds an objective to a draft evaluation (legacy <c>addObjetivo</c>).</summary>
+    [HttpPost("performance/{evaluationId:long}/objectives")]
+    [Authorize(Policy = AuthorizationPolicies.PerformanceManage)]
+    [ValidateAntiForgeryToken]
+    public async Task<ActionResult<ApiPerformanceDetailView>> AddPerformanceObjective(
+        long evaluationId,
+        [FromBody] ApiSaveObjectiveRequest request,
+        CancellationToken cancellationToken)
+    {
+        IPerformanceEvaluationService? service = this.services.GetService<IPerformanceEvaluationService>();
+        if (service is null) return this.ServiceUnavailable();
+
+        PerformanceResult result = await service.AddObjectiveAsync(
+            evaluationId, request.Name, request.Weight, cancellationToken);
+        return this.PerformanceDetailResult(result);
+    }
+
+    /// <summary>H-04: edits an objective's name and weight (legacy <c>editObjetivo</c>).</summary>
+    [HttpPut("performance/{evaluationId:long}/objectives/{objectiveId:long}")]
+    [Authorize(Policy = AuthorizationPolicies.PerformanceManage)]
+    [ValidateAntiForgeryToken]
+    public async Task<ActionResult<ApiPerformanceDetailView>> UpdatePerformanceObjective(
+        long evaluationId,
+        long objectiveId,
+        [FromBody] ApiSaveObjectiveRequest request,
+        CancellationToken cancellationToken)
+    {
+        IPerformanceEvaluationService? service = this.services.GetService<IPerformanceEvaluationService>();
+        if (service is null) return this.ServiceUnavailable();
+
+        PerformanceResult result = await service.UpdateObjectiveAsync(
+            evaluationId, objectiveId, request.Name, request.Weight, cancellationToken);
+        return this.PerformanceDetailResult(result);
+    }
+
+    /// <summary>H-04: deletes an objective and its tasks (legacy <c>deleteObjetivo</c>).</summary>
+    [HttpDelete("performance/{evaluationId:long}/objectives/{objectiveId:long}")]
+    [Authorize(Policy = AuthorizationPolicies.PerformanceManage)]
+    [ValidateAntiForgeryToken]
+    public async Task<ActionResult<ApiPerformanceDetailView>> DeletePerformanceObjective(
+        long evaluationId,
+        long objectiveId,
+        CancellationToken cancellationToken)
+    {
+        IPerformanceEvaluationService? service = this.services.GetService<IPerformanceEvaluationService>();
+        if (service is null) return this.ServiceUnavailable();
+
+        PerformanceResult result = await service.DeleteObjectiveAsync(evaluationId, objectiveId, cancellationToken);
+        return this.PerformanceDetailResult(result);
+    }
+
+    /// <summary>H-04: adds a task with its planned dates (legacy <c>addTarea</c>).</summary>
+    [HttpPost("performance/{evaluationId:long}/objectives/{objectiveId:long}/tasks")]
+    [Authorize(Policy = AuthorizationPolicies.PerformanceManage)]
+    [ValidateAntiForgeryToken]
+    public async Task<ActionResult<ApiPerformanceDetailView>> AddPerformanceTask(
+        long evaluationId,
+        long objectiveId,
+        [FromBody] ApiAddTaskRequest request,
+        CancellationToken cancellationToken)
+    {
+        IPerformanceEvaluationService? service = this.services.GetService<IPerformanceEvaluationService>();
+        if (service is null) return this.ServiceUnavailable();
+
+        PerformanceResult result = await service.AddTaskAsync(
+            evaluationId, objectiveId, request.Description, request.StartDate, request.DueDate, cancellationToken);
+        return this.PerformanceDetailResult(result);
+    }
+
+    /// <summary>H-04: edits the legacy task fields and the three dated reviews (legacy <c>editTarea</c>).</summary>
+    [HttpPut("performance/{evaluationId:long}/tasks/{taskId:long}")]
+    [Authorize(Policy = AuthorizationPolicies.PerformanceManage)]
+    [ValidateAntiForgeryToken]
+    public async Task<ActionResult<ApiPerformanceDetailView>> UpdatePerformanceTask(
+        long evaluationId,
+        long taskId,
+        [FromBody] ApiUpdateTaskRequest request,
+        CancellationToken cancellationToken)
+    {
+        IPerformanceEvaluationService? service = this.services.GetService<IPerformanceEvaluationService>();
+        if (service is null) return this.ServiceUnavailable();
+
+        PerformanceResult result = await service.UpdateTaskAsync(
+            evaluationId,
+            taskId,
+            new IPerformanceEvaluationService.TaskDetailsInput(
+                request.Description,
+                request.StartDate,
+                request.DueDate,
+                request.AchievedPercent,
+                request.EvaluatedOpinion,
+                request.SupervisorOpinion,
+                request.ImprovementPlan),
+            request.Revisions
+                .Select(revision => new IPerformanceEvaluationService.TaskRevisionInput(
+                    revision.Sequence, revision.ReviewDate, revision.Comment))
+                .ToArray(),
+            cancellationToken);
+        return this.PerformanceDetailResult(result);
+    }
+
+    /// <summary>H-04: deletes a task and its reviews (legacy <c>deleteTarea</c>).</summary>
+    [HttpDelete("performance/{evaluationId:long}/tasks/{taskId:long}")]
+    [Authorize(Policy = AuthorizationPolicies.PerformanceManage)]
+    [ValidateAntiForgeryToken]
+    public async Task<ActionResult<ApiPerformanceDetailView>> DeletePerformanceTask(
+        long evaluationId,
+        long taskId,
+        CancellationToken cancellationToken)
+    {
+        IPerformanceEvaluationService? service = this.services.GetService<IPerformanceEvaluationService>();
+        if (service is null) return this.ServiceUnavailable();
+
+        PerformanceResult result = await service.DeleteTaskAsync(evaluationId, taskId, cancellationToken);
+        return this.PerformanceDetailResult(result);
+    }
+
     // ---------------------------------------------------------------- projections
 
     private static ApiDepartmentCommandView ToView(DepartmentAdminView department) =>
@@ -724,12 +913,14 @@ public sealed class ApiV1CommandsController : ControllerBase
             entry.PeriodName,
             entry.JobName,
             entry.DepartmentName,
+            entry.BaseSalary,
             entry.MonthlySalary,
             entry.AnnualPackage,
             entry.ForeignCurrencyMonthly,
             entry.Factor,
             entry.FactorOutOfRange,
-            entry.TenureYears);
+            entry.TenureYears,
+            entry.IsActive);
 
     private static ApiBenefitRowView ToView(BenefitView benefit) =>
         new(
@@ -897,6 +1088,9 @@ public sealed class ApiV1CommandsController : ControllerBase
                 PayrollOutcome.PeriodNotFound => (StatusCodes.Status404NotFound, "Periodo no encontrado", "El periodo no existe en el tenant activo."),
                 PayrollOutcome.JobNotFound => (StatusCodes.Status404NotFound, "Cargo no encontrado", "El cargo no existe en el tenant activo."),
                 PayrollOutcome.PeriodClosed => (StatusCodes.Status409Conflict, "Periodo cerrado", "El periodo está cerrado y no admite cambios."),
+                PayrollOutcome.InvalidPeriodKind => (StatusCodes.Status400BadRequest, "Periodo no válido", "La entrada de nómina debe pertenecer a un periodo de nómina."),
+                PayrollOutcome.EntryInactive => (StatusCodes.Status409Conflict, "Entrada inactiva", "La entrada está desactivada; reactívela antes de editarla."),
+                PayrollOutcome.EntryNotFound => (StatusCodes.Status404NotFound, "Entrada no encontrada", "La entrada de nómina no existe en el tenant activo."),
                 PayrollOutcome.InvalidAmounts => (StatusCodes.Status400BadRequest, "Montos no válidos", "El salario mensual debe ser mayor que cero y no superar el paquete anual."),
                 PayrollOutcome.DuplicateEntry => (StatusCodes.Status409Conflict, "Entrada duplicada", "El cargo ya tiene una entrada en este periodo."),
                 _ => (StatusCodes.Status400BadRequest, "Operación rechazada", "No se pudo completar la operación."),
@@ -910,6 +1104,7 @@ public sealed class ApiV1CommandsController : ControllerBase
                 BenefitOutcome.PeriodNotFound => (StatusCodes.Status404NotFound, "Periodo no encontrado", "El periodo no existe en el tenant activo."),
                 BenefitOutcome.NotFound => (StatusCodes.Status404NotFound, "Beneficio no encontrado", "El beneficio no existe en el tenant activo."),
                 BenefitOutcome.InvalidInput => (StatusCodes.Status400BadRequest, "Datos no válidos", "Los datos del beneficio no son válidos."),
+                BenefitOutcome.PeriodClosed => (StatusCodes.Status409Conflict, "Periodo cerrado", "El periodo está cerrado y no admite cambios."),
                 BenefitOutcome.NotAuthenticated => (StatusCodes.Status401Unauthorized, "No autenticado", "La operación requiere una sesión válida."),
                 BenefitOutcome.ReferenceTenant => (StatusCodes.Status403Forbidden, "Tenant de referencia", "El tenant activo es de referencia y no admite escrituras."),
                 _ => (StatusCodes.Status400BadRequest, "Operación rechazada", "No se pudo completar la operación."),
@@ -918,25 +1113,43 @@ public sealed class ApiV1CommandsController : ControllerBase
 
     private ActionResult<ApiPerformanceRowView> PerformanceProblem(PerformanceOutcome outcome) =>
         this.ProblemFor(
-            outcome switch
-            {
-                PerformanceOutcome.NotFound => (StatusCodes.Status404NotFound, "Evaluación no encontrada", "La evaluación no existe en el tenant activo."),
-                PerformanceOutcome.PeriodNotFound => (StatusCodes.Status404NotFound, "Periodo no encontrado", "El periodo no existe en el tenant activo."),
-                PerformanceOutcome.PayrollEntryNotFound => (StatusCodes.Status404NotFound, "Entrada de nómina no encontrada", "La entrada de nómina no existe en el tenant activo."),
-                PerformanceOutcome.PeriodClosed => (StatusCodes.Status409Conflict, "Periodo cerrado", "El periodo está cerrado y no admite cambios."),
-                PerformanceOutcome.EvaluationAlreadyExists => (StatusCodes.Status409Conflict, "Evaluación duplicada", "Ya existe una evaluación para esa entrada y periodo."),
-                PerformanceOutcome.EvaluationFinalized => (StatusCodes.Status409Conflict, "Evaluación finalizada", "La evaluación está finalizada y bloqueada."),
-                PerformanceOutcome.UnratedTasks => (StatusCodes.Status409Conflict, "Tareas sin valorar", "Todas las tareas deben estar valoradas antes de finalizar."),
-                PerformanceOutcome.ObjectiveWeightsInvalid => (StatusCodes.Status400BadRequest, "Pesos no válidos", "Los pesos de los objetivos deben sumar 200."),
-                PerformanceOutcome.CompetencyWeightsInvalid => (StatusCodes.Status400BadRequest, "Pesos no válidos", "Los pesos de las competencias deben sumar 200."),
-                PerformanceOutcome.TooManyObjectives => (StatusCodes.Status400BadRequest, "Demasiados objetivos", "Se superó el número máximo de objetivos."),
-                PerformanceOutcome.TooManyCompetencies => (StatusCodes.Status400BadRequest, "Demasiadas competencias", "Se superó el número máximo de competencias."),
-                PerformanceOutcome.ScoreOutOfRange => (StatusCodes.Status400BadRequest, "Valoración fuera de rango", "La valoración debe estar entre 1 y 5."),
-                PerformanceOutcome.NotAuthenticated => (StatusCodes.Status401Unauthorized, "No autenticado", "La operación requiere una sesión válida."),
-                PerformanceOutcome.ReferenceTenant => (StatusCodes.Status403Forbidden, "Tenant de referencia", "El tenant activo es de referencia y no admite escrituras."),
-                _ => (StatusCodes.Status400BadRequest, "Operación rechazada", "No se pudo completar la operación."),
-            },
+            PerformanceProblemData(outcome),
             "performance_" + outcome.ToString().ToLowerInvariant());
+
+    private ActionResult<ApiPerformanceDetailView> PerformanceDetailProblem(PerformanceOutcome outcome) =>
+        this.ProblemFor(
+            PerformanceProblemData(outcome),
+            "performance_" + outcome.ToString().ToLowerInvariant());
+
+    private ActionResult<ApiPerformanceDetailView> PerformanceDetailResult(PerformanceResult result)
+    {
+        if (result.Outcome != PerformanceOutcome.Success || result.Evaluation is null)
+        {
+            return this.PerformanceDetailProblem(result.Outcome);
+        }
+
+        return this.Ok(ApiDomainProjections.PerformanceDetail(result.Evaluation));
+    }
+
+    private static (int Status, string Title, string Detail) PerformanceProblemData(PerformanceOutcome outcome) =>
+        outcome switch
+        {
+            PerformanceOutcome.NotFound => (StatusCodes.Status404NotFound, "Evaluación no encontrada", "La evaluación no existe en el tenant activo."),
+            PerformanceOutcome.PeriodNotFound => (StatusCodes.Status404NotFound, "Periodo no encontrado", "El periodo no existe en el tenant activo."),
+            PerformanceOutcome.PayrollEntryNotFound => (StatusCodes.Status404NotFound, "Entrada de nómina no encontrada", "La entrada de nómina no existe en el tenant activo."),
+            PerformanceOutcome.PeriodClosed => (StatusCodes.Status409Conflict, "Periodo cerrado", "El periodo está cerrado y no admite cambios."),
+            PerformanceOutcome.EvaluationAlreadyExists => (StatusCodes.Status409Conflict, "Evaluación duplicada", "Ya existe una evaluación para esa entrada y periodo."),
+            PerformanceOutcome.EvaluationFinalized => (StatusCodes.Status409Conflict, "Evaluación finalizada", "La evaluación está finalizada y bloqueada."),
+            PerformanceOutcome.UnratedTasks => (StatusCodes.Status409Conflict, "Tareas sin valorar", "Todas las tareas deben estar valoradas antes de finalizar."),
+            PerformanceOutcome.ObjectiveWeightsInvalid => (StatusCodes.Status400BadRequest, "Pesos no válidos", "Los pesos de los objetivos deben sumar 200."),
+            PerformanceOutcome.CompetencyWeightsInvalid => (StatusCodes.Status400BadRequest, "Pesos no válidos", "Los pesos de las competencias deben sumar 200."),
+            PerformanceOutcome.TooManyObjectives => (StatusCodes.Status400BadRequest, "Demasiados objetivos", "Se superó el número máximo de objetivos."),
+            PerformanceOutcome.TooManyCompetencies => (StatusCodes.Status400BadRequest, "Demasiadas competencias", "Se superó el número máximo de competencias."),
+            PerformanceOutcome.ScoreOutOfRange => (StatusCodes.Status400BadRequest, "Valoración fuera de rango", "La valoración debe estar entre 1 y 5."),
+            PerformanceOutcome.NotAuthenticated => (StatusCodes.Status401Unauthorized, "No autenticado", "La operación requiere una sesión válida."),
+            PerformanceOutcome.ReferenceTenant => (StatusCodes.Status403Forbidden, "Tenant de referencia", "El tenant activo es de referencia y no admite escrituras."),
+            _ => (StatusCodes.Status400BadRequest, "Operación rechazada", "No se pudo completar la operación."),
+        };
 
     private ObjectResult ProblemFor((int Status, string Title, string Detail) problem, string code)
     {

@@ -6,13 +6,15 @@ import {
   createPayrollEntry,
   createPerformanceEvaluation,
   createPeriod,
+  deactivatePayrollEntry,
   finalizePerformanceEvaluation,
   ratePerformanceCompetency,
   ratePerformanceTask,
+  reactivatePayrollEntry,
   updateBenefit,
   updatePayrollEntry,
 } from "../../api/commands";
-import { getPerformanceDetail } from "../../api/domain";
+import { getPayroll, getPerformanceDetail } from "../../api/domain";
 import type {
   BenefitRow,
   PayrollRow,
@@ -30,6 +32,7 @@ import {
   parseDecimalInput,
 } from "../forms/Fields";
 import { WritePanel } from "./Mutations";
+import { PerformanceTaskEditor } from "./PerformanceTaskEditor";
 
 import type { ReactNode } from "react";
 
@@ -252,11 +255,15 @@ export function PayrollPanel({
   const [periodId, setPeriodId] = useState("");
   const [editing, setEditing] = useState("");
   const [jobRoleId, setJobRoleId] = useState("");
+  const [baseSalary, setBaseSalary] = useState("");
   const [monthlySalary, setMonthlySalary] = useState("");
   const [annualPackage, setAnnualPackage] = useState("");
   const [foreignCurrency, setForeignCurrency] = useState("0");
   const [tenureYears, setTenureYears] = useState("");
   const [errors, setErrors] = useState<Record<string, string | undefined>>({});
+  const [inactivePeriodId, setInactivePeriodId] = useState("");
+  const [inactiveEntries, setInactiveEntries] = useState<PayrollRow[]>([]);
+  const [inactiveError, setInactiveError] = useState<string | null>(null);
 
   const payrollPeriods = periods.filter((period) => period.kind === "Payroll");
 
@@ -265,26 +272,79 @@ export function PayrollPanel({
     setEditing(entryId);
     const entry = entries.find((candidate) => String(candidate.id) === entryId);
     if (!entry) {
+      setBaseSalary("");
       setMonthlySalary("");
       setAnnualPackage("");
       setForeignCurrency("0");
       setTenureYears("");
       return;
     }
+    setBaseSalary(String(entry.baseSalary));
     setMonthlySalary(String(entry.monthlySalary));
     setAnnualPackage(String(entry.annualPackage));
     setForeignCurrency(String(entry.foreignCurrencyMonthly));
     setTenureYears(entry.tenureYears === null ? "" : String(entry.tenureYears));
   }
 
+  async function deactivate() {
+    const entryId = parseIntInput(editing);
+    if (entryId === null) return;
+    const result = await mutation.run(
+      () => deactivatePayrollEntry(entryId),
+      "Entrada desactivada; se conserva para conciliación y puede reactivarse.",
+    );
+    if (result) {
+      setEditing("");
+      setBaseSalary("");
+      setMonthlySalary("");
+      setAnnualPackage("");
+      setForeignCurrency("0");
+      setTenureYears("");
+      onChanged();
+    }
+  }
+
+  async function loadInactive() {
+    const parsed = parseIntInput(inactivePeriodId);
+    if (parsed === null) {
+      setInactiveError("Seleccione un periodo para revisar.");
+      return;
+    }
+
+    setInactiveError(null);
+    try {
+      const rows = await getPayroll(parsed, true);
+      setInactiveEntries(rows.filter((row) => !row.isActive));
+    } catch (cause) {
+      setInactiveError(
+        cause instanceof Error ? cause.message : "No se pudieron cargar las entradas inactivas.",
+      );
+    }
+  }
+
+  async function reactivate(entryId: number) {
+    const result = await mutation.run(
+      () => reactivatePayrollEntry(entryId),
+      "Entrada reactivada.",
+    );
+    if (result) {
+      await loadInactive();
+      onChanged();
+    }
+  }
+
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const nextErrors: Record<string, string | undefined> = {};
+    const base = parseDecimalInput(baseSalary);
     const monthly = parseDecimalInput(monthlySalary);
     const annual = parseDecimalInput(annualPackage);
     const foreign = parseDecimalInput(foreignCurrency) ?? "0";
     const tenure = tenureYears.trim() === "" ? null : parseIntInput(tenureYears);
 
+    if (base === null) nextErrors.baseSalary = "Indique el sueldo base mensual.";
+    else if (monthly !== null && Number(base) > Number(monthly))
+      nextErrors.baseSalary = "El sueldo base no puede superar el salario mensual (NOM-4).";
     if (monthly === null) nextErrors.monthlySalary = "Indique el salario mensual.";
     if (annual === null) nextErrors.annualPackage = "Indique el paquete anual.";
     if (tenureYears.trim() !== "" && tenure === null)
@@ -298,6 +358,7 @@ export function PayrollPanel({
       const result = await mutation.run(
         () =>
           updatePayrollEntry(entryId, {
+            baseSalary: base ?? undefined,
             monthlySalary: monthly ?? undefined,
             annualPackage: annual ?? undefined,
             foreignCurrencyMonthly: foreign,
@@ -328,6 +389,7 @@ export function PayrollPanel({
         createPayrollEntry({
           periodId: parsedPeriodId,
           jobRoleId: parsedJobRoleId,
+          baseSalary: base ?? undefined,
           monthlySalary: monthly ?? undefined,
           annualPackage: annual ?? undefined,
           foreignCurrencyMonthly: foreign,
@@ -336,6 +398,7 @@ export function PayrollPanel({
       "Entrada de nómina creada; el factor lo derivó el servidor (NOM-1/NOM-2).",
     );
     if (result) {
+      setBaseSalary("");
       setMonthlySalary("");
       setAnnualPackage("");
       setForeignCurrency("0");
@@ -347,7 +410,7 @@ export function PayrollPanel({
   return (
     <WritePanel
       title="Gestión de entradas de nómina"
-      description="El factor y su redondeo se calculan en el servidor y nunca se envían desde el cliente (NOM-1…NOM-4). Una entrada por cargo y periodo."
+      description="El sueldo base, el salario mensual y el paquete anual se guardan por separado (NOM-4); el factor y su redondeo se calculan en el servidor y nunca se envían desde el cliente (NOM-1…NOM-4). Una entrada por cargo y periodo."
       permission="Payroll.Manage"
     >
       <Feedback error={mutation.error} success={mutation.success} />
@@ -386,6 +449,15 @@ export function PayrollPanel({
           disabled={mutation.pending}
         />
         <NumberField
+          label="Sueldo base mensual"
+          hint="Porción del salario que sirve de base para los aumentos por mérito; no puede superar el salario mensual (NOM-4)."
+          value={baseSalary}
+          onChange={setBaseSalary}
+          required
+          error={errors.baseSalary}
+          disabled={mutation.pending}
+        />
+        <NumberField
           label="Salario mensual"
           value={monthlySalary}
           onChange={setMonthlySalary}
@@ -421,7 +493,75 @@ export function PayrollPanel({
         <SubmitButton pending={mutation.pending}>
           {editing === "" ? "Crear entrada de nómina" : "Guardar entrada de nómina"}
         </SubmitButton>
+        {editing !== "" ? (
+          <button
+            className="button button-secondary"
+            type="button"
+            disabled={mutation.pending}
+            onClick={() => void deactivate()}
+          >
+            Desactivar entrada
+          </button>
+        ) : null}
       </form>
+
+      <fieldset className="field fieldset-reset stack-top-lg">
+        <legend className="field-label">Entradas inactivas</legend>
+        <SelectField
+          label="Periodo para revisar"
+          value={inactivePeriodId}
+          onChange={setInactivePeriodId}
+          options={[
+            { value: "", label: "Seleccione un periodo" },
+            ...payrollPeriods.map((period) => ({
+              value: String(period.id),
+              label: period.name,
+            })),
+          ]}
+          disabled={mutation.pending}
+        />
+        <button
+          className="button button-secondary"
+          type="button"
+          disabled={mutation.pending}
+          onClick={() => void loadInactive()}
+        >
+          Cargar inactivas
+        </button>
+        {inactiveError ? <Banner tone="error">{inactiveError}</Banner> : null}
+        {inactiveEntries.length > 0 ? (
+          <table className="data-table">
+            <caption>Entradas desactivadas del periodo</caption>
+            <thead>
+              <tr>
+                <th scope="col">Cargo</th>
+                <th scope="col">Salario mensual</th>
+                <th scope="col">Acción</th>
+              </tr>
+            </thead>
+            <tbody>
+              {inactiveEntries.map((entry) => (
+                <tr key={entry.id}>
+                  <th scope="row">{entry.jobName}</th>
+                  <td>{String(entry.monthlySalary)}</td>
+                  <td>
+                    <button
+                      className="button button-secondary"
+                      type="button"
+                      disabled={mutation.pending}
+                      onClick={() => void reactivate(Number(entry.id))}
+                    >
+                      Reactivar
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <p className="field-hint">No hay entradas inactivas cargadas.</p>
+        )}
+      </fieldset>
     </WritePanel>
   );
 }
@@ -784,6 +924,12 @@ export function PerformancePanel({
     }
   }
 
+  async function refreshDetail() {
+    if (selected === "") return;
+    setDetail(await getPerformanceDetail(Number(selected)));
+    onChanged();
+  }
+
   async function finalize() {
     if (!detail) return;
     setRatingMutation(true);
@@ -1073,6 +1219,11 @@ export function PerformancePanel({
           >
             Finalizar evaluación
           </button>
+          <PerformanceTaskEditor
+            detail={detail}
+            locked={detail.status === "Finalized"}
+            onRefreshed={refreshDetail}
+          />
         </>
       ) : null}
     </WritePanel>

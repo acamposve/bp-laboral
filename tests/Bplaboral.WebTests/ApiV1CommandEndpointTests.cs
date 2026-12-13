@@ -57,12 +57,20 @@ public sealed class ApiV1CommandEndpointTests
         { "POST", "/api/v1/periods/1/reopen" },
         { "POST", "/api/v1/payroll" },
         { "PUT", "/api/v1/payroll/1" },
+        { "POST", "/api/v1/payroll/1/deactivate" },
+        { "POST", "/api/v1/payroll/1/reactivate" },
         { "POST", "/api/v1/benefits" },
         { "PUT", "/api/v1/benefits/1" },
         { "POST", "/api/v1/performance" },
         { "POST", "/api/v1/performance/1/tasks/1/rating" },
         { "POST", "/api/v1/performance/1/competencies/1/rating" },
         { "POST", "/api/v1/performance/1/finalize" },
+        { "POST", "/api/v1/performance/1/objectives" },
+        { "PUT", "/api/v1/performance/1/objectives/1" },
+        { "DELETE", "/api/v1/performance/1/objectives/1" },
+        { "POST", "/api/v1/performance/1/objectives/1/tasks" },
+        { "PUT", "/api/v1/performance/1/tasks/1" },
+        { "DELETE", "/api/v1/performance/1/tasks/1" },
     };
 
     [Theory]

@@ -61,7 +61,7 @@ public sealed class CompensationResultService : ICompensationResultService
             .AsNoTracking()
             .Include(entry => entry.JobRole)
             .Include(entry => entry.Department)
-            .Where(entry => entry.TenantId == tenantId && entry.PeriodId == periodId)
+            .Where(entry => entry.TenantId == tenantId && entry.PeriodId == periodId && entry.IsActive)
             .OrderBy(entry => entry.JobRoleId)
             .ToArrayAsync(cancellationToken);
 

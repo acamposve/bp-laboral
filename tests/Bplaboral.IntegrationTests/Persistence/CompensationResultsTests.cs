@@ -100,7 +100,7 @@ public sealed class CompensationResultsTests
         context.JobRoles.Add(job);
         await context.SaveChangesAsync();
         context.JobValuations.Add(JobValuation.CreateDirect(10, company.Id, job.Id, ValuationCategory.Administrative, 50, "1", GradeDerivationStatus.Derived, false, actor.Id, Now, 1));
-        context.PayrollEntries.Add(PayrollEntry.Create(10, period.Id, department.Id, job.Id, 1000m, 12_000m, 0m, Now, tenureYears: 7));
+        context.PayrollEntries.Add(PayrollEntry.Create(10, period.Id, department.Id, job.Id, 1000m, 1000m, 12_000m, 0m, Now, tenureYears: 7));
         await context.SaveChangesAsync();
         return period;
     }

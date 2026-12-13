@@ -1384,8 +1384,17 @@ namespace Bplaboral.Infrastructure.Migrations
                     b.Property<decimal>("AnnualPackage")
                         .HasColumnType("numeric(18,2)");
 
+                    b.Property<decimal>("BaseSalary")
+                        .HasColumnType("numeric(18,2)");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamptz");
+
+                    b.Property<DateTimeOffset?>("DeactivatedAtUtc")
+                        .HasColumnType("timestamptz");
+
+                    b.Property<long?>("DeactivatedByUserId")
+                        .HasColumnType("bigint");
 
                     b.Property<long>("DepartmentId")
                         .HasColumnType("bigint");
@@ -1398,6 +1407,9 @@ namespace Bplaboral.Infrastructure.Migrations
 
                     b.Property<decimal>("ForeignCurrencyMonthly")
                         .HasColumnType("numeric(18,2)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
 
                     b.Property<long>("JobRoleId")
                         .HasColumnType("bigint");
@@ -1450,6 +1462,9 @@ namespace Bplaboral.Infrastructure.Migrations
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
                     b.Property<decimal>("AnnualPackage")
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<decimal>("BaseSalary")
                         .HasColumnType("numeric(18,2)");
 
                     b.Property<long>("BatchId")
@@ -1581,6 +1596,42 @@ namespace Bplaboral.Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("periods", (string)null);
+                });
+
+            modelBuilder.Entity("Bplaboral.Domain.Payroll.PeriodAudit", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("Action")
+                        .HasColumnType("integer");
+
+                    b.Property<long?>("ActorUserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamptz");
+
+                    b.Property<int>("NewStatus")
+                        .HasColumnType("integer");
+
+                    b.Property<long>("PeriodId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("PreviousStatus")
+                        .HasColumnType("integer");
+
+                    b.Property<long>("TenantId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "PeriodId", "CreatedAtUtc");
+
+                    b.ToTable("period_audits", (string)null);
                 });
 
             modelBuilder.Entity("Bplaboral.Domain.Performance.PerformanceCompetency", b =>
@@ -1836,16 +1887,37 @@ namespace Bplaboral.Infrastructure.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
+                    b.Property<int?>("AchievedPercent")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Description")
                         .IsRequired()
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
+
+                    b.Property<DateOnly?>("DueDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("EvaluatedOpinion")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<string>("ImprovementPlan")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
 
                     b.Property<long>("ObjectiveId")
                         .HasColumnType("bigint");
 
                     b.Property<int?>("Quality")
                         .HasColumnType("integer");
+
+                    b.Property<DateOnly?>("StartDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("SupervisorOpinion")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
 
                     b.Property<long>("TenantId")
                         .HasColumnType("bigint");
@@ -1855,6 +1927,44 @@ namespace Bplaboral.Infrastructure.Migrations
                     b.HasIndex("TenantId", "ObjectiveId");
 
                     b.ToTable("performance_tasks", (string)null);
+                });
+
+            modelBuilder.Entity("Bplaboral.Domain.Performance.PerformanceTaskRevision", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Comment")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamptz");
+
+                    b.Property<DateOnly?>("ReviewDate")
+                        .HasColumnType("date");
+
+                    b.Property<int>("Sequence")
+                        .HasColumnType("integer");
+
+                    b.Property<long>("TaskId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("TenantId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("timestamptz");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "TaskId", "Sequence")
+                        .IsUnique();
+
+                    b.ToTable("performance_task_revisions", (string)null);
                 });
 
             modelBuilder.Entity("Bplaboral.Domain.Tenancy.CatalogItem", b =>
@@ -2611,6 +2721,16 @@ namespace Bplaboral.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Bplaboral.Domain.Payroll.PeriodAudit", b =>
+                {
+                    b.HasOne("Bplaboral.Domain.Payroll.Period", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "PeriodId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Bplaboral.Domain.Performance.PerformanceCompetency", b =>
                 {
                     b.HasOne("Bplaboral.Domain.Performance.PerformanceEvaluation", null)
@@ -2702,6 +2822,16 @@ namespace Bplaboral.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Bplaboral.Domain.Performance.PerformanceTaskRevision", b =>
+                {
+                    b.HasOne("Bplaboral.Domain.Performance.PerformanceTask", null)
+                        .WithMany("Revisions")
+                        .HasForeignKey("TenantId", "TaskId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Bplaboral.Domain.Tenancy.CatalogItem", b =>
                 {
                     b.HasOne("Bplaboral.Domain.Tenancy.Tenant", null)
@@ -2773,6 +2903,11 @@ namespace Bplaboral.Infrastructure.Migrations
             modelBuilder.Entity("Bplaboral.Domain.Performance.PerformanceObjective", b =>
                 {
                     b.Navigation("Tasks");
+                });
+
+            modelBuilder.Entity("Bplaboral.Domain.Performance.PerformanceTask", b =>
+                {
+                    b.Navigation("Revisions");
                 });
 #pragma warning restore 612, 618
         }

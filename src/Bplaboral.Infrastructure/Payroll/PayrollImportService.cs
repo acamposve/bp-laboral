@@ -17,7 +17,7 @@ namespace Bplaboral.Infrastructure.Payroll;
 
 /// <summary>
 /// Staged legacy payroll/period import (PER-4/PER-5, NOM-3/4/5). CSV header:
-/// rowId,tenantId,periodId,departmentId,jobRoleId,monthlySalary,annualPackage,foreignCurrencyMonthly.
+/// rowId,tenantId,periodId,departmentId,jobRoleId,baseSalary,monthlySalary,annualPackage,foreignCurrencyMonthly.
 /// Valid rows are held in staging and never written to live payroll/period tables; the merge
 /// is a separate authorized step (G-EVID). Idempotent replay by SHA-256 against
 /// legacy_import_batches. Reference tenants 83/0/1 are rejected.
@@ -26,7 +26,7 @@ public sealed class PayrollImportService : IPayrollImportService
 {
     private const string SourceTable = "nomina-legado";
     private static readonly string[] Header =
-        ["rowId", "tenantId", "periodId", "departmentId", "jobRoleId", "monthlySalary", "annualPackage", "foreignCurrencyMonthly"];
+        ["rowId", "tenantId", "periodId", "departmentId", "jobRoleId", "baseSalary", "monthlySalary", "annualPackage", "foreignCurrencyMonthly"];
 
     private readonly BplaboralDbContext context;
     private readonly TimeProvider clock;
@@ -183,7 +183,7 @@ public sealed class PayrollImportService : IPayrollImportService
 
                     // NOM-4: legacy rows violating base <= monthly <= annual are warned and
                     // quarantined (option B); new input is hard-rejected by the domain.
-                    if (row.AnnualPackage < row.MonthlySalary)
+                    if (row.BaseSalary > row.MonthlySalary || row.AnnualPackage < row.MonthlySalary)
                     {
                         quarantine.Add(PayrollQuarantineRecord.Create(
                             row.RowNumber, row.LegacyRowId, PayrollQuarantineReason.SalaryRangeViolation,
@@ -300,11 +300,13 @@ public sealed class PayrollImportService : IPayrollImportService
             return;
         }
 
-        if (!decimal.TryParse(Get(fields, 5), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out decimal monthlySalary)
+        if (!decimal.TryParse(Get(fields, 5), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out decimal baseSalary)
+            || baseSalary < 0m
+            || !decimal.TryParse(Get(fields, 6), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out decimal monthlySalary)
             || monthlySalary < 0m
-            || !decimal.TryParse(Get(fields, 6), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out decimal annualPackage)
+            || !decimal.TryParse(Get(fields, 7), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out decimal annualPackage)
             || annualPackage < 0m
-            || !decimal.TryParse(Get(fields, 7), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out decimal foreignCurrencyMonthly)
+            || !decimal.TryParse(Get(fields, 8), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out decimal foreignCurrencyMonthly)
             || foreignCurrencyMonthly < 0m)
         {
             quarantine.Add(PayrollQuarantineRecord.Create(rowNumber, rowId, PayrollQuarantineReason.InvalidFormat, line));
@@ -312,14 +314,14 @@ public sealed class PayrollImportService : IPayrollImportService
         }
 
         // NOM-5: preserve truncated legacy cents; flag precision_lost without inventing cents.
-        string monthlyField = Get(fields, 5);
+        string monthlyField = Get(fields, 6);
         bool precisionLost = monthlyField.Contains('.')
             && monthlyField.Split('.')[1].TrimEnd('0').Length > 2;
         try
         {
             staged.Add(PayrollImportStagingRow.Create(
                 rowNumber, rowId, tenantId, periodId, departmentId, jobRoleId,
-                monthlySalary, annualPackage, foreignCurrencyMonthly, precisionLost, this.clock.GetUtcNow()));
+                baseSalary, monthlySalary, annualPackage, foreignCurrencyMonthly, precisionLost, this.clock.GetUtcNow()));
         }
         catch (ArgumentException)
         {
