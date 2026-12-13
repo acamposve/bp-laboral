@@ -117,6 +117,7 @@ public sealed class MutationResponseScaleTests
         var service = new BenefitService(
             context,
             new FixedTenantAccessor(new TenantContext(true, false, 10, TenantKind.Customer)),
+            new FixedCurrentUserAccessor(7),
             new FixedTimeProvider(Now));
 
         BenefitResult created = await service.CreateAsync(

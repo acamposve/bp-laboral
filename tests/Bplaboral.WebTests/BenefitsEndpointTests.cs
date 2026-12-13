@@ -39,6 +39,28 @@ public sealed class BenefitsEndpointTests
     }
 
     [Fact]
+    public async Task Benefit_levels_read_requires_a_session()
+    {
+        using WebApplicationFactory<Program> factory = CreateFactory();
+        using HttpClient client = factory.CreateClient();
+
+        HttpResponseMessage response = await client.GetAsync("/api/v1/benefit-levels");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Benefit_levels_read_is_forbidden_without_benefits_read_permission()
+    {
+        using WebApplicationFactory<Program> factory = CreateFactory();
+        using HttpClient client = CreateClient(factory, "customer-noexports");
+
+        HttpResponseMessage response = await client.GetAsync("/api/v1/benefit-levels");
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
     public async Task Create_without_antiforgery_is_rejected()
     {
         using WebApplicationFactory<Program> factory = CreateFactory();

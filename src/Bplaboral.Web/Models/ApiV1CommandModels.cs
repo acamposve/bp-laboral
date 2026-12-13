@@ -147,6 +147,23 @@ public sealed class ApiUpdatePayrollEntryRequest
     public int? TenureYears { get; set; }
 }
 
+/// <summary>T4-01: organizational level used as the benefit matrix axis.</summary>
+public sealed class ApiSaveBenefitLevelRequest
+{
+    [Required, MaxLength(200)]
+    public string Name { get; set; } = string.Empty;
+
+    [Range(0, 999)]
+    public int Order { get; set; }
+}
+
+/// <summary>T4-04: replaces the benefit's level assignment set atomically.</summary>
+public sealed class ApiSetBenefitLevelsRequest
+{
+    [Required]
+    public IReadOnlyList<long> LevelIds { get; set; } = [];
+}
+
 /// <summary>BEN-1…BEN-8: total and difference are derived server-side and never accepted.</summary>
 public class ApiBenefitRequest
 {

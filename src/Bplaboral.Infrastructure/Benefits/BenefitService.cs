@@ -1,4 +1,5 @@
 using Bplaboral.Application.Benefits;
+using Bplaboral.Application.Departments;
 using Bplaboral.Application.Tenancy;
 using Bplaboral.Domain.Benefits;
 using Bplaboral.Domain.Payroll;
@@ -17,15 +18,18 @@ public sealed class BenefitService : IBenefitService
 {
     private readonly BplaboralDbContext context;
     private readonly ITenantContextAccessor tenantContextAccessor;
+    private readonly ICurrentUserAccessor currentUserAccessor;
     private readonly TimeProvider timeProvider;
 
     public BenefitService(
         BplaboralDbContext context,
         ITenantContextAccessor tenantContextAccessor,
+        ICurrentUserAccessor currentUserAccessor,
         TimeProvider timeProvider)
     {
         this.context = context;
         this.tenantContextAccessor = tenantContextAccessor;
+        this.currentUserAccessor = currentUserAccessor;
         this.timeProvider = timeProvider;
     }
 
@@ -59,23 +63,21 @@ public sealed class BenefitService : IBenefitService
             return [];
         }
 
-        return await this.context.Benefits
+        BenefitItem[] items = await this.context.Benefits
             .IgnoreQueryFilters()
+            .Include(item => item.Period)
             .Where(item => item.TenantId == tenantId && item.PeriodId == periodId)
             .OrderBy(item => item.Name)
-            .Select(item => new BenefitView(
-                item.Id,
-                item.PeriodId,
-                item.Period != null ? item.Period.Name : string.Empty,
-                item.Name,
-                item.Amount,
-                item.Headcount,
-                item.Frequency,
-                item.Kind,
-                item.Budget,
-                item.Amount * item.Headcount * (int)item.Frequency,
-                item.Budget - (item.Amount * item.Headcount * (int)item.Frequency)))
             .ToArrayAsync(cancellationToken);
+
+        Dictionary<long, IReadOnlyList<BenefitLevelView>> levels = await this.LoadLevelsAsync(
+            tenantId.Value,
+            items.Select(item => item.Id).ToArray(),
+            cancellationToken);
+
+        return items
+            .Select(item => ToView(item, levels.GetValueOrDefault(item.Id, [])))
+            .ToArray();
     }
 
     public async Task<BenefitResult> CreateAsync(
@@ -124,7 +126,7 @@ public sealed class BenefitService : IBenefitService
             // of the submitted value (see PersistedResponseReader).
             BenefitItem persisted = await this.context.Benefits
                 .ReadBackAsync(candidate => candidate.Id == item.Id && candidate.TenantId == tenantId, cancellationToken);
-            return new BenefitResult(BenefitOutcome.Success, ToView(persisted));
+            return new BenefitResult(BenefitOutcome.Success, await this.ToViewAsync(persisted, tenantId.Value, cancellationToken));
         }
         catch (ArgumentException)
         {
@@ -175,12 +177,141 @@ public sealed class BenefitService : IBenefitService
             // Same reason as CreateAsync: answer with the stored representation.
             BenefitItem persisted = await this.context.Benefits
                 .ReadBackAsync(candidate => candidate.Id == item.Id && candidate.TenantId == tenantId, cancellationToken);
-            return new BenefitResult(BenefitOutcome.Success, ToView(persisted));
+            return new BenefitResult(BenefitOutcome.Success, await this.ToViewAsync(persisted, tenantId.Value, cancellationToken));
         }
         catch (ArgumentException)
         {
             return new BenefitResult(BenefitOutcome.InvalidInput);
         }
+    }
+
+    public async Task<BenefitResult> SetLevelsAsync(
+        long benefitId,
+        IReadOnlyList<long> levelIds,
+        CancellationToken cancellationToken = default)
+    {
+        (long? tenantId, BenefitResult? error) = this.Resolve();
+        if (error is not null || tenantId is null)
+        {
+            return error ?? new BenefitResult(BenefitOutcome.NotAuthenticated);
+        }
+
+        BenefitItem? item = await this.context.Benefits
+            .IgnoreQueryFilters()
+            .SingleOrDefaultAsync(candidate => candidate.Id == benefitId && candidate.TenantId == tenantId, cancellationToken);
+        if (item is null)
+        {
+            return new BenefitResult(BenefitOutcome.NotFound);
+        }
+
+        Period? period = await this.LoadPeriodAsync(item.PeriodId, tenantId.Value, cancellationToken);
+        if (period is null)
+        {
+            return new BenefitResult(BenefitOutcome.PeriodNotFound);
+        }
+
+        if (period.Status == PeriodStatus.Closed)
+        {
+            // T4-04/H-10: a closed period freezes the assignment snapshot as well.
+            return new BenefitResult(BenefitOutcome.PeriodClosed);
+        }
+
+        long[] requested = levelIds.Distinct().ToArray();
+        if (requested.Length != levelIds.Count || requested.Any(id => id <= 0))
+        {
+            return new BenefitResult(BenefitOutcome.InvalidInput);
+        }
+
+        List<OrganizationalLevel> levels = await this.context.OrganizationalLevels
+            .IgnoreQueryFilters()
+            .Where(level => level.TenantId == tenantId && requested.Contains(level.Id))
+            .ToListAsync(cancellationToken);
+        if (levels.Count != requested.Length)
+        {
+            return new BenefitResult(BenefitOutcome.LevelNotFound);
+        }
+
+        if (levels.Any(level => !level.IsActive))
+        {
+            return new BenefitResult(BenefitOutcome.LevelInactive);
+        }
+
+        List<BenefitLevelAssignment> existing = await this.context.BenefitLevelAssignments
+            .IgnoreQueryFilters()
+            .Where(assignment => assignment.TenantId == tenantId && assignment.BenefitId == benefitId)
+            .ToListAsync(cancellationToken);
+
+        DateTimeOffset now = this.timeProvider.GetUtcNow();
+        foreach (BenefitLevelAssignment removed in existing.Where(assignment => !requested.Contains(assignment.LevelId)))
+        {
+            this.context.BenefitLevelAssignments.Remove(removed);
+            this.context.BenefitLevelAudits.Add(BenefitLevelAudit.Create(
+                tenantId.Value,
+                benefitId,
+                removed.LevelId,
+                BenefitLevelAuditAction.Removed,
+                this.currentUserAccessor.UserId,
+                now));
+        }
+
+        foreach (long levelId in requested.Where(id => existing.All(assignment => assignment.LevelId != id)))
+        {
+            this.context.BenefitLevelAssignments.Add(
+                BenefitLevelAssignment.Create(tenantId.Value, benefitId, levelId, now));
+            this.context.BenefitLevelAudits.Add(BenefitLevelAudit.Create(
+                tenantId.Value,
+                benefitId,
+                levelId,
+                BenefitLevelAuditAction.Added,
+                this.currentUserAccessor.UserId,
+                now));
+        }
+
+        // One SaveChanges makes the replacement set and its audit trail atomic.
+        await this.context.SaveChangesAsync(cancellationToken);
+        return new BenefitResult(
+            BenefitOutcome.Success,
+            await this.ToViewAsync(item, tenantId.Value, cancellationToken));
+    }
+
+    private async Task<Dictionary<long, IReadOnlyList<BenefitLevelView>>> LoadLevelsAsync(
+        long tenantId,
+        long[] benefitIds,
+        CancellationToken cancellationToken)
+    {
+        if (benefitIds.Length == 0)
+        {
+            return [];
+        }
+
+        var rows = await (from assignment in this.context.BenefitLevelAssignments.IgnoreQueryFilters()
+                          join level in this.context.OrganizationalLevels.IgnoreQueryFilters()
+                              on assignment.LevelId equals level.Id
+                          where assignment.TenantId == tenantId
+                              && level.TenantId == tenantId
+                              && benefitIds.Contains(assignment.BenefitId)
+                          orderby level.Order, level.Name
+                          select new
+                          {
+                              assignment.BenefitId,
+                              Level = new BenefitLevelView(level.Id, level.Name, level.Order, level.IsActive),
+                          })
+            .ToArrayAsync(cancellationToken);
+
+        return rows
+            .GroupBy(row => row.BenefitId)
+            .ToDictionary(
+                group => group.Key,
+                group => (IReadOnlyList<BenefitLevelView>)group.Select(row => row.Level).ToArray());
+    }
+
+    private async Task<BenefitView> ToViewAsync(BenefitItem item, long tenantId, CancellationToken cancellationToken)
+    {
+        Dictionary<long, IReadOnlyList<BenefitLevelView>> levels = await this.LoadLevelsAsync(
+            tenantId,
+            [item.Id],
+            cancellationToken);
+        return ToView(item, levels.GetValueOrDefault(item.Id, []));
     }
 
     private async Task<Period?> LoadPeriodAsync(long periodId, long tenantId, CancellationToken cancellationToken)
@@ -207,12 +338,12 @@ public sealed class BenefitService : IBenefitService
         return (current.TenantId, null);
     }
 
-    private static BenefitView ToView(BenefitItem item)
+    private static BenefitView ToView(BenefitItem item, IReadOnlyList<BenefitLevelView> levels)
     {
         return new BenefitView(
             item.Id,
             item.PeriodId,
-            string.Empty,
+            item.Period != null ? item.Period.Name : string.Empty,
             item.Name,
             item.Amount,
             item.Headcount,
@@ -220,6 +351,7 @@ public sealed class BenefitService : IBenefitService
             item.Kind,
             item.Budget,
             item.Total,
-            item.Difference);
+            item.Difference,
+            levels);
     }
 }

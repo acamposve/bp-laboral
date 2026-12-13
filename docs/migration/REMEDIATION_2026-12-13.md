@@ -75,16 +75,23 @@ No table or column was dropped, renamed or backfilled with invented values.
 | `scripts/test_scanners.py`, `scripts/scan_secrets.py`, `scripts/scan_pii.py`, `scripts/check_table_dispositions.py`, `scripts/test_reconcile_evidence.py` | PASS |
 | `git diff --check` | PASS |
 
-## 6. Items left open by decision
+## 6. Status of the audit items outside the nine findings
 
-These are **not** defects introduced by this remediation; they require the owner and were not
-self-approved.
+These are tracked separately from the nine findings; none is claimed as an owner acceptance
+beyond amendment A-005.
 
 | Item | State | Reason |
 |---|---|---|
 | **H-03** — operational payroll import | Open | Production load/merge is deferred pending `G-EVID` authorization; the staging path exists but was not activated |
-| **H-07** — benefits by level | Open | The owner has authorized benefits-by-level as the next step, but the implementation has not started, no acceptance exists and the `G-02 A` record still describes the row-based scope until the owner records the replacement decision |
+| **H-07** — benefits by level | **Delivered for the level axis (2026-12-13); T4-02 catalog open** | T4-01 (`OrganizationalLevel`) and T4-04 (`BenefitLevelAssignment`) are implemented with tenant scoping, ordered/unique levels, active-only assignment and a closed-period freeze; T4-06 renders the axis. The independent cross-period catalog (T4-02) remains deferred and is not claimed. No slice acceptance (T4-09) is claimed |
 | **H-06/M-15** — governance | **Resolved by A-005 (2026-12-13)** | `constitution.md` now records OPS-1 (DigitalOcean, USD 20/month, named operator), OPS-6 (RPO 15 days / RTO 4 h) and OPS-7 (7-day retention, no WAL/PITR), and closes the OPS-10 budget/operator inputs. OPS-2/3/4 are marked superseded in effect pending a re-decision; the G-EVID evidence pack is distinguished from the open production-load/cutover authorization |
+
+**H-07** was implemented on 2026-12-13 after the owner authorized the benefit level axis. The
+period-row benefit model is preserved; levels and assignments are added around it. The change set
+includes the 36th additive migration (`AddBenefitLevels`), OpenAPI/TypeScript regeneration, the
+levels panel and per-benefit assignment UI with axe coverage, and unit, integration, web and frontend
+tests. The independent catalog (T4-02) remains deferred, so H-07 is closed for the level/matrix
+relation only.
 
 **H-06/M-15** is resolved by the owner-approved amendment A-005: OPS-1/6/7/10 now match the runbook values, OPS-2/3/4 are explicitly superseded in effect pending a re-decision, and the G-EVID evidence pack is distinguished from the still-open production-load/cutover authorization. No slice acceptance, production authorization, cutover, ETL production load or `Legacy/` access is claimed or performed by this change set.
 

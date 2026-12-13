@@ -329,6 +329,64 @@ describe("F4 authorized mutations", () => {
     expect((await runAxe(container)).violations).toEqual([]);
   });
 
+  it("creates an organizational level for the benefit matrix", async () => {
+    const user = userEvent.setup();
+    let body: Record<string, unknown> | null = null;
+    server.use(
+      http.post(`${base}/api/v1/benefit-levels`, async ({ request }) => {
+        body = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json({ id: 3, name: "Nivel sintético", order: 3, isActive: true });
+      }),
+    );
+
+    const { container } = renderPage(<OperationsPage />);
+    await screen.findByRole("table", { name: "Niveles del tenant" });
+    await user.type(screen.getByLabelText(/Nivel nuevo/), "Nivel sintético");
+    await user.clear(screen.getByLabelText(/Orden del nivel nuevo/));
+    await user.type(screen.getByLabelText(/Orden del nivel nuevo/), "3");
+    await user.click(screen.getByRole("button", { name: "Crear nivel" }));
+
+    expect(await screen.findByText("Nivel creado.")).toBeInTheDocument();
+    expect(body).toMatchObject({ name: "Nivel sintético", order: 3 });
+    expect((await runAxe(container)).violations).toEqual([]);
+  });
+
+  it("assigns active levels to a benefit", async () => {
+    const user = userEvent.setup();
+    let body: Record<string, unknown> | null = null;
+    server.use(
+      http.put(`${base}/api/v1/benefits/:benefitId/levels`, async ({ request }) => {
+        body = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json({
+          id: 1,
+          periodId: 2,
+          periodName: "Beneficios sintéticos",
+          name: "Seguro sintético",
+          amount: 100,
+          headcount: 2,
+          frequency: "Monthly",
+          kind: "Fixed",
+          budget: 3000,
+          total: 2400,
+          difference: 600,
+          levels: [{ id: 1, name: "Operativo", order: 1, isActive: true }],
+        });
+      }),
+    );
+
+    const { container } = renderPage(<OperationsPage />);
+    await screen.findByRole("table", {
+      name: "Matriz de beneficios con total y diferencia derivados",
+    });
+    await user.selectOptions(screen.getByLabelText(/Beneficio para asignar niveles/), "1");
+    await user.click(screen.getByLabelText("Operativo"));
+    await user.click(screen.getByRole("button", { name: "Guardar niveles" }));
+
+    expect(await screen.findByText("Niveles del beneficio actualizados.")).toBeInTheDocument();
+    expect(body).toEqual({ levelIds: [1] });
+    expect((await runAxe(container)).violations).toEqual([]);
+  });
+
   it("derives benefit totals on the server and never sends them", async () => {
     const user = userEvent.setup();
     let body: Record<string, unknown> | null = null;

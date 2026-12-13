@@ -662,6 +662,106 @@ public sealed class ApiV1CommandsController : ControllerBase
         return this.Ok(ToView(result.Item));
     }
 
+    // ---------------------------------------------------------------- benefit levels (T4-01/T4-04)
+
+    [HttpPost("benefit-levels")]
+    [Authorize(Policy = AuthorizationPolicies.BenefitsManage)]
+    [ValidateAntiForgeryToken]
+    public async Task<ActionResult<ApiBenefitLevelView>> CreateBenefitLevel(
+        [FromBody] ApiSaveBenefitLevelRequest request,
+        CancellationToken cancellationToken)
+    {
+        IBenefitLevelService? service = this.services.GetService<IBenefitLevelService>();
+        if (service is null) return this.ServiceUnavailable();
+
+        BenefitLevelResult result = await service.CreateAsync(request.Name, request.Order, cancellationToken);
+        if (result.Outcome != BenefitLevelOutcome.Success || result.Level is null)
+        {
+            return this.BenefitLevelProblem(result.Outcome);
+        }
+
+        return this.Ok(ToView(result.Level));
+    }
+
+    [HttpPut("benefit-levels/{levelId:long}")]
+    [Authorize(Policy = AuthorizationPolicies.BenefitsManage)]
+    [ValidateAntiForgeryToken]
+    public async Task<ActionResult<ApiBenefitLevelView>> UpdateBenefitLevel(
+        long levelId,
+        [FromBody] ApiSaveBenefitLevelRequest request,
+        CancellationToken cancellationToken)
+    {
+        IBenefitLevelService? service = this.services.GetService<IBenefitLevelService>();
+        if (service is null) return this.ServiceUnavailable();
+
+        BenefitLevelResult result = await service.UpdateAsync(levelId, request.Name, request.Order, cancellationToken);
+        if (result.Outcome != BenefitLevelOutcome.Success || result.Level is null)
+        {
+            return this.BenefitLevelProblem(result.Outcome);
+        }
+
+        return this.Ok(ToView(result.Level));
+    }
+
+    [HttpPost("benefit-levels/{levelId:long}/deactivate")]
+    [Authorize(Policy = AuthorizationPolicies.BenefitsManage)]
+    [ValidateAntiForgeryToken]
+    public async Task<ActionResult<ApiBenefitLevelView>> DeactivateBenefitLevel(
+        long levelId,
+        CancellationToken cancellationToken)
+    {
+        IBenefitLevelService? service = this.services.GetService<IBenefitLevelService>();
+        if (service is null) return this.ServiceUnavailable();
+
+        BenefitLevelResult result = await service.DeactivateAsync(levelId, cancellationToken);
+        if (result.Outcome != BenefitLevelOutcome.Success || result.Level is null)
+        {
+            return this.BenefitLevelProblem(result.Outcome);
+        }
+
+        return this.Ok(ToView(result.Level));
+    }
+
+    [HttpPost("benefit-levels/{levelId:long}/reactivate")]
+    [Authorize(Policy = AuthorizationPolicies.BenefitsManage)]
+    [ValidateAntiForgeryToken]
+    public async Task<ActionResult<ApiBenefitLevelView>> ReactivateBenefitLevel(
+        long levelId,
+        CancellationToken cancellationToken)
+    {
+        IBenefitLevelService? service = this.services.GetService<IBenefitLevelService>();
+        if (service is null) return this.ServiceUnavailable();
+
+        BenefitLevelResult result = await service.ReactivateAsync(levelId, cancellationToken);
+        if (result.Outcome != BenefitLevelOutcome.Success || result.Level is null)
+        {
+            return this.BenefitLevelProblem(result.Outcome);
+        }
+
+        return this.Ok(ToView(result.Level));
+    }
+
+    /// <summary>T4-04: replaces the benefit's level set; a closed period rejects the change.</summary>
+    [HttpPut("benefits/{benefitId:long}/levels")]
+    [Authorize(Policy = AuthorizationPolicies.BenefitsManage)]
+    [ValidateAntiForgeryToken]
+    public async Task<ActionResult<ApiBenefitRowView>> SetBenefitLevels(
+        long benefitId,
+        [FromBody] ApiSetBenefitLevelsRequest request,
+        CancellationToken cancellationToken)
+    {
+        IBenefitService? service = this.services.GetService<IBenefitService>();
+        if (service is null) return this.ServiceUnavailable();
+
+        BenefitResult result = await service.SetLevelsAsync(benefitId, request.LevelIds, cancellationToken);
+        if (result.Outcome != BenefitOutcome.Success || result.Item is null)
+        {
+            return this.BenefitProblem(result.Outcome);
+        }
+
+        return this.Ok(ToView(result.Item));
+    }
+
     // ---------------------------------------------------------------- performance
 
     [HttpPost("performance")]
@@ -934,7 +1034,12 @@ public sealed class ApiV1CommandsController : ControllerBase
             benefit.Kind.ToString(),
             benefit.Budget,
             benefit.Total,
-            benefit.Difference);
+            benefit.Difference,
+            benefit.Levels.Select(level => new ApiBenefitLevelView(
+                level.Id, level.Name, level.Order, level.IsActive)).ToArray());
+
+    private static ApiBenefitLevelView ToView(BenefitLevelView level) =>
+        new(level.Id, level.Name, level.Order, level.IsActive);
 
     private static ApiPerformanceRowView ToView(PerformanceEvaluationView evaluation) =>
         new(
@@ -1105,11 +1210,27 @@ public sealed class ApiV1CommandsController : ControllerBase
                 BenefitOutcome.NotFound => (StatusCodes.Status404NotFound, "Beneficio no encontrado", "El beneficio no existe en el tenant activo."),
                 BenefitOutcome.InvalidInput => (StatusCodes.Status400BadRequest, "Datos no válidos", "Los datos del beneficio no son válidos."),
                 BenefitOutcome.PeriodClosed => (StatusCodes.Status409Conflict, "Periodo cerrado", "El periodo está cerrado y no admite cambios."),
+                BenefitOutcome.LevelNotFound => (StatusCodes.Status404NotFound, "Nivel no encontrado", "El nivel no existe en el tenant activo."),
+                BenefitOutcome.LevelInactive => (StatusCodes.Status409Conflict, "Nivel inactivo", "Un nivel inactivo no puede recibir nuevas asignaciones."),
                 BenefitOutcome.NotAuthenticated => (StatusCodes.Status401Unauthorized, "No autenticado", "La operación requiere una sesión válida."),
                 BenefitOutcome.ReferenceTenant => (StatusCodes.Status403Forbidden, "Tenant de referencia", "El tenant activo es de referencia y no admite escrituras."),
                 _ => (StatusCodes.Status400BadRequest, "Operación rechazada", "No se pudo completar la operación."),
             },
             "benefit_" + outcome.ToString().ToLowerInvariant());
+
+    private ActionResult<ApiBenefitLevelView> BenefitLevelProblem(BenefitLevelOutcome outcome) =>
+        this.ProblemFor(
+            outcome switch
+            {
+                BenefitLevelOutcome.NotFound => (StatusCodes.Status404NotFound, "Nivel no encontrado", "El nivel no existe en el tenant activo."),
+                BenefitLevelOutcome.InvalidInput => (StatusCodes.Status400BadRequest, "Datos no válidos", "El nombre y el orden del nivel no son válidos."),
+                BenefitLevelOutcome.DuplicateName => (StatusCodes.Status409Conflict, "Nombre duplicado", "Ya existe un nivel con ese nombre en el tenant."),
+                BenefitLevelOutcome.DuplicateOrder => (StatusCodes.Status409Conflict, "Orden duplicado", "Ya existe un nivel con ese orden en el tenant."),
+                BenefitLevelOutcome.NotAuthenticated => (StatusCodes.Status401Unauthorized, "No autenticado", "La operación requiere una sesión válida."),
+                BenefitLevelOutcome.ReferenceTenant => (StatusCodes.Status403Forbidden, "Tenant de referencia", "El tenant activo es de referencia y no admite escrituras."),
+                _ => (StatusCodes.Status400BadRequest, "Operación rechazada", "No se pudo completar la operación."),
+            },
+            "benefit_level_" + outcome.ToString().ToLowerInvariant());
 
     private ActionResult<ApiPerformanceRowView> PerformanceProblem(PerformanceOutcome outcome) =>
         this.ProblemFor(

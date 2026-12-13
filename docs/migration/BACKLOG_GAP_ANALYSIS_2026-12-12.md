@@ -340,7 +340,7 @@ ledger but is **out of the implementation scope**, not that it is done.
 | ID | Decision | Choice | Consequence |
 |---|---|---|---|
 | G-01 | Payroll subject: job vs worker | **A — job-level** | `PayrollEntry` keeps linking tenant/period/department/`JobRole`; no worker identity, no worker-level parity. T3-01 is re-worded to job-level; T3-10/T3-11/T5-08 operate on job rows. |
-| G-02 | Organizational levels + benefit catalog + assignment | **A — period-row model** | T4-01/T4-02/T4-04 are deferred; the benefit matrix keeps its current shape; T4-06 keeps no level axis; T4-08 is limited to the current formula. |
+| G-02 | Organizational levels + benefit catalog + assignment | **A — period-row model; amended 2026-12-13 (level axis authorized, catalog deferred)** | T4-01/T4-04 are now Delivered (2026-12-13); T4-06 renders the level axis; T4-02 (independent catalog) remains deferred; T4-08 stays limited to the current formula. |
 | G-03 | Competency catalog shared with `83` | **A — per-evaluation names** | T5-01 is deferred; the generic `CatalogItem` competency catalog is not linked to evaluations. |
 | G-04 | Salary-increase workflow | **A — no workflow** | T5-08 is deferred; DES-6 snapshot stays and payroll changes remain a manual authorized step. |
 | G-05 | Indicators and percentiles | **B — small job-level catalog + legacy quartiles** | T3-10 and T3-11 become ready: indicators at job level; quartiles 25/50/75 with `99 = todos`, labelled **“cuartil”**, never “percentile”. R-066/R-069/R-070/R-073 remain `501` until those PRs ship. |
@@ -363,13 +363,19 @@ ledger but is **out of the implementation scope**, not that it is done.
 `Done` (39) and `Delivered` (32) do not change: **no unit is promoted by this decision record**.
 The deferred units are formally re-scoped, not marked done.
 
+> **Amendment 2026-12-13 (H-07/G-02).** The owner authorized the benefit level axis. T4-01 and
+> T4-04 moved from `Deferred` to `Delivered` in `TASK_BACKLOG.md`; T4-06 now renders the level axis;
+> T4-02 (independent cross-period catalog) remains deferred. The disposition table above is
+> preserved as the 2026-12-12 decision record; the later delivery does not close slice acceptance
+> (T4-09) or any production gate.
+
 ### 11.2 Caveats closed or updated
 
 | Caveat | Disposition |
 |---|---|
 | T3-01 worker identity/retention | Closed by G-01 A: job-level payroll accepted; worker-level is out of scope. |
 | T3-05 uploaded CSV retention | Closed by G-07 A: streaming without archive accepted. |
-| T4-06 level axis in the benefit matrix | Closed by G-02 A: the period-row matrix is the approved model; no level axis. |
+| T4-06 level axis in the benefit matrix | **Updated 2026-12-13:** the owner authorized the level axis; T4-06 now renders it, backed by T4-01/T4-04 (Delivered). The T4-02 independent catalog remains deferred. |
 | T3-07 band edit audit | Remains a Wave-1 implementation item (PR-1); not closed by scope. |
 | T3-06 masking of sensitive values | **Still open**: it was not part of G-01…G-08. Recommended default is no masking for roles already authorized to read payroll/results; a separate decision is required if masking is desired. |
 

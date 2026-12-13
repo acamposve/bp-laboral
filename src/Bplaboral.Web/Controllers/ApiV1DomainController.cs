@@ -173,7 +173,23 @@ public sealed class ApiV1DomainController : ControllerBase
             row.Kind.ToString(),
             row.Budget,
             row.Total,
-            row.Difference)).ToArray());
+            row.Difference,
+            row.Levels.Select(level => new ApiBenefitLevelView(
+                level.Id, level.Name, level.Order, level.IsActive)).ToArray())).ToArray());
+    }
+
+    [HttpGet("benefit-levels")]
+    [Authorize(Policy = AuthorizationPolicies.BenefitsRead)]
+    [ProducesResponseType(typeof(IReadOnlyList<ApiBenefitLevelView>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<ApiBenefitLevelView>>> BenefitLevels(CancellationToken cancellationToken)
+    {
+        IBenefitLevelService? service = this.services.GetService<IBenefitLevelService>();
+        if (service is null) return this.ServiceUnavailable();
+
+        IReadOnlyList<BenefitLevelView> levels = await service.ListAsync(cancellationToken);
+        return this.Ok(levels
+            .Select(level => new ApiBenefitLevelView(level.Id, level.Name, level.Order, level.IsActive))
+            .ToArray());
     }
 
     [HttpGet("performance")]

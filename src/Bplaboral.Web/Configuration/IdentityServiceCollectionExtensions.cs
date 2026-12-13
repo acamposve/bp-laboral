@@ -61,6 +61,7 @@ public static class IdentityServiceCollectionExtensions
         services.AddScoped<Bplaboral.Application.Exports.IExportService, Bplaboral.Infrastructure.Exports.ExportService>();
         services.AddScoped<Bplaboral.Application.Etl.ISlice2ImportService, Slice2ImportService>();
         services.AddScoped<Bplaboral.Application.Benefits.IBenefitService, BenefitService>();
+        services.AddScoped<Bplaboral.Application.Benefits.IBenefitLevelService, BenefitLevelService>();
         services.AddScoped<Bplaboral.Application.Benefits.IBenefitsImportService, BenefitsImportService>();
         services.AddScoped<Bplaboral.Application.Performance.IPerformanceEvaluationService, Bplaboral.Infrastructure.Performance.PerformanceEvaluationService>();
         services.AddScoped<Bplaboral.Application.Performance.IPerformanceImportService, Bplaboral.Infrastructure.Performance.PerformanceImportService>();

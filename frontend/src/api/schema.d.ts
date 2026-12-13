@@ -1955,6 +1955,238 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/benefit-levels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiBenefitLevelView"][];
+                        "application/json": components["schemas"]["ApiBenefitLevelView"][];
+                        "text/json": components["schemas"]["ApiBenefitLevelView"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ApiSaveBenefitLevelRequest"];
+                    "text/json": components["schemas"]["ApiSaveBenefitLevelRequest"];
+                    "application/*+json": components["schemas"]["ApiSaveBenefitLevelRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiBenefitLevelView"];
+                        "application/json": components["schemas"]["ApiBenefitLevelView"];
+                        "text/json": components["schemas"]["ApiBenefitLevelView"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/benefit-levels/{levelId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    levelId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ApiSaveBenefitLevelRequest"];
+                    "text/json": components["schemas"]["ApiSaveBenefitLevelRequest"];
+                    "application/*+json": components["schemas"]["ApiSaveBenefitLevelRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiBenefitLevelView"];
+                        "application/json": components["schemas"]["ApiBenefitLevelView"];
+                        "text/json": components["schemas"]["ApiBenefitLevelView"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/benefit-levels/{levelId}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    levelId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiBenefitLevelView"];
+                        "application/json": components["schemas"]["ApiBenefitLevelView"];
+                        "text/json": components["schemas"]["ApiBenefitLevelView"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/benefit-levels/{levelId}/reactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    levelId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiBenefitLevelView"];
+                        "application/json": components["schemas"]["ApiBenefitLevelView"];
+                        "text/json": components["schemas"]["ApiBenefitLevelView"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/benefits/{benefitId}/levels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    benefitId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ApiSetBenefitLevelsRequest"];
+                    "text/json": components["schemas"]["ApiSetBenefitLevelsRequest"];
+                    "application/*+json": components["schemas"]["ApiSetBenefitLevelsRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiBenefitRowView"];
+                        "application/json": components["schemas"]["ApiBenefitRowView"];
+                        "text/json": components["schemas"]["ApiBenefitRowView"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/performance": {
         parameters: {
             query?: never;
@@ -3689,6 +3921,14 @@ export interface components {
             /** Format: int64 */
             parentJobId?: (number | string | (null)) | null;
         };
+        ApiBenefitLevelView: {
+            /** Format: int64 */
+            id: number | string;
+            name: string;
+            /** Format: int32 */
+            order: number | string;
+            isActive: boolean;
+        };
         ApiBenefitRequest: {
             name: string;
             /** Format: double */
@@ -3719,6 +3959,7 @@ export interface components {
             total: number | string;
             /** Format: double */
             difference: number | string;
+            levels: components["schemas"]["ApiBenefitLevelView"][];
         };
         ApiCompanyProfileView: {
             /** Format: int64 */
@@ -4261,6 +4502,11 @@ export interface components {
             /** Format: int32 */
             toPoints: number | string;
         };
+        ApiSaveBenefitLevelRequest: {
+            name: string;
+            /** Format: int32 */
+            order?: number | string;
+        };
         ApiSaveDescriptionSectionRequest: {
             texts: string[];
         };
@@ -4305,6 +4551,9 @@ export interface components {
             tenant: components["schemas"]["ApiTenantView"];
             permissions: string[];
             csrfToken: string;
+        };
+        ApiSetBenefitLevelsRequest: {
+            levelIds: (number | string)[];
         };
         ApiSharedCatalogItemView: {
             /** Format: int64 */

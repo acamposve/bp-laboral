@@ -88,6 +88,12 @@ public sealed record ApiPayrollEntryView(
     int? TenureYears,
     bool IsActive);
 
+public sealed record ApiBenefitLevelView(
+    long Id,
+    string Name,
+    int Order,
+    bool IsActive);
+
 public sealed record ApiBenefitRowView(
     long Id,
     long PeriodId,
@@ -99,7 +105,8 @@ public sealed record ApiBenefitRowView(
     string Kind,
     decimal Budget,
     decimal Total,
-    decimal Difference);
+    decimal Difference,
+    IReadOnlyList<ApiBenefitLevelView> Levels);
 
 public sealed record ApiPerformanceRowView(
     long Id,

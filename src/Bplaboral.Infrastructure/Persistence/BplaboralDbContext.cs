@@ -90,6 +90,9 @@ public sealed class BplaboralDbContext : DbContext
     public DbSet<CompensationPeriodInput> CompensationPeriodInputs => this.Set<CompensationPeriodInput>();
 
     public DbSet<BenefitItem> Benefits => this.Set<BenefitItem>();
+    public DbSet<OrganizationalLevel> OrganizationalLevels => this.Set<OrganizationalLevel>();
+    public DbSet<BenefitLevelAssignment> BenefitLevelAssignments => this.Set<BenefitLevelAssignment>();
+    public DbSet<BenefitLevelAudit> BenefitLevelAudits => this.Set<BenefitLevelAudit>();
 
     public DbSet<JobValuation> JobValuations => this.Set<JobValuation>();
 
@@ -665,6 +668,7 @@ public sealed class BplaboralDbContext : DbContext
         var benefit = modelBuilder.Entity<BenefitItem>();
         benefit.ToTable("benefits");
         benefit.HasKey(entity => entity.Id);
+        benefit.HasAlternateKey(entity => new { entity.TenantId, entity.Id });
         benefit.Property<uint>("xmin").IsRowVersion();
         benefit.Property(entity => entity.Name).HasMaxLength(BenefitItem.MaxNameLength).IsRequired();
         benefit.Property(entity => entity.Amount).HasPrecision(18, 2);
@@ -890,6 +894,72 @@ public sealed class BplaboralDbContext : DbContext
             .HasForeignKey(entity => entity.TenantId)
             .OnDelete(DeleteBehavior.Restrict);
         legacyImportTarget.HasQueryFilter(entity =>
+            this.isPlatformAdmin
+            || (this.isAuthenticated
+                && this.tenantKind == TenantKind.Customer
+                && entity.TenantId == this.tenantId));
+
+        var organizationalLevel = modelBuilder.Entity<OrganizationalLevel>();
+        organizationalLevel.ToTable("organizational_levels");
+        organizationalLevel.HasKey(entity => entity.Id);
+        organizationalLevel.HasAlternateKey(entity => new { entity.TenantId, entity.Id });
+        organizationalLevel.Property(entity => entity.Name).HasMaxLength(OrganizationalLevel.MaxNameLength).IsRequired();
+        organizationalLevel.Property(entity => entity.NormalizedName).HasMaxLength(OrganizationalLevel.MaxNameLength).IsRequired();
+        organizationalLevel.Property(entity => entity.CreatedAt).HasColumnType("timestamptz");
+        organizationalLevel.Property(entity => entity.UpdatedAt).HasColumnType("timestamptz");
+        // T4-01: names and display order are unique per tenant.
+        organizationalLevel.HasIndex(entity => new { entity.TenantId, entity.NormalizedName }).IsUnique();
+        organizationalLevel.HasIndex(entity => new { entity.TenantId, entity.Order }).IsUnique();
+        organizationalLevel.HasOne<Tenant>()
+            .WithMany()
+            .HasForeignKey(entity => entity.TenantId)
+            .OnDelete(DeleteBehavior.Restrict);
+        organizationalLevel.HasQueryFilter(entity =>
+            this.isPlatformAdmin
+            || (this.isAuthenticated
+                && this.tenantKind == TenantKind.Customer
+                && entity.TenantId == this.tenantId));
+
+        var benefitLevelAssignment = modelBuilder.Entity<BenefitLevelAssignment>();
+        benefitLevelAssignment.ToTable("benefit_level_assignments");
+        benefitLevelAssignment.HasKey(entity => entity.Id);
+        benefitLevelAssignment.Property(entity => entity.CreatedAt).HasColumnType("timestamptz");
+        // T4-04: one assignment per (tenant, benefit, level); the period comes from the benefit.
+        benefitLevelAssignment.HasIndex(entity => new { entity.TenantId, entity.BenefitId, entity.LevelId }).IsUnique();
+        benefitLevelAssignment.HasIndex(entity => new { entity.TenantId, entity.LevelId });
+        benefitLevelAssignment.HasOne<BenefitItem>()
+            .WithMany()
+            .HasForeignKey(entity => new { entity.TenantId, entity.BenefitId })
+            .HasPrincipalKey(entity => new { entity.TenantId, entity.Id })
+            .OnDelete(DeleteBehavior.Restrict);
+        benefitLevelAssignment.HasOne<OrganizationalLevel>()
+            .WithMany()
+            .HasForeignKey(entity => new { entity.TenantId, entity.LevelId })
+            .HasPrincipalKey(entity => new { entity.TenantId, entity.Id })
+            .OnDelete(DeleteBehavior.Restrict);
+        benefitLevelAssignment.HasQueryFilter(entity =>
+            this.isPlatformAdmin
+            || (this.isAuthenticated
+                && this.tenantKind == TenantKind.Customer
+                && entity.TenantId == this.tenantId));
+
+        var benefitLevelAudit = modelBuilder.Entity<BenefitLevelAudit>();
+        benefitLevelAudit.ToTable("benefit_level_audits");
+        benefitLevelAudit.HasKey(entity => entity.Id);
+        benefitLevelAudit.Property(entity => entity.Action).HasConversion<int>();
+        benefitLevelAudit.Property(entity => entity.CreatedAtUtc).HasColumnType("timestamptz");
+        benefitLevelAudit.HasIndex(entity => new { entity.TenantId, entity.BenefitId, entity.CreatedAtUtc });
+        benefitLevelAudit.HasOne<BenefitItem>()
+            .WithMany()
+            .HasForeignKey(entity => new { entity.TenantId, entity.BenefitId })
+            .HasPrincipalKey(entity => new { entity.TenantId, entity.Id })
+            .OnDelete(DeleteBehavior.Restrict);
+        benefitLevelAudit.HasOne<OrganizationalLevel>()
+            .WithMany()
+            .HasForeignKey(entity => new { entity.TenantId, entity.LevelId })
+            .HasPrincipalKey(entity => new { entity.TenantId, entity.Id })
+            .OnDelete(DeleteBehavior.Restrict);
+        benefitLevelAudit.HasQueryFilter(entity =>
             this.isPlatformAdmin
             || (this.isAuthenticated
                 && this.tenantKind == TenantKind.Customer

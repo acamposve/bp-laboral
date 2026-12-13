@@ -2,6 +2,12 @@ using Bplaboral.Domain.Benefits;
 
 namespace Bplaboral.Application.Benefits;
 
+public sealed record BenefitLevelView(
+    long Id,
+    string Name,
+    int Order,
+    bool IsActive);
+
 public sealed record BenefitView(
     long Id,
     long PeriodId,
@@ -13,7 +19,8 @@ public sealed record BenefitView(
     BenefitKind Kind,
     decimal Budget,
     decimal Total,
-    decimal Difference);
+    decimal Difference,
+    IReadOnlyList<BenefitLevelView> Levels);
 
 public enum BenefitOutcome
 {
@@ -24,6 +31,8 @@ public enum BenefitOutcome
     NotAuthenticated = 4,
     ReferenceTenant = 5,
     PeriodClosed = 6,
+    LevelNotFound = 7,
+    LevelInactive = 8,
 }
 
 public sealed record BenefitResult(BenefitOutcome Outcome, BenefitView? Item = null);
@@ -52,5 +61,14 @@ public interface IBenefitService
         BenefitFrequency frequency,
         BenefitKind kind,
         decimal budget,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// T4-04: replaces the benefit's level assignment set atomically. Only active levels of the
+    /// same tenant can be assigned, and a closed period rejects the change.
+    /// </summary>
+    Task<BenefitResult> SetLevelsAsync(
+        long benefitId,
+        IReadOnlyList<long> levelIds,
         CancellationToken cancellationToken = default);
 }
