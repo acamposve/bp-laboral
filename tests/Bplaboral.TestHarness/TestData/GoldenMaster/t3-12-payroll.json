@@ -6,7 +6,12 @@
     "period": "2026-01",
     "role": "synthetic-job-A",
     "currency": "VEF",
-    "rounding": "NOM-2 half-up at 2 decimals, applied once to annual_package / monthly_salary"
+    "rounding": "NOM-2 half-up at 2 decimals, applied once to annual_package / monthly_salary",
+    "intermediates": [
+      "raw_factor = annual_package / monthly_salary",
+      "rounded_factor = half_up(raw_factor, 2)",
+      "factor_out_of_range = rounded_factor < 12 or rounded_factor > 18"
+    ]
   },
   "cases": {
     "payroll/factor-in-range": {

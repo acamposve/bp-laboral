@@ -6,7 +6,13 @@
     "period": "2026",
     "role": "synthetic-company-category",
     "currency": "VEF",
-    "rounding": "BAN-3 exact decimals, no intermediate rounding"
+    "rounding": "BAN-3 exact decimals, no intermediate rounding",
+    "intermediates": [
+      "monthly_midpoint = monthly_minimum * (1 + progression_rate)",
+      "monthly_maximum = monthly_midpoint * (1 + progression_rate)",
+      "annual_midpoint = annual_minimum * (1 + annual_progression_rate)",
+      "annual_maximum = annual_midpoint * (1 + annual_progression_rate)"
+    ]
   },
   "cases": {
     "bands/explicit-parameters-3-grades": {

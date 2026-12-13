@@ -14,6 +14,29 @@ public sealed class PayrollBandsResultsGoldenMasterTests
 {
     private static readonly DateTimeOffset FixedNow = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
+    [Theory]
+    [InlineData("t3-12-payroll.json")]
+    [InlineData("t3-12-salary-bands.json")]
+    [InlineData("t3-12-results.json")]
+    public void Fixtures_record_the_synthetic_capture_template(string fixtureName)
+    {
+        using JsonDocument fixture = ReadFixture(fixtureName);
+        JsonElement capture = fixture.RootElement.GetProperty("capture");
+
+        foreach (string required in new[]
+        {
+            "case_id", "module", "provenance", "period", "role", "currency", "rounding", "intermediates",
+        })
+        {
+            Assert.True(
+                capture.TryGetProperty(required, out _),
+                $"{fixtureName} capture metadata is missing '{required}'.");
+        }
+
+        Assert.Equal("synthetic-only", capture.GetProperty("provenance").GetString());
+        Assert.True(capture.GetProperty("intermediates").GetArrayLength() > 0);
+    }
+
     [Fact]
     public void Payroll_factor_and_amounts_match_the_synthetic_golden_master()
     {
