@@ -2758,6 +2758,47 @@
         }
       }
     },
+    "/api/v1/indicators/{periodId}": {
+      "get": {
+        "tags": [
+          "ApiV1Domain"
+        ],
+        "parameters": [
+          {
+            "name": "periodId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiIndicatorView"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiIndicatorView"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiIndicatorView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/exports/results/{periodId}": {
       "post": {
         "tags": [
@@ -5025,6 +5066,94 @@
           "completedAtUtc": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "ApiIndicatorItemView": {
+        "required": [
+          "code",
+          "label",
+          "unit",
+          "value",
+          "nullReason",
+          "definition",
+          "nullPolicy",
+          "rounding"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string",
+            "nullable": true
+          },
+          "nullReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "definition": {
+            "type": "string"
+          },
+          "nullPolicy": {
+            "type": "string"
+          },
+          "rounding": {
+            "type": "string"
+          }
+        }
+      },
+      "ApiIndicatorView": {
+        "required": [
+          "periodId",
+          "periodName",
+          "currency",
+          "asOfDate",
+          "notes",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "periodId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "format": "int64"
+          },
+          "periodName": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "asOfDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApiIndicatorItemView"
+            }
           }
         }
       },

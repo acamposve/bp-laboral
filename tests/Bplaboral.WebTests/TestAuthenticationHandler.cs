@@ -105,6 +105,13 @@ internal sealed class TestAuthenticationHandler : AuthenticationHandler<Authenti
                 claims.Add(new Claim(TenantClaimTypes.TenantKind, "Customer"));
                 AddCustomerReadPermissions(claims);
                 break;
+            case "customer-b-reader":
+                // Another customer with the two indicator read policies, used to prove the
+                // period lookup is tenant-scoped rather than only policy-scoped.
+                claims.Add(new Claim(TenantClaimTypes.TenantId, "11"));
+                claims.Add(new Claim(TenantClaimTypes.TenantKind, "Customer"));
+                AddCustomerReadPermissions(claims);
+                break;
             case "customer-noexports":
                 // Authenticated customer without Results.Read/Payroll.Read: T3-15 exports must
                 // default-deny even though other read modules are available.

@@ -11,6 +11,7 @@ import {
   SalaryBandParametersPanel,
 } from "../components/domain/BandsResultsPanels";
 import { ExportCsvButton } from "../components/domain/ExportCsvButton";
+import { IndicatorTable } from "../components/domain/IndicatorTable";
 import {
   DepartmentPanel,
   DescriptionPanel,
@@ -34,6 +35,7 @@ import {
   getSalaryBands,
   getValuations,
 } from "../api/domain";
+import { getIndicators } from "../api/indicators";
 import type { SalaryBandRow } from "../api/domain";
 import { useSession } from "../session/SessionContext";
 import { money } from "../lib/format";
@@ -242,6 +244,10 @@ export function ResultsPage() {
     () => (periodId ? getResults(periodId) : Promise.resolve(null)),
     [periodId],
   );
+  const indicators = useDomainData(
+    () => (periodId ? getIndicators(periodId) : Promise.resolve(null)),
+    [periodId],
+  );
   return (
     <section aria-labelledby="resultados-titulo">
       <PageHeader
@@ -250,8 +256,8 @@ export function ResultsPage() {
       />
       <ReadOnlyBanner />
       <DataState
-        loading={periods.loading || result.loading}
-        error={periods.error ?? result.error}
+        loading={periods.loading || result.loading || indicators.loading}
+        error={periods.error ?? result.error ?? indicators.error}
         empty={!periods.loading && !result.loading && !result.data}
       />
       {result.data ? (
@@ -289,6 +295,7 @@ export function ResultsPage() {
               ))}
             </tbody>
           </table>
+          {indicators.data ? <IndicatorTable view={indicators.data} /> : null}
           {periodId ? <ExportCsvButton kind="results" periodId={periodId} /> : null}
           {periodId ? (
             <ResultInputsPanel
