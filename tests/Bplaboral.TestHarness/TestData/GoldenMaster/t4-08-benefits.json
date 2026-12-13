@@ -1,0 +1,305 @@
+{
+  "capture": {
+    "case_id": "SYNTH-T4-08-BENEFITS-001",
+    "module": "benefits",
+    "provenance": "synthetic-only",
+    "period": "2026-BEN",
+    "role": "synthetic-benefit-row",
+    "currency": "VEF",
+    "formula": "benefit_total = amount × headcount × frequency_per_year; benefit_difference = budget − benefit_total",
+    "rounding": "No intermediate rounding: amount and budget are numeric(18,2) and the integer headcount/frequency multipliers preserve the 2-decimal scale (BEN-2).",
+    "null_policy": "amount and budget are non-null numeric(18,2). Negative values are rejected, zero is valid, headcount is a positive integer and frequency/kind must belong to their closed sets (BEN-3/BEN-6).",
+    "approval": "pending owner sign-off at T4-09",
+    "exceptions": [],
+    "intermediates": [
+      "frequency_per_year comes from the BEN-3 closed set {1,2,3,4,6,12,24,365}",
+      "benefit_total = amount × headcount × frequency_per_year",
+      "benefit_difference = budget − benefit_total"
+    ]
+  },
+  "cases": {
+    "benefit/annual-occasional-over-budget": {
+      "input": {
+        "name": "Bono anual sintético",
+        "amount": 2500.50,
+        "headcount": 2,
+        "frequency": 1,
+        "kind": 2,
+        "budget": 4000.00
+      },
+      "expected": {
+        "total": 5001.00,
+        "difference": -1001.00,
+        "frequency": "Annual",
+        "frequency_per_year": 1,
+        "kind": "Occasional"
+      }
+    },
+    "benefit/semiannual-fixed-exact-budget": {
+      "input": {
+        "name": "Seguro semestral sintético",
+        "amount": 1250.25,
+        "headcount": 2,
+        "frequency": 2,
+        "kind": 1,
+        "budget": 5001.00
+      },
+      "expected": {
+        "total": 5001.00,
+        "difference": 0.00,
+        "frequency": "Semiannual",
+        "frequency_per_year": 2,
+        "kind": "Fixed"
+      }
+    },
+    "benefit/fourmonthly-fixed-cent-difference": {
+      "input": {
+        "name": "Ayuda cuatrimestral sintética",
+        "amount": 333.33,
+        "headcount": 3,
+        "frequency": 3,
+        "kind": 1,
+        "budget": 3000.00
+      },
+      "expected": {
+        "total": 2999.97,
+        "difference": 0.03,
+        "frequency": "FourMonthly",
+        "frequency_per_year": 3,
+        "kind": "Fixed"
+      }
+    },
+    "benefit/quarterly-fixed-under-budget": {
+      "input": {
+        "name": "Seguro trimestral sintético",
+        "amount": 100.00,
+        "headcount": 3,
+        "frequency": 4,
+        "kind": 1,
+        "budget": 2000.00
+      },
+      "expected": {
+        "total": 1200.00,
+        "difference": 800.00,
+        "frequency": "Quarterly",
+        "frequency_per_year": 4,
+        "kind": "Fixed"
+      }
+    },
+    "benefit/bimonthly-occasional-cent-difference": {
+      "input": {
+        "name": "Bono bimestral sintético",
+        "amount": 99.99,
+        "headcount": 7,
+        "frequency": 6,
+        "kind": 2,
+        "budget": 4200.00
+      },
+      "expected": {
+        "total": 4199.58,
+        "difference": 0.42,
+        "frequency": "Bimonthly",
+        "frequency_per_year": 6,
+        "kind": "Occasional"
+      }
+    },
+    "benefit/monthly-zero-amount-zero-budget": {
+      "input": {
+        "name": "Beneficio mensual nulo sintético",
+        "amount": 0.00,
+        "headcount": 1,
+        "frequency": 12,
+        "kind": 1,
+        "budget": 0.00
+      },
+      "expected": {
+        "total": 0.00,
+        "difference": 0.00,
+        "frequency": "Monthly",
+        "frequency_per_year": 12,
+        "kind": "Fixed"
+      }
+    },
+    "benefit/twicemonthly-occasional-exact-budget": {
+      "input": {
+        "name": "Bono quincenal sintético",
+        "amount": 0.01,
+        "headcount": 1,
+        "frequency": 24,
+        "kind": 2,
+        "budget": 0.24
+      },
+      "expected": {
+        "total": 0.24,
+        "difference": 0.00,
+        "frequency": "TwiceMonthly",
+        "frequency_per_year": 24,
+        "kind": "Occasional"
+      }
+    },
+    "benefit/daily-fixed-positive-difference": {
+      "input": {
+        "name": "Beneficio diario sintético",
+        "amount": 0.01,
+        "headcount": 1,
+        "frequency": 365,
+        "kind": 1,
+        "budget": 10.00
+      },
+      "expected": {
+        "total": 3.65,
+        "difference": 6.35,
+        "frequency": "Daily",
+        "frequency_per_year": 365,
+        "kind": "Fixed"
+      }
+    },
+    "benefit/annual-zero-amount-positive-budget": {
+      "input": {
+        "name": "Bono anual en cero sintético",
+        "amount": 0.00,
+        "headcount": 10,
+        "frequency": 1,
+        "kind": 2,
+        "budget": 1500.00
+      },
+      "expected": {
+        "total": 0.00,
+        "difference": 1500.00,
+        "frequency": "Annual",
+        "frequency_per_year": 1,
+        "kind": "Occasional"
+      }
+    },
+    "benefit/annual-positive-total-zero-budget": {
+      "input": {
+        "name": "Bono anual sin presupuesto sintético",
+        "amount": 50.00,
+        "headcount": 2,
+        "frequency": 1,
+        "kind": 1,
+        "budget": 0.00
+      },
+      "expected": {
+        "total": 100.00,
+        "difference": -100.00,
+        "frequency": "Annual",
+        "frequency_per_year": 1,
+        "kind": "Fixed"
+      }
+    },
+    "benefit/monthly-large-population": {
+      "input": {
+        "name": "Beneficio mensual de población sintética",
+        "amount": 1234.56,
+        "headcount": 99,
+        "frequency": 12,
+        "kind": 1,
+        "budget": 1500000.00
+      },
+      "expected": {
+        "total": 1466657.28,
+        "difference": 33342.72,
+        "frequency": "Monthly",
+        "frequency_per_year": 12,
+        "kind": "Fixed"
+      }
+    },
+    "benefit/fourmonthly-decimal-scale": {
+      "input": {
+        "name": "Beneficio decimal sintético",
+        "amount": 0.10,
+        "headcount": 3,
+        "frequency": 3,
+        "kind": 2,
+        "budget": 1.00
+      },
+      "expected": {
+        "total": 0.90,
+        "difference": 0.10,
+        "frequency": "FourMonthly",
+        "frequency_per_year": 3,
+        "kind": "Occasional"
+      }
+    }
+  },
+  "rejections": {
+    "reject/negative-amount": {
+      "input": {
+        "name": "Monto negativo sintético",
+        "amount": -0.01,
+        "headcount": 1,
+        "frequency": 1,
+        "kind": 1,
+        "budget": 100.00
+      },
+      "expected_exception": "ArgumentOutOfRangeException"
+    },
+    "reject/negative-budget": {
+      "input": {
+        "name": "Presupuesto negativo sintético",
+        "amount": 100.00,
+        "headcount": 1,
+        "frequency": 1,
+        "kind": 1,
+        "budget": -0.01
+      },
+      "expected_exception": "ArgumentOutOfRangeException"
+    },
+    "reject/zero-headcount": {
+      "input": {
+        "name": "Dotación cero sintética",
+        "amount": 100.00,
+        "headcount": 0,
+        "frequency": 1,
+        "kind": 1,
+        "budget": 100.00
+      },
+      "expected_exception": "ArgumentOutOfRangeException"
+    },
+    "reject/negative-headcount": {
+      "input": {
+        "name": "Dotación negativa sintética",
+        "amount": 100.00,
+        "headcount": -1,
+        "frequency": 1,
+        "kind": 1,
+        "budget": 100.00
+      },
+      "expected_exception": "ArgumentOutOfRangeException"
+    },
+    "reject/unknown-frequency": {
+      "input": {
+        "name": "Frecuencia desconocida sintética",
+        "amount": 100.00,
+        "headcount": 1,
+        "frequency": 5,
+        "kind": 1,
+        "budget": 100.00
+      },
+      "expected_exception": "ArgumentOutOfRangeException"
+    },
+    "reject/unknown-kind": {
+      "input": {
+        "name": "Tipo desconocido sintético",
+        "amount": 100.00,
+        "headcount": 1,
+        "frequency": 1,
+        "kind": 3,
+        "budget": 100.00
+      },
+      "expected_exception": "ArgumentOutOfRangeException"
+    },
+    "reject/blank-name": {
+      "input": {
+        "name": "   ",
+        "amount": 100.00,
+        "headcount": 1,
+        "frequency": 1,
+        "kind": 1,
+        "budget": 100.00
+      },
+      "expected_exception": "ArgumentException"
+    }
+  }
+}
