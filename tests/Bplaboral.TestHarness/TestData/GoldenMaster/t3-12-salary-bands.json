@@ -1,0 +1,92 @@
+{
+  "capture": {
+    "case_id": "SYNTH-T3-12-BANDS-001",
+    "module": "salary-bands",
+    "provenance": "synthetic-only",
+    "period": "2026",
+    "role": "synthetic-company-category",
+    "currency": "VEF",
+    "rounding": "BAN-3 exact decimals, no intermediate rounding"
+  },
+  "cases": {
+    "bands/explicit-parameters-3-grades": {
+      "input": {
+        "minimum_salary": 1000.00,
+        "growth_rate": 0.50,
+        "progression_rate": 0.90,
+        "annual_minimum_salary": 12000.00,
+        "annual_growth_rate": 0.10,
+        "annual_progression_rate": 0.20,
+        "grade_count": 3,
+        "population": 4
+      },
+      "expected": {
+        "population": 4,
+        "rows": [
+          {
+            "grade_ordinal": 1,
+            "monthly_minimum": 1000.00,
+            "monthly_midpoint": 1900.00,
+            "monthly_maximum": 3610.00,
+            "annual_minimum": 12000.00,
+            "annual_midpoint": 14400.00,
+            "annual_maximum": 17280.00
+          },
+          {
+            "grade_ordinal": 2,
+            "monthly_minimum": 1500.00,
+            "monthly_midpoint": 2850.00,
+            "monthly_maximum": 5415.00,
+            "annual_minimum": 13200.00,
+            "annual_midpoint": 15840.00,
+            "annual_maximum": 19008.00
+          },
+          {
+            "grade_ordinal": 3,
+            "monthly_minimum": 2250.00,
+            "monthly_midpoint": 4275.00,
+            "monthly_maximum": 8122.50,
+            "annual_minimum": 14520.00,
+            "annual_midpoint": 17424.00,
+            "annual_maximum": 20908.80
+          }
+        ]
+      }
+    },
+    "bands/zero-deltas-and-empty-population": {
+      "input": {
+        "minimum_salary": 500.25,
+        "growth_rate": 0.00,
+        "progression_rate": 0.00,
+        "annual_minimum_salary": 6003.00,
+        "annual_growth_rate": 0.00,
+        "annual_progression_rate": 0.00,
+        "grade_count": 2,
+        "population": 0
+      },
+      "expected": {
+        "population": 0,
+        "rows": [
+          {
+            "grade_ordinal": 1,
+            "monthly_minimum": 500.25,
+            "monthly_midpoint": 500.25,
+            "monthly_maximum": 500.25,
+            "annual_minimum": 6003.00,
+            "annual_midpoint": 6003.00,
+            "annual_maximum": 6003.00
+          },
+          {
+            "grade_ordinal": 2,
+            "monthly_minimum": 500.25,
+            "monthly_midpoint": 500.25,
+            "monthly_maximum": 500.25,
+            "annual_minimum": 6003.00,
+            "annual_midpoint": 6003.00,
+            "annual_maximum": 6003.00
+          }
+        ]
+      }
+    }
+  }
+}

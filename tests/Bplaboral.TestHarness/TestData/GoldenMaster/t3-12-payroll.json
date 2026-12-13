@@ -1,0 +1,150 @@
+{
+  "capture": {
+    "case_id": "SYNTH-T3-12-PAYROLL-001",
+    "module": "payroll",
+    "provenance": "synthetic-only",
+    "period": "2026-01",
+    "role": "synthetic-job-A",
+    "currency": "VEF",
+    "rounding": "NOM-2 half-up at 2 decimals, applied once to annual_package / monthly_salary"
+  },
+  "cases": {
+    "payroll/factor-in-range": {
+      "input": {
+        "monthly_salary": 1000.00,
+        "annual_package": 15000.00,
+        "foreign_currency_monthly": 0.00,
+        "tenure_years": 4
+      },
+      "expected": {
+        "factor": 15.00,
+        "factor_out_of_range": false,
+        "monthly_salary": 1000.00,
+        "annual_package": 15000.00,
+        "foreign_currency_monthly": 0.00,
+        "tenure_years": 4
+      }
+    },
+    "payroll/factor-lower-boundary": {
+      "input": {
+        "monthly_salary": 1000.00,
+        "annual_package": 12000.00,
+        "foreign_currency_monthly": 0.00
+      },
+      "expected": {
+        "factor": 12.00,
+        "factor_out_of_range": false,
+        "monthly_salary": 1000.00,
+        "annual_package": 12000.00,
+        "foreign_currency_monthly": 0.00,
+        "tenure_years": null
+      }
+    },
+    "payroll/factor-below-lower-boundary": {
+      "input": {
+        "monthly_salary": 1000.00,
+        "annual_package": 11990.00,
+        "foreign_currency_monthly": 0.00
+      },
+      "expected": {
+        "factor": 11.99,
+        "factor_out_of_range": true,
+        "monthly_salary": 1000.00,
+        "annual_package": 11990.00,
+        "foreign_currency_monthly": 0.00,
+        "tenure_years": null
+      }
+    },
+    "payroll/factor-upper-boundary": {
+      "input": {
+        "monthly_salary": 1000.00,
+        "annual_package": 18000.00,
+        "foreign_currency_monthly": 0.00
+      },
+      "expected": {
+        "factor": 18.00,
+        "factor_out_of_range": false,
+        "monthly_salary": 1000.00,
+        "annual_package": 18000.00,
+        "foreign_currency_monthly": 0.00,
+        "tenure_years": null
+      }
+    },
+    "payroll/factor-above-upper-boundary": {
+      "input": {
+        "monthly_salary": 1000.00,
+        "annual_package": 18010.00,
+        "foreign_currency_monthly": 0.00
+      },
+      "expected": {
+        "factor": 18.01,
+        "factor_out_of_range": true,
+        "monthly_salary": 1000.00,
+        "annual_package": 18010.00,
+        "foreign_currency_monthly": 0.00,
+        "tenure_years": null
+      }
+    },
+    "payroll/factor-half-up": {
+      "input": {
+        "monthly_salary": 1000.00,
+        "annual_package": 12345.00,
+        "foreign_currency_monthly": 0.00
+      },
+      "expected": {
+        "factor": 12.35,
+        "factor_out_of_range": false,
+        "monthly_salary": 1000.00,
+        "annual_package": 12345.00,
+        "foreign_currency_monthly": 0.00,
+        "tenure_years": null
+      }
+    },
+    "payroll/factor-round-down": {
+      "input": {
+        "monthly_salary": 1000.00,
+        "annual_package": 12344.00,
+        "foreign_currency_monthly": 0.00
+      },
+      "expected": {
+        "factor": 12.34,
+        "factor_out_of_range": false,
+        "monthly_salary": 1000.00,
+        "annual_package": 12344.00,
+        "foreign_currency_monthly": 0.00,
+        "tenure_years": null
+      }
+    },
+    "payroll/foreign-currency-separate": {
+      "input": {
+        "monthly_salary": 1000.00,
+        "annual_package": 15000.00,
+        "foreign_currency_monthly": 250.75
+      },
+      "expected": {
+        "factor": 15.00,
+        "factor_out_of_range": false,
+        "monthly_salary": 1000.00,
+        "annual_package": 15000.00,
+        "foreign_currency_monthly": 250.75,
+        "tenure_years": null
+      }
+    },
+    "payroll/tenure-zero": {
+      "input": {
+        "monthly_salary": 1000.00,
+        "annual_package": 12000.00,
+        "foreign_currency_monthly": 0.00,
+        "tenure_years": 0
+      },
+      "expected": {
+        "factor": 12.00,
+        "factor_out_of_range": false,
+        "monthly_salary": 1000.00,
+        "annual_package": 12000.00,
+        "foreign_currency_monthly": 0.00,
+        "tenure_years": 0
+      }
+    }
+  }
+}
