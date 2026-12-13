@@ -69,6 +69,7 @@ public sealed class BenefitGoldenMasterPersistenceTests
         var service = new BenefitService(
             context,
             new FixedTenantAccessor(new TenantContext(true, false, tenantId, TenantKind.Customer)),
+            new FixedCurrentUserAccessor(7),
             new FixedTimeProvider(Now));
         IReadOnlyList<BenefitView> rows = await service.ListAsync(periodId);
 
@@ -137,6 +138,12 @@ public sealed class BenefitGoldenMasterPersistenceTests
     private sealed class FixedTenantAccessor(ITenantContext current) : ITenantContextAccessor
     {
         public ITenantContext Current { get; } = current;
+    }
+
+    private sealed class FixedCurrentUserAccessor(long userId)
+        : Bplaboral.Application.Departments.ICurrentUserAccessor
+    {
+        public long? UserId { get; } = userId;
     }
 
     private sealed class FixedTimeProvider(DateTimeOffset now) : TimeProvider

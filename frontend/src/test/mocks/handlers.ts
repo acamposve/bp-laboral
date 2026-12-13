@@ -502,7 +502,14 @@ export const handlers = [
         budget: 3000,
         total: 2400,
         difference: 600,
+        levels: [],
       },
+    ]),
+  ),
+  http.get(`${base}/api/v1/benefit-levels`, () =>
+    HttpResponse.json([
+      { id: 1, name: "Operativo", order: 1, isActive: true },
+      { id: 2, name: "Directivo", order: 2, isActive: true },
     ]),
   ),
   http.get(`${base}/api/v1/performance`, () =>
@@ -1061,6 +1068,7 @@ export const handlers = [
       budget: 3000,
       total: 2400,
       difference: 600,
+      levels: [],
     });
   }),
   http.put(`${base}/api/v1/benefits/:benefitId`, ({ request }) => {
@@ -1078,7 +1086,46 @@ export const handlers = [
       budget: 3000,
       total: 3600,
       difference: -600,
+      levels: [],
     });
+  }),
+  http.put(`${base}/api/v1/benefits/:benefitId/levels`, ({ request }) => {
+    const csrf = requireCsrf(request);
+    if (csrf) return csrf;
+    return HttpResponse.json({
+      id: 1,
+      periodId: 2,
+      periodName: "Beneficios sintéticos",
+      name: "Seguro sintético",
+      amount: 100,
+      headcount: 2,
+      frequency: "Monthly",
+      kind: "Fixed",
+      budget: 3000,
+      total: 2400,
+      difference: 600,
+      levels: [{ id: 1, name: "Operativo", order: 1, isActive: true }],
+    });
+  }),
+  http.post(`${base}/api/v1/benefit-levels`, ({ request }) => {
+    const csrf = requireCsrf(request);
+    if (csrf) return csrf;
+    return HttpResponse.json({ id: 3, name: "Nivel creado", order: 3, isActive: true });
+  }),
+  http.put(`${base}/api/v1/benefit-levels/:levelId`, ({ request }) => {
+    const csrf = requireCsrf(request);
+    if (csrf) return csrf;
+    return HttpResponse.json({ id: 1, name: "Operativo actualizado", order: 1, isActive: true });
+  }),
+  http.post(`${base}/api/v1/benefit-levels/:levelId/deactivate`, ({ request }) => {
+    const csrf = requireCsrf(request);
+    if (csrf) return csrf;
+    return HttpResponse.json({ id: 1, name: "Operativo", order: 1, isActive: false });
+  }),
+  http.post(`${base}/api/v1/benefit-levels/:levelId/reactivate`, ({ request }) => {
+    const csrf = requireCsrf(request);
+    if (csrf) return csrf;
+    return HttpResponse.json({ id: 1, name: "Operativo", order: 1, isActive: true });
   }),
   http.post(`${base}/api/v1/performance`, ({ request }) => {
     const csrf = requireCsrf(request);

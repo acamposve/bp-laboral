@@ -26,7 +26,9 @@ import {
   PerformancePanel,
   PeriodPanel,
 } from "../components/domain/OperationMutations";
+import { BenefitLevelsPanel } from "../components/domain/BenefitLevelsPanel";
 import {
+  getBenefitLevels,
   getBenefits,
   getOrganization,
   getPayroll,
@@ -322,15 +324,23 @@ export function OperationsPage() {
   const { data, loading, error, reload } = useDomainData(async () => {
     // One request per period kind: creating a benefit or evaluation period must be visible in
     // the very next render, so the page loads all three kinds rather than assuming payroll only.
-    const [payrollPeriods, benefitPeriods, evaluationPeriods, benefits, performance, valuations] =
-      await Promise.all([
-        getPeriods(1),
-        getPeriods(2),
-        getPeriods(3),
-        getBenefits(),
-        getPerformance(),
-        getValuations(),
-      ]);
+    const [
+      payrollPeriods,
+      benefitPeriods,
+      evaluationPeriods,
+      benefits,
+      levels,
+      performance,
+      valuations,
+    ] = await Promise.all([
+      getPeriods(1),
+      getPeriods(2),
+      getPeriods(3),
+      getBenefits(),
+      getBenefitLevels(),
+      getPerformance(),
+      getValuations(),
+    ]);
     const payroll = payrollPeriods[0] ? await getPayroll(Number(payrollPeriods[0].id)) : [];
     return {
       payrollPeriods,
@@ -338,6 +348,7 @@ export function OperationsPage() {
       evaluationPeriods,
       allPeriods: [...payrollPeriods, ...benefitPeriods, ...evaluationPeriods],
       benefits,
+      levels,
       performance,
       payroll,
       jobs: valuations.map((row) => ({
@@ -432,6 +443,7 @@ export function OperationsPage() {
                   <th scope="col">Personas</th>
                   <th scope="col">Frecuencia</th>
                   <th scope="col">Tipo</th>
+                  <th scope="col">Niveles</th>
                   <th scope="col">Total</th>
                   <th scope="col">Diferencia</th>
                 </tr>
@@ -444,6 +456,11 @@ export function OperationsPage() {
                     <td>{benefit.headcount}</td>
                     <td>{benefit.frequency}</td>
                     <td>{benefit.kind === "Fixed" ? "Fijo" : "Ocasional"}</td>
+                    <td>
+                      {benefit.levels.length > 0
+                        ? benefit.levels.map((level) => level.name).join(", ")
+                        : "—"}
+                    </td>
                     <td>{money(benefit.total)}</td>
                     <td>{money(benefit.difference)}</td>
                   </tr>
@@ -483,7 +500,13 @@ export function OperationsPage() {
             entries={data.payroll}
             onChanged={reload}
           />
-          <BenefitPanel periods={data.allPeriods} benefits={data.benefits} onChanged={reload} />
+          <BenefitPanel
+            periods={data.allPeriods}
+            benefits={data.benefits}
+            levels={data.levels}
+            onChanged={reload}
+          />
+          <BenefitLevelsPanel levels={data.levels} onChanged={reload} />
           <PerformancePanel
             evaluations={data.performance}
             payrollEntries={data.payroll}

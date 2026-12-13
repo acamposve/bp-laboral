@@ -12,6 +12,7 @@ export type ValuationCommand = components["schemas"]["ApiValuationCommandView"];
 export type PeriodCommand = components["schemas"]["ApiPeriodView"];
 export type PayrollCommand = components["schemas"]["ApiPayrollEntryView"];
 export type BenefitCommand = components["schemas"]["ApiBenefitRowView"];
+export type BenefitLevelCommand = components["schemas"]["ApiBenefitLevelView"];
 export type PerformanceCommand = components["schemas"]["ApiPerformanceRowView"];
 export type PerformanceDetailCommand = components["schemas"]["ApiPerformanceDetailView"];
 
@@ -25,6 +26,8 @@ export type CreatePayrollInput = components["schemas"]["ApiCreatePayrollEntryReq
 export type UpdatePayrollInput = components["schemas"]["ApiUpdatePayrollEntryRequest"];
 export type CreateBenefitInput = components["schemas"]["ApiCreateBenefitRequest"];
 export type UpdateBenefitInput = components["schemas"]["ApiBenefitRequest"];
+export type SaveBenefitLevelInput = components["schemas"]["ApiSaveBenefitLevelRequest"];
+export type SetBenefitLevelsInput = components["schemas"]["ApiSetBenefitLevelsRequest"];
 export type CreatePerformanceInput = components["schemas"]["ApiCreatePerformanceEvaluationRequest"];
 export type SavePerformanceObjectiveInput = components["schemas"]["ApiSaveObjectiveRequest"];
 export type AddPerformanceTaskInput = components["schemas"]["ApiAddTaskRequest"];
@@ -298,6 +301,51 @@ export async function updateBenefit(
   input: UpdateBenefitInput,
 ): Promise<BenefitCommand> {
   const { data, response } = await api.PUT("/api/v1/benefits/{benefitId}", {
+    params: { path: { benefitId } },
+    body: input,
+  });
+  return ensure(data, response);
+}
+
+// ---------------------------------------------------------------- benefit levels (T4-01/T4-04)
+
+export async function createBenefitLevel(
+  input: SaveBenefitLevelInput,
+): Promise<BenefitLevelCommand> {
+  const { data, response } = await api.POST("/api/v1/benefit-levels", { body: input });
+  return ensure(data, response);
+}
+
+export async function updateBenefitLevel(
+  levelId: number,
+  input: SaveBenefitLevelInput,
+): Promise<BenefitLevelCommand> {
+  const { data, response } = await api.PUT("/api/v1/benefit-levels/{levelId}", {
+    params: { path: { levelId } },
+    body: input,
+  });
+  return ensure(data, response);
+}
+
+export async function deactivateBenefitLevel(levelId: number): Promise<BenefitLevelCommand> {
+  const { data, response } = await api.POST("/api/v1/benefit-levels/{levelId}/deactivate", {
+    params: { path: { levelId } },
+  });
+  return ensure(data, response);
+}
+
+export async function reactivateBenefitLevel(levelId: number): Promise<BenefitLevelCommand> {
+  const { data, response } = await api.POST("/api/v1/benefit-levels/{levelId}/reactivate", {
+    params: { path: { levelId } },
+  });
+  return ensure(data, response);
+}
+
+export async function setBenefitLevels(
+  benefitId: number,
+  input: SetBenefitLevelsInput,
+): Promise<BenefitCommand> {
+  const { data, response } = await api.PUT("/api/v1/benefits/{benefitId}/levels", {
     params: { path: { benefitId } },
     body: input,
   });

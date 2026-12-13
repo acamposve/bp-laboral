@@ -10,6 +10,7 @@ export type SalaryBandRow = components["schemas"]["ApiSalaryBandRowView"];
 export type PeriodRow = components["schemas"]["ApiPeriodView"];
 export type PayrollRow = components["schemas"]["ApiPayrollEntryView"];
 export type BenefitRow = components["schemas"]["ApiBenefitRowView"];
+export type BenefitLevelRow = components["schemas"]["ApiBenefitLevelView"];
 export type PerformanceRow = components["schemas"]["ApiPerformanceRowView"];
 export type CompensationResult = components["schemas"]["ApiCompensationResultView"];
 export type PerformanceDetail = components["schemas"]["ApiPerformanceDetailView"];
@@ -63,6 +64,11 @@ export async function getPayroll(
 
 export async function getBenefits(): Promise<BenefitRow[]> {
   const { data, response } = await api.GET("/api/v1/benefits");
+  return ensure(data, response);
+}
+
+export async function getBenefitLevels(): Promise<BenefitLevelRow[]> {
+  const { data, response } = await api.GET("/api/v1/benefit-levels");
   return ensure(data, response);
 }
 

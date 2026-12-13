@@ -11,11 +11,13 @@ import {
   ratePerformanceCompetency,
   ratePerformanceTask,
   reactivatePayrollEntry,
+  setBenefitLevels,
   updateBenefit,
   updatePayrollEntry,
 } from "../../api/commands";
 import { getPayroll, getPerformanceDetail } from "../../api/domain";
 import type {
+  BenefitLevelRow,
   BenefitRow,
   PayrollRow,
   PerformanceDetail,
@@ -571,10 +573,12 @@ export function PayrollPanel({
 export function BenefitPanel({
   periods,
   benefits,
+  levels,
   onChanged,
 }: {
   periods: PeriodRow[];
   benefits: BenefitRow[];
+  levels: BenefitLevelRow[];
   onChanged: () => void;
 }) {
   const mutation = useMutation();
@@ -587,10 +591,40 @@ export function BenefitPanel({
   const [kind, setKind] = useState("1");
   const [budget, setBudget] = useState("");
   const [errors, setErrors] = useState<Record<string, string | undefined>>({});
+  const [assignmentBenefitId, setAssignmentBenefitId] = useState("");
+  const [assignedLevelIds, setAssignedLevelIds] = useState<string[]>([]);
+  const [assignmentError, setAssignmentError] = useState<string | null>(null);
 
+  const activeLevels = levels.filter((level) => level.isActive);
   const benefitPeriods = periods.filter(
     (period) => period.kind === "Benefit" || period.kind === "Payroll",
   );
+
+  function loadAssignment(benefitId: string) {
+    setAssignmentBenefitId(benefitId);
+    setAssignmentError(null);
+    const benefit = benefits.find((candidate) => String(candidate.id) === benefitId);
+    setAssignedLevelIds(
+      (benefit?.levels ?? [])
+        .filter((level) => level.isActive)
+        .map((level) => String(level.id)),
+    );
+  }
+
+  async function saveAssignment() {
+    const benefitId = parseIntInput(assignmentBenefitId);
+    if (benefitId === null) {
+      setAssignmentError("Seleccione un beneficio.");
+      return;
+    }
+
+    setAssignmentError(null);
+    const result = await mutation.run(
+      () => setBenefitLevels(benefitId, { levelIds: assignedLevelIds.map(Number) }),
+      "Niveles del beneficio actualizados.",
+    );
+    if (result) onChanged();
+  }
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -757,6 +791,67 @@ export function BenefitPanel({
           {editing === "" ? "Crear beneficio" : "Guardar beneficio"}
         </SubmitButton>
       </form>
+
+      <fieldset className="field fieldset-reset stack-top-lg">
+        <legend className="field-label">Asignación por nivel</legend>
+        <p className="field-hint">
+          Solo se asignan niveles activos; guardar reemplaza el conjunto del beneficio y el
+          periodo debe estar abierto (T4-04).
+        </p>
+        <SelectField
+          label="Beneficio para asignar niveles"
+          value={assignmentBenefitId}
+          onChange={loadAssignment}
+          options={[
+            { value: "", label: "Seleccione un beneficio" },
+            ...benefits.map((benefit) => ({
+              value: String(benefit.id),
+              label: `${benefit.name} · ${benefit.periodName}`,
+            })),
+          ]}
+          disabled={mutation.pending}
+        />
+        {assignmentError ? (
+          <p className="field-error" role="alert">
+            {assignmentError}
+          </p>
+        ) : null}
+        {activeLevels.length === 0 ? (
+          <p className="field-hint">
+            Cree niveles organizativos activos para asignarlos a un beneficio.
+          </p>
+        ) : (
+          <div className="field">
+            {activeLevels.map((level) => (
+              <div className="field" key={level.id}>
+                <label className="field-label">
+                  <input
+                    type="checkbox"
+                    checked={assignedLevelIds.includes(String(level.id))}
+                    disabled={mutation.pending || assignmentBenefitId === ""}
+                    onChange={(event) =>
+                      setAssignedLevelIds((current) =>
+                        event.target.checked
+                          ? [...current, String(level.id)]
+                          : current.filter((id) => id !== String(level.id)),
+                      )
+                    }
+                  />{" "}
+                  {level.name}
+                </label>
+              </div>
+            ))}
+          </div>
+        )}
+        <button
+          className="button button-secondary"
+          type="button"
+          disabled={mutation.pending || assignmentBenefitId === ""}
+          onClick={() => void saveAssignment()}
+        >
+          Guardar niveles
+        </button>
+      </fieldset>
     </WritePanel>
   );
 }
