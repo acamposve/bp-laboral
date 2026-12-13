@@ -2302,6 +2302,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/indicators/{periodId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    periodId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiIndicatorView"];
+                        "application/json": components["schemas"]["ApiIndicatorView"];
+                        "text/json": components["schemas"]["ApiIndicatorView"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/exports/results/{periodId}": {
         parameters: {
             query?: never;
@@ -3456,6 +3495,26 @@ export interface components {
             wasIdempotentReplay: boolean;
             /** Format: date-time */
             completedAtUtc: string;
+        };
+        ApiIndicatorItemView: {
+            code: string;
+            label: string;
+            unit: string;
+            value: string | null;
+            nullReason: string | null;
+            definition: string;
+            nullPolicy: string;
+            rounding: string;
+        };
+        ApiIndicatorView: {
+            /** Format: int64 */
+            periodId: number | string;
+            periodName: string;
+            currency: string;
+            /** Format: date */
+            asOfDate: string;
+            notes: string[];
+            items: components["schemas"]["ApiIndicatorItemView"][];
         };
         ApiInterestLinkRequest: {
             title: string;

@@ -263,6 +263,57 @@ public sealed class ApiV1DomainController : ControllerBase
         return this.Ok(ApiDomainProjections.Results(result));
     }
 
+    /// <summary>
+    /// T3-10: the approved job-level indicator catalog for one payroll period. Reading monthly
+    /// salary indicators requires both Results.Read and Payroll.Read; the tenant is resolved from
+    /// claims and reference/test tenants are refused.
+    /// </summary>
+    [HttpGet("indicators/{periodId:long}")]
+    [Authorize(Policy = AuthorizationPolicies.ResultsRead)]
+    [Authorize(Policy = AuthorizationPolicies.PayrollRead)]
+    [ProducesResponseType(typeof(ApiIndicatorView), StatusCodes.Status200OK)]
+    public async Task<ActionResult<ApiIndicatorView>> Indicators(long periodId, CancellationToken cancellationToken)
+    {
+        IIndicatorService? service = this.services.GetService<IIndicatorService>();
+        if (service is null) return this.ServiceUnavailable();
+
+        IndicatorResult result = await service.GetAsync(periodId, cancellationToken);
+        if (result.Outcome != IndicatorOutcome.Success || result.View is null)
+        {
+            return result.Outcome switch
+            {
+                IndicatorOutcome.NotAuthenticated => this.IndicatorProblem(
+                    StatusCodes.Status401Unauthorized,
+                    "No autenticado",
+                    "La consulta requiere una sesión válida.",
+                    "indicator_not_authenticated"),
+                IndicatorOutcome.ReferenceTenant => this.IndicatorProblem(
+                    StatusCodes.Status403Forbidden,
+                    "Tenant de referencia",
+                    "El tenant activo es de referencia y no admite esta consulta.",
+                    "indicator_reference_tenant"),
+                _ => this.IndicatorProblem(
+                    StatusCodes.Status404NotFound,
+                    "Periodo no encontrado",
+                    "El periodo no existe en el tenant activo o no es de nómina.",
+                    "indicator_period_not_found"),
+            };
+        }
+
+        return this.Ok(ApiDomainProjections.Indicators(result.View));
+    }
+
+    private ObjectResult IndicatorProblem(int status, string title, string detail, string code) =>
+        this.StatusCode(
+            status,
+            new ProblemDetails
+            {
+                Status = status,
+                Title = title,
+                Detail = detail,
+                Extensions = { ["code"] = code },
+            });
+
     private ObjectResult ServiceUnavailable() =>
         this.StatusCode(StatusCodes.Status503ServiceUnavailable, new ProblemDetails
         {

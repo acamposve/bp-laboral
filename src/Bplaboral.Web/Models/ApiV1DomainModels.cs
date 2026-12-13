@@ -163,6 +163,24 @@ public sealed record ApiCompensationResultRowView(
     string SalesRatio,
     string BudgetDifference);
 
+public sealed record ApiIndicatorItemView(
+    string Code,
+    string Label,
+    string Unit,
+    string? Value,
+    string? NullReason,
+    string Definition,
+    string NullPolicy,
+    string Rounding);
+
+public sealed record ApiIndicatorView(
+    long PeriodId,
+    string PeriodName,
+    string Currency,
+    DateOnly AsOfDate,
+    IReadOnlyList<string> Notes,
+    IReadOnlyList<ApiIndicatorItemView> Items);
+
 /// <summary>
 /// One projection per contract shape, shared by the read and the write surface: a mutation
 /// answers with exactly the body of its matching <c>GET</c>, so the SPA re-renders from server
@@ -210,6 +228,27 @@ public static class ApiDomainProjections
     /// that would alter the payload of the mutation endpoints already shipped in F4, so it is
     /// recorded here instead of being fixed inside a UI phase.
     /// </remarks>
+    /// <summary>Approved T3-10 indicator catalog for one payroll period.</summary>
+    public static ApiIndicatorView Indicators(IndicatorView view)
+    {
+        ArgumentNullException.ThrowIfNull(view);
+        return new ApiIndicatorView(
+            view.PeriodId,
+            view.PeriodName,
+            view.Currency,
+            view.AsOfDate,
+            view.Notes,
+            view.Items.Select(item => new ApiIndicatorItemView(
+                item.Code,
+                item.Label,
+                item.Unit,
+                item.Value,
+                item.NullReason,
+                item.Definition,
+                item.NullPolicy,
+                item.Rounding)).ToArray());
+    }
+
     public static ApiCompensationResultView Results(CompensationResult result)
     {
         ArgumentNullException.ThrowIfNull(result);
