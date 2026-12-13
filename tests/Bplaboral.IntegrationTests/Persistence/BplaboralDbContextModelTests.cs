@@ -55,7 +55,7 @@ public sealed class BplaboralDbContextModelTests
                 && property.PropertyType.GetGenericTypeDefinition() == typeof(DbSet<>))
             .ToArray();
 
-        Assert.Equal(46, dbSets.Length);
+        Assert.Equal(47, dbSets.Length);
         Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.ValuationScoreSnapshots));
         Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.Tenants));
         Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.CatalogItems));
@@ -71,6 +71,7 @@ public sealed class BplaboralDbContextModelTests
         Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.UserDepartmentAccesses));
         Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.UserManagementAudits));
         Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.JobValuations));
+        Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.LegacyMonthCodes));
         Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.SalaryBandParameters));
         Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.CompensationPeriodInputs));
         Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.Slice2ImportStagingRows));
@@ -117,6 +118,7 @@ public sealed class BplaboralDbContextModelTests
                 nameof(Bplaboral.Domain.Etl.LegacyImportBatch),
                 nameof(Bplaboral.Domain.Etl.LegacyImportStagingRow),
                 nameof(Bplaboral.Domain.Etl.LegacyImportTarget),
+                nameof(Bplaboral.Domain.Payroll.LegacyMonthCode),
                 nameof(Bplaboral.Domain.Etl.LegacyQuarantineRecord),
                 nameof(Bplaboral.Domain.Payroll.PayrollEntry),
                 nameof(Bplaboral.Domain.Payroll.PayrollImportStagingRow),

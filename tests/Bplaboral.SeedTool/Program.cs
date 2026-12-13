@@ -14,6 +14,7 @@ namespace Bplaboral.SeedTool;
 /// Credentials are supplied by the CI environment at run time and are never committed.
 /// Usage: dotnet run --project tests/Bplaboral.SeedTool -- seed-a11y --connection &lt;cs&gt; --email &lt;e&gt; --password &lt;p&gt;
 ///        [--reference-email &lt;e&gt; --reference-password &lt;p&gt;]
+///        dotnet run --project tests/Bplaboral.SeedTool -- backfill-periods --connection &lt;cs&gt; [--report &lt;path&gt;]
 /// </summary>
 /// <remarks>
 /// With <c>--reference-email</c>/<c>--reference-password</c> the tool also seeds the shared-catalog
@@ -34,9 +35,15 @@ internal static class Program
 
     private static async Task<int> Main(string[] args)
     {
+        if (args.Length > 0 && args[0] == "backfill-periods")
+        {
+            return await BackfillCommand.RunAsync(args);
+        }
+
         if (args.Length == 0 || args[0] != "seed-a11y")
         {
             Console.Error.WriteLine("Usage: seed-a11y --connection <cs> --email <email> --password <password>");
+            Console.Error.WriteLine("       backfill-periods --connection <cs> [--report <path>]");
             return 2;
         }
 
