@@ -10,6 +10,7 @@ import {
   ResultInputsPanel,
   SalaryBandParametersPanel,
 } from "../components/domain/BandsResultsPanels";
+import { ExportCsvButton } from "../components/domain/ExportCsvButton";
 import {
   DepartmentPanel,
   DescriptionPanel,
@@ -288,6 +289,7 @@ export function ResultsPage() {
               ))}
             </tbody>
           </table>
+          {periodId ? <ExportCsvButton kind="results" periodId={periodId} /> : null}
           {periodId ? (
             <ResultInputsPanel
               key={periodId}
@@ -400,6 +402,9 @@ export function OperationsPage() {
                 ))}
               </tbody>
             </table>
+            {data.payrollPeriods[0] ? (
+              <ExportCsvButton kind="payroll" periodId={Number(data.payrollPeriods[0].id)} />
+            ) : null}
           </Section>
           <Section title="Beneficios">
             <table className="data-table">

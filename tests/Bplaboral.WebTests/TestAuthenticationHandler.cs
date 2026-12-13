@@ -105,6 +105,13 @@ internal sealed class TestAuthenticationHandler : AuthenticationHandler<Authenti
                 claims.Add(new Claim(TenantClaimTypes.TenantKind, "Customer"));
                 AddCustomerReadPermissions(claims);
                 break;
+            case "customer-noexports":
+                // Authenticated customer without Results.Read/Payroll.Read: T3-15 exports must
+                // default-deny even though other read modules are available.
+                claims.Add(new Claim(TenantClaimTypes.TenantId, "10"));
+                claims.Add(new Claim(TenantClaimTypes.TenantKind, "Customer"));
+                claims.Add(new Claim(TenantClaimTypes.Permission, AuthorizationPolicies.JobsRead));
+                break;
             case "reference-zero-admin":
                 claims.Add(new Claim(TenantClaimTypes.TenantId, "0"));
                 claims.Add(new Claim(TenantClaimTypes.TenantKind, "ReferenceTest"));

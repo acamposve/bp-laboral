@@ -2758,6 +2758,60 @@
         }
       }
     },
+    "/api/v1/exports/results/{periodId}": {
+      "post": {
+        "tags": [
+          "ApiV1Exports"
+        ],
+        "parameters": [
+          {
+            "name": "periodId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/csv": { }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/exports/payroll/{periodId}": {
+      "post": {
+        "tags": [
+          "ApiV1Exports"
+        ],
+        "parameters": [
+          {
+            "name": "periodId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/csv": { }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/imports/slice2": {
       "post": {
         "tags": [
@@ -7248,6 +7302,9 @@
     },
     {
       "name": "ApiV1Domain"
+    },
+    {
+      "name": "ApiV1Exports"
     },
     {
       "name": "ApiV1Imports"
