@@ -2,10 +2,14 @@ namespace Bplaboral.Domain.Payroll;
 
 /// <summary>
 /// T2-09 (approved NOM-1…NOM-7, FRE-3, FRE-5, GE-6): one payroll entry for a job in a
-/// period. Amounts are <c>numeric(18,2)</c> (GE-6); the payroll factor is derived
+/// period. Amounts are <c>numeric(18,2)</c> (GE-6); <c>base_salary</c> is the portion of the
+/// monthly salary used as the base for merit increases (DES-6) and is kept apart from the
+/// monthly income (NOM-4: <c>base ≤ monthly ≤ annual</c>); the payroll factor is derived
 /// server-side as <c>annual_package / monthly_salary</c>, half-up to 2 dp (NOM-1/NOM-2);
 /// foreign-currency pay is a separate component, never converted (FRE-5). The factor is
-/// recomputed whenever the amounts change; client totals are ignored.
+/// recomputed whenever the amounts change; client totals are ignored. M-12 replaces the legacy
+/// destructive delete with a logical deactivation that keeps the row for reconciliation; the
+/// active entry is the only one consumed by lists, indicators, results and exports.
 /// </summary>
 public sealed class PayrollEntry
 {
@@ -34,6 +38,7 @@ public sealed class PayrollEntry
         this.PeriodId = periodId;
         this.DepartmentId = departmentId;
         this.JobRoleId = jobRoleId;
+        this.BaseSalary = baseSalary;
         this.MonthlySalary = monthlySalary;
         this.AnnualPackage = annualPackage;
         this.ForeignCurrencyMonthly = foreignCurrencyMonthly;
@@ -61,6 +66,9 @@ public sealed class PayrollEntry
 
     public Period? Period { get; private set; }
 
+    /// <summary>DES-6: portion of the monthly salary used as the base for merit increases, 2 dp.</summary>
+    public decimal BaseSalary { get; private set; }
+
     /// <summary>NOM-1: server-derived decimal(9,2), recomputed when the amounts change.</summary>
     public decimal MonthlySalary { get; private set; }
 
@@ -78,6 +86,15 @@ public sealed class PayrollEntry
     /// <summary>RES-6: whole years; null means not captured ("n/d").</summary>
     public int? TenureYears { get; private set; }
 
+    /// <summary>M-12: false after a logical deactivation; the row is never physically deleted.</summary>
+    public bool IsActive { get; private set; } = true;
+
+    /// <summary>M-12: when the entry was deactivated; null while active.</summary>
+    public DateTimeOffset? DeactivatedAtUtc { get; private set; }
+
+    /// <summary>M-12: actor of the last deactivation; null when the request carried no user id.</summary>
+    public long? DeactivatedByUserId { get; private set; }
+
     public DateTimeOffset CreatedAt { get; private set; }
 
     public DateTimeOffset UpdatedAt { get; private set; }
@@ -87,6 +104,12 @@ public sealed class PayrollEntry
     {
         // Half-up: add half of the last kept digit before truncating toward negative infinity.
         return decimal.Floor((raw * 100m) + 0.5m) / 100m;
+    }
+
+    /// <summary>H-08: money uses the same half-up rule so the persisted scale is deterministic.</summary>
+    public static decimal RoundMoney(decimal amount)
+    {
+        return Math.Round(amount, 2, MidpointRounding.AwayFromZero);
     }
 
     /// <summary>NOM-1/NOM-2: the canonical server-side factor derivation.</summary>
@@ -107,6 +130,7 @@ public sealed class PayrollEntry
 
     public void SetTenureYears(int? tenureYears)
     {
+        EnsureActive();
         if (tenureYears is < 0)
         {
             throw new ArgumentOutOfRangeException(nameof(tenureYears));
@@ -116,32 +140,94 @@ public sealed class PayrollEntry
         this.Touch();
     }
 
-    public void UpdateAmounts(decimal monthlySalary, decimal annualPackage, decimal foreignCurrencyMonthly)
+    public void UpdateAmounts(decimal baseSalary, decimal monthlySalary, decimal annualPackage, decimal foreignCurrencyMonthly)
     {
-        if (monthlySalary <= 0m)
+        EnsureActive();
+
+        // H-08: normalize the persisted scale (numeric(18,2)) first, so the factor stored beside
+        // the amounts is exactly the factor of those amounts and not of unrounded input.
+        decimal normalizedBase = RoundMoney(baseSalary);
+        decimal normalizedMonthly = RoundMoney(monthlySalary);
+        decimal normalizedAnnual = RoundMoney(annualPackage);
+        decimal normalizedForeign = RoundMoney(foreignCurrencyMonthly);
+
+        if (normalizedBase < 0m)
+        {
+            throw new ArgumentOutOfRangeException(nameof(baseSalary), "NOM-4: the base salary cannot be negative.");
+        }
+
+        if (normalizedMonthly <= 0m)
         {
             throw new ArgumentOutOfRangeException(nameof(monthlySalary), "NOM-3: the monthly salary must be positive for new input.");
         }
 
-        if (annualPackage < monthlySalary)
+        if (normalizedBase > normalizedMonthly)
+        {
+            // NOM-4: base <= monthly <= annual, hard-rejected for new input.
+            throw new ArgumentException("NOM-4: the base salary must not exceed the monthly salary.", nameof(baseSalary));
+        }
+
+        if (normalizedAnnual < normalizedMonthly)
         {
             // NOM-4: base <= monthly <= annual is enforced by the service; here the package
             // must at least cover the monthly amount.
             throw new ArgumentException("NOM-4: the annual package must be greater than or equal to the monthly salary.", nameof(annualPackage));
         }
 
-        if (foreignCurrencyMonthly < 0m)
+        if (normalizedForeign < 0m)
         {
             throw new ArgumentOutOfRangeException(nameof(foreignCurrencyMonthly));
         }
 
-        (decimal factor, bool outOfRange) = DeriveFactor(monthlySalary, annualPackage);
-        this.MonthlySalary = decimal.Round(monthlySalary, 2);
-        this.AnnualPackage = annualPackage;
-        this.ForeignCurrencyMonthly = foreignCurrencyMonthly;
+        (decimal factor, bool outOfRange) = DeriveFactor(normalizedMonthly, normalizedAnnual);
+        this.BaseSalary = normalizedBase;
+        this.MonthlySalary = normalizedMonthly;
+        this.AnnualPackage = normalizedAnnual;
+        this.ForeignCurrencyMonthly = normalizedForeign;
         this.Factor = factor;
         this.FactorOutOfRange = outOfRange;
         this.Touch();
+    }
+
+    /// <summary>M-12: logical deactivation; idempotent, keeps every amount for reconciliation.</summary>
+    public void Deactivate(long? actorUserId, DateTimeOffset now)
+    {
+        if (!this.IsActive)
+        {
+            return;
+        }
+
+        if (actorUserId is <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(actorUserId));
+        }
+
+        this.IsActive = false;
+        this.DeactivatedAtUtc = now;
+        this.DeactivatedByUserId = actorUserId;
+        this.UpdatedAt = now;
+    }
+
+    /// <summary>M-12: explicit reactivation; the amounts were preserved.</summary>
+    public void Reactivate(DateTimeOffset now)
+    {
+        if (this.IsActive)
+        {
+            return;
+        }
+
+        this.IsActive = true;
+        this.DeactivatedAtUtc = null;
+        this.DeactivatedByUserId = null;
+        this.UpdatedAt = now;
+    }
+
+    private void EnsureActive()
+    {
+        if (!this.IsActive)
+        {
+            throw new InvalidOperationException("M-12: a deactivated payroll entry cannot be edited; reactivate it first.");
+        }
     }
 
     private void Touch() => this.UpdatedAt = DateTimeOffset.UtcNow;
@@ -151,6 +237,7 @@ public sealed class PayrollEntry
         long periodId,
         long departmentId,
         long jobRoleId,
+        decimal baseSalary,
         decimal monthlySalary,
         decimal annualPackage,
         decimal foreignCurrencyMonthly = 0m,
@@ -164,7 +251,7 @@ public sealed class PayrollEntry
 
         DateTimeOffset now = createdAt ?? DateTimeOffset.UtcNow;
         var entry = new PayrollEntry(tenantId, periodId, departmentId, jobRoleId, 0m, 0m, 0m, 0m, 0m, false, tenureYears, now);
-        entry.UpdateAmounts(monthlySalary, annualPackage, foreignCurrencyMonthly);
+        entry.UpdateAmounts(baseSalary, monthlySalary, annualPackage, foreignCurrencyMonthly);
         return entry;
     }
 }

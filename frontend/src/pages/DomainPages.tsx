@@ -395,6 +395,7 @@ export function OperationsPage() {
                 <tr>
                   <th scope="col">Cargo</th>
                   <th scope="col">Departamento</th>
+                  <th scope="col">Sueldo base</th>
                   <th scope="col">Salario mensual</th>
                   <th scope="col">Paquete anual</th>
                   <th scope="col">Factor</th>
@@ -406,6 +407,7 @@ export function OperationsPage() {
                   <tr key={entry.id}>
                     <th scope="row">{entry.jobName}</th>
                     <td>{entry.departmentName}</td>
+                    <td>{money(entry.baseSalary)}</td>
                     <td>{money(entry.monthlySalary)}</td>
                     <td>{money(entry.annualPackage)}</td>
                     <td>

@@ -6,6 +6,7 @@ using Bplaboral.Domain.Tenancy;
 using Bplaboral.Infrastructure.Persistence;
 
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace Bplaboral.Infrastructure.Performance;
 
@@ -136,46 +137,56 @@ public sealed class PerformanceEvaluationService : IPerformanceEvaluationService
             return new PerformanceResult(PerformanceOutcome.EvaluationAlreadyExists);
         }
 
-        try
+        // H-01: the header, objectives, tasks and competencies are one aggregate. A validation
+        // failure after the first SaveChanges must not leave a partial evaluation behind, because
+        // the DES-7 uniqueness check would then block every retry for the same period and entry.
+        IExecutionStrategy strategy = this.context.Database.CreateExecutionStrategy();
+        return await strategy.ExecuteAsync(async () =>
         {
-            PerformanceEvaluation evaluation = PerformanceEvaluation.Create(
-                tenantId.Value, periodId, payrollEntryId, this.timeProvider.GetUtcNow());
-            this.context.PerformanceEvaluations.Add(evaluation);
-            await this.context.SaveChangesAsync(cancellationToken);
-            foreach (IPerformanceEvaluationService.ObjectiveInput objectiveInput in objectives)
+            await using IDbContextTransaction transaction = await this.context.Database.BeginTransactionAsync(cancellationToken);
+            try
             {
-                PerformanceObjective objective = PerformanceObjective.Create(
-                    tenantId.Value, evaluation.Id, objectiveInput.Name, objectiveInput.Weight);
-                this.context.PerformanceObjectives.Add(objective);
-            }
-
-            await this.context.SaveChangesAsync(cancellationToken);
-            foreach (IPerformanceEvaluationService.ObjectiveInput objectiveInput in objectives)
-            {
-                PerformanceObjective objective = this.context.PerformanceObjectives.Local
-                    .First(candidate => candidate.EvaluationId == evaluation.Id && candidate.Name == objectiveInput.Name);
-                foreach (string taskDescription in objectiveInput.TaskDescriptions)
+                PerformanceEvaluation evaluation = PerformanceEvaluation.Create(
+                    tenantId.Value, periodId, payrollEntryId, this.timeProvider.GetUtcNow());
+                this.context.PerformanceEvaluations.Add(evaluation);
+                await this.context.SaveChangesAsync(cancellationToken);
+                foreach (IPerformanceEvaluationService.ObjectiveInput objectiveInput in objectives)
                 {
-                    this.context.PerformanceTasks.Add(PerformanceTask.Create(tenantId.Value, objective.Id, taskDescription));
+                    PerformanceObjective objective = PerformanceObjective.Create(
+                        tenantId.Value, evaluation.Id, objectiveInput.Name, objectiveInput.Weight);
+                    this.context.PerformanceObjectives.Add(objective);
                 }
-            }
 
-            foreach (IPerformanceEvaluationService.CompetencyInput competencyInput in competencies)
+                await this.context.SaveChangesAsync(cancellationToken);
+                foreach (IPerformanceEvaluationService.ObjectiveInput objectiveInput in objectives)
+                {
+                    PerformanceObjective objective = this.context.PerformanceObjectives.Local
+                        .First(candidate => candidate.EvaluationId == evaluation.Id && candidate.Name == objectiveInput.Name);
+                    foreach (string taskDescription in objectiveInput.TaskDescriptions)
+                    {
+                        this.context.PerformanceTasks.Add(PerformanceTask.Create(tenantId.Value, objective.Id, taskDescription));
+                    }
+                }
+
+                foreach (IPerformanceEvaluationService.CompetencyInput competencyInput in competencies)
+                {
+                    PerformanceCompetency competency = PerformanceCompetency.Create(
+                        tenantId.Value, evaluation.Id, competencyInput.Name, competencyInput.Weight);
+                    this.context.PerformanceCompetencies.Add(competency);
+                }
+
+                await this.context.SaveChangesAsync(cancellationToken);
+                PerformanceEvaluationView? reloaded = ToView(
+                    (await this.LoadEvaluationWithDetailsAsync(evaluation.Id, tenantId.Value, cancellationToken))!);
+                await transaction.CommitAsync(cancellationToken);
+                return new PerformanceResult(PerformanceOutcome.Success, reloaded);
+            }
+            catch (ArgumentException)
             {
-                PerformanceCompetency competency = PerformanceCompetency.Create(
-                    tenantId.Value, evaluation.Id, competencyInput.Name, competencyInput.Weight);
-                this.context.PerformanceCompetencies.Add(competency);
+                await transaction.RollbackAsync(cancellationToken);
+                return new PerformanceResult(PerformanceOutcome.InvalidInput);
             }
-
-            await this.context.SaveChangesAsync(cancellationToken);
-            PerformanceEvaluationView? reloaded = ToView(
-                (await this.LoadEvaluationWithDetailsAsync(evaluation.Id, tenantId.Value, cancellationToken))!);
-            return new PerformanceResult(PerformanceOutcome.Success, reloaded);
-        }
-        catch (ArgumentException)
-        {
-            return new PerformanceResult(PerformanceOutcome.InvalidInput);
-        }
+        });
     }
 
     public async Task<PerformanceResult> RateTaskAsync(long evaluationId, long taskId, int quality, CancellationToken cancellationToken = default)
@@ -321,7 +332,7 @@ public sealed class PerformanceEvaluationService : IPerformanceEvaluationService
             evaluation.Finalize(
                 objectiveScore,
                 competencyScore,
-                payrollEntry.MonthlySalary,
+                payrollEntry.BaseSalary,
                 now);
 
             // DES-8: each finalize appends a normalized revision row capturing the state.
@@ -335,7 +346,7 @@ public sealed class PerformanceEvaluationService : IPerformanceEvaluationService
                 objectiveScore,
                 competencyScore,
                 (int)PerformanceScoreCalculator.Categorize(objectiveScore),
-                payrollEntry.MonthlySalary,
+                payrollEntry.BaseSalary,
                 now));
             await this.context.SaveChangesAsync(cancellationToken);
             return new PerformanceResult(PerformanceOutcome.Success, ToView(evaluation));
@@ -346,11 +357,302 @@ public sealed class PerformanceEvaluationService : IPerformanceEvaluationService
         }
     }
 
+    public async Task<PerformanceResult> AddObjectiveAsync(
+        long evaluationId,
+        string name,
+        int weight,
+        CancellationToken cancellationToken = default)
+    {
+        (long? tenantId, PerformanceOutcome? error) = this.Resolve();
+        if (error is not null || tenantId is null)
+        {
+            return new PerformanceResult(error ?? PerformanceOutcome.NotAuthenticated);
+        }
+
+        PerformanceEvaluation? evaluation = await this.LoadEvaluationWithDetailsAsync(evaluationId, tenantId.Value, cancellationToken);
+        if (evaluation is null)
+        {
+            return new PerformanceResult(PerformanceOutcome.NotFound);
+        }
+
+        if (evaluation.Status == PerformanceEvaluationStatus.Finalized)
+        {
+            return new PerformanceResult(PerformanceOutcome.EvaluationFinalized);
+        }
+
+        if (evaluation.Objectives.Count >= PerformanceScoreCalculator.MaxObjectives)
+        {
+            return new PerformanceResult(PerformanceOutcome.TooManyObjectives);
+        }
+
+        try
+        {
+            PerformanceObjective objective = PerformanceObjective.Create(tenantId.Value, evaluationId, name, weight);
+            this.context.PerformanceObjectives.Add(objective);
+            await this.context.SaveChangesAsync(cancellationToken);
+            return await this.ReloadedAsync(evaluationId, tenantId.Value, cancellationToken);
+        }
+        catch (ArgumentException)
+        {
+            return new PerformanceResult(PerformanceOutcome.InvalidInput);
+        }
+    }
+
+    public async Task<PerformanceResult> UpdateObjectiveAsync(
+        long evaluationId,
+        long objectiveId,
+        string name,
+        int weight,
+        CancellationToken cancellationToken = default)
+    {
+        (long? tenantId, PerformanceOutcome? error) = this.Resolve();
+        if (error is not null || tenantId is null)
+        {
+            return new PerformanceResult(error ?? PerformanceOutcome.NotAuthenticated);
+        }
+
+        PerformanceEvaluation? evaluation = await this.LoadEvaluationWithDetailsAsync(evaluationId, tenantId.Value, cancellationToken);
+        if (evaluation is null)
+        {
+            return new PerformanceResult(PerformanceOutcome.NotFound);
+        }
+
+        if (evaluation.Status == PerformanceEvaluationStatus.Finalized)
+        {
+            return new PerformanceResult(PerformanceOutcome.EvaluationFinalized);
+        }
+
+        PerformanceObjective? objective = evaluation.Objectives.SingleOrDefault(candidate => candidate.Id == objectiveId);
+        if (objective is null)
+        {
+            return new PerformanceResult(PerformanceOutcome.NotFound);
+        }
+
+        try
+        {
+            objective.Update(name, weight);
+            await this.context.SaveChangesAsync(cancellationToken);
+            return await this.ReloadedAsync(evaluationId, tenantId.Value, cancellationToken);
+        }
+        catch (ArgumentException)
+        {
+            return new PerformanceResult(PerformanceOutcome.InvalidInput);
+        }
+    }
+
+    public async Task<PerformanceResult> DeleteObjectiveAsync(
+        long evaluationId,
+        long objectiveId,
+        CancellationToken cancellationToken = default)
+    {
+        (long? tenantId, PerformanceOutcome? error) = this.Resolve();
+        if (error is not null || tenantId is null)
+        {
+            return new PerformanceResult(error ?? PerformanceOutcome.NotAuthenticated);
+        }
+
+        PerformanceEvaluation? evaluation = await this.LoadEvaluationWithDetailsAsync(evaluationId, tenantId.Value, cancellationToken);
+        if (evaluation is null)
+        {
+            return new PerformanceResult(PerformanceOutcome.NotFound);
+        }
+
+        if (evaluation.Status == PerformanceEvaluationStatus.Finalized)
+        {
+            return new PerformanceResult(PerformanceOutcome.EvaluationFinalized);
+        }
+
+        PerformanceObjective? objective = evaluation.Objectives.SingleOrDefault(candidate => candidate.Id == objectiveId);
+        if (objective is null)
+        {
+            return new PerformanceResult(PerformanceOutcome.NotFound);
+        }
+
+        // H-04: the legacy delete removed the objective and its tasks; the FK cascade keeps that.
+        this.context.PerformanceObjectives.Remove(objective);
+        await this.context.SaveChangesAsync(cancellationToken);
+        return await this.ReloadedAsync(evaluationId, tenantId.Value, cancellationToken);
+    }
+
+    public async Task<PerformanceResult> AddTaskAsync(
+        long evaluationId,
+        long objectiveId,
+        string description,
+        DateOnly? startDate,
+        DateOnly? dueDate,
+        CancellationToken cancellationToken = default)
+    {
+        (long? tenantId, PerformanceOutcome? error) = this.Resolve();
+        if (error is not null || tenantId is null)
+        {
+            return new PerformanceResult(error ?? PerformanceOutcome.NotAuthenticated);
+        }
+
+        PerformanceEvaluation? evaluation = await this.LoadEvaluationWithDetailsAsync(evaluationId, tenantId.Value, cancellationToken);
+        if (evaluation is null)
+        {
+            return new PerformanceResult(PerformanceOutcome.NotFound);
+        }
+
+        if (evaluation.Status == PerformanceEvaluationStatus.Finalized)
+        {
+            return new PerformanceResult(PerformanceOutcome.EvaluationFinalized);
+        }
+
+        PerformanceObjective? objective = evaluation.Objectives.SingleOrDefault(candidate => candidate.Id == objectiveId);
+        if (objective is null)
+        {
+            return new PerformanceResult(PerformanceOutcome.NotFound);
+        }
+
+        try
+        {
+            PerformanceTask task = PerformanceTask.Create(tenantId.Value, objectiveId, description, startDate, dueDate);
+            this.context.PerformanceTasks.Add(task);
+            await this.context.SaveChangesAsync(cancellationToken);
+            return await this.ReloadedAsync(evaluationId, tenantId.Value, cancellationToken);
+        }
+        catch (ArgumentException)
+        {
+            return new PerformanceResult(PerformanceOutcome.InvalidInput);
+        }
+    }
+
+    public async Task<PerformanceResult> UpdateTaskAsync(
+        long evaluationId,
+        long taskId,
+        IPerformanceEvaluationService.TaskDetailsInput details,
+        IReadOnlyList<IPerformanceEvaluationService.TaskRevisionInput> revisions,
+        CancellationToken cancellationToken = default)
+    {
+        (long? tenantId, PerformanceOutcome? error) = this.Resolve();
+        if (error is not null || tenantId is null)
+        {
+            return new PerformanceResult(error ?? PerformanceOutcome.NotAuthenticated);
+        }
+
+        PerformanceEvaluation? evaluation = await this.LoadEvaluationWithDetailsAsync(evaluationId, tenantId.Value, cancellationToken);
+        if (evaluation is null)
+        {
+            return new PerformanceResult(PerformanceOutcome.NotFound);
+        }
+
+        if (evaluation.Status == PerformanceEvaluationStatus.Finalized)
+        {
+            return new PerformanceResult(PerformanceOutcome.EvaluationFinalized);
+        }
+
+        PerformanceTask? task = evaluation.Objectives.SelectMany(objective => objective.Tasks)
+            .SingleOrDefault(candidate => candidate.Id == taskId);
+        if (task is null)
+        {
+            return new PerformanceResult(PerformanceOutcome.NotFound);
+        }
+
+        // H-04: a repeated sequence would make the 1–3 slot ambiguous; reject it before mutating.
+        if (revisions.Select(revision => revision.Sequence).Distinct().Count() != revisions.Count)
+        {
+            return new PerformanceResult(PerformanceOutcome.InvalidInput);
+        }
+
+        try
+        {
+            task.UpdateDetails(
+                details.Description,
+                details.StartDate,
+                details.DueDate,
+                details.AchievedPercent,
+                details.EvaluatedOpinion,
+                details.SupervisorOpinion,
+                details.ImprovementPlan);
+
+            DateTimeOffset now = this.timeProvider.GetUtcNow();
+            foreach (IPerformanceEvaluationService.TaskRevisionInput input in revisions)
+            {
+                PerformanceTaskRevision? existing = task.Revisions.SingleOrDefault(
+                    candidate => candidate.Sequence == input.Sequence);
+                string? comment = string.IsNullOrWhiteSpace(input.Comment) ? null : input.Comment;
+
+                if (input.ReviewDate is null && comment is null)
+                {
+                    if (existing is not null)
+                    {
+                        this.context.PerformanceTaskRevisions.Remove(existing);
+                    }
+
+                    continue;
+                }
+
+                if (existing is null)
+                {
+                    this.context.PerformanceTaskRevisions.Add(PerformanceTaskRevision.Create(
+                        tenantId.Value, task.Id, input.Sequence, input.ReviewDate, input.Comment, now));
+                }
+                else
+                {
+                    existing.Update(input.ReviewDate, input.Comment, now);
+                }
+            }
+
+            // One SaveChanges keeps the task edit and its reviews atomic.
+            await this.context.SaveChangesAsync(cancellationToken);
+            return await this.ReloadedAsync(evaluationId, tenantId.Value, cancellationToken);
+        }
+        catch (ArgumentException)
+        {
+            return new PerformanceResult(PerformanceOutcome.InvalidInput);
+        }
+    }
+
+    public async Task<PerformanceResult> DeleteTaskAsync(
+        long evaluationId,
+        long taskId,
+        CancellationToken cancellationToken = default)
+    {
+        (long? tenantId, PerformanceOutcome? error) = this.Resolve();
+        if (error is not null || tenantId is null)
+        {
+            return new PerformanceResult(error ?? PerformanceOutcome.NotAuthenticated);
+        }
+
+        PerformanceEvaluation? evaluation = await this.LoadEvaluationWithDetailsAsync(evaluationId, tenantId.Value, cancellationToken);
+        if (evaluation is null)
+        {
+            return new PerformanceResult(PerformanceOutcome.NotFound);
+        }
+
+        if (evaluation.Status == PerformanceEvaluationStatus.Finalized)
+        {
+            return new PerformanceResult(PerformanceOutcome.EvaluationFinalized);
+        }
+
+        PerformanceTask? task = evaluation.Objectives.SelectMany(objective => objective.Tasks)
+            .SingleOrDefault(candidate => candidate.Id == taskId);
+        if (task is null)
+        {
+            return new PerformanceResult(PerformanceOutcome.NotFound);
+        }
+
+        this.context.PerformanceTasks.Remove(task);
+        await this.context.SaveChangesAsync(cancellationToken);
+        return await this.ReloadedAsync(evaluationId, tenantId.Value, cancellationToken);
+    }
+
+    private async Task<PerformanceResult> ReloadedAsync(long evaluationId, long tenantId, CancellationToken cancellationToken)
+    {
+        PerformanceEvaluation? reloaded = await this.LoadEvaluationWithDetailsAsync(evaluationId, tenantId, cancellationToken);
+        return reloaded is null
+            ? new PerformanceResult(PerformanceOutcome.NotFound)
+            : new PerformanceResult(PerformanceOutcome.Success, ToView(reloaded));
+    }
+
     private Task<PerformanceEvaluation?> LoadEvaluationWithDetailsAsync(long id, long tenantId, CancellationToken cancellationToken)
     {
         return this.context.PerformanceEvaluations
             .IgnoreQueryFilters()
-            .Include(evaluation => evaluation.Objectives).ThenInclude(objective => objective.Tasks)
+            .Include(evaluation => evaluation.Objectives)
+                .ThenInclude(objective => objective.Tasks)
+                    .ThenInclude(task => task.Revisions)
             .Include(evaluation => evaluation.Competencies)
             .SingleOrDefaultAsync(candidate => candidate.Id == id && candidate.TenantId == tenantId, cancellationToken);
     }
@@ -392,7 +694,22 @@ public sealed class PerformanceEvaluationService : IPerformanceEvaluationService
                     objective.Name,
                     objective.Weight,
                     objective.Tasks
-                        .Select(task => new PerformanceTaskView(task.Id, objective.Id, task.Description, task.Quality))
+                        .Select(task => new PerformanceTaskView(
+                            task.Id,
+                            objective.Id,
+                            task.Description,
+                            task.Quality,
+                            task.StartDate,
+                            task.DueDate,
+                            task.AchievedPercent,
+                            task.EvaluatedOpinion,
+                            task.SupervisorOpinion,
+                            task.ImprovementPlan,
+                            task.Revisions
+                                .OrderBy(revision => revision.Sequence)
+                                .Select(revision => new PerformanceTaskRevisionView(
+                                    revision.Id, revision.Sequence, revision.ReviewDate, revision.Comment))
+                                .ToArray()))
                         .ToArray()))
                 .ToArray(),
             evaluation.Competencies

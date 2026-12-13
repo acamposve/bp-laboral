@@ -1,14 +1,32 @@
 using System.Security.Claims;
+using System.Text.Encodings.Web;
 
 using Bplaboral.Web.Routing;
 
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace Bplaboral.WebTests;
 
 public sealed class LegacyRouteMiddlewareTests
 {
+    private const string SignOutHeader = "X-Test-SignOut";
+
+    private static readonly IServiceProvider AuthenticationServices = new ServiceCollection()
+        .AddLogging()
+        .AddSingleton<UrlEncoder>(UrlEncoder.Default)
+        .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+        .AddScheme<AuthenticationSchemeOptions, RecordingSignOutHandler>(
+            CookieAuthenticationDefaults.AuthenticationScheme,
+            _ => { })
+        .Services
+        .BuildServiceProvider();
+
     [Fact]
     public async Task EveryApprovedRoute_HasACompatibilityOutcome()
     {
@@ -163,9 +181,36 @@ public sealed class LegacyRouteMiddlewareTests
         Assert.Equal(StatusCodes.Status200OK, context.Response.StatusCode);
     }
 
+    [Fact]
+    public async Task Legacy_logout_signs_out_before_redirecting_h5()
+    {
+        var context = CreateContext("/layouts/logout", QueryString.Empty, authenticated: true);
+        var middleware = new LegacyRouteMiddleware(_ => Task.CompletedTask);
+
+        await middleware.InvokeAsync(context);
+
+        Assert.Equal(StatusCodes.Status302Found, context.Response.StatusCode);
+        Assert.Equal("/app/sesion", context.Response.Headers.Location.ToString());
+        // H-05: the redirect is only safe because the session cookie is revoked in the same request.
+        Assert.Equal("1", context.Response.Headers[SignOutHeader].ToString());
+    }
+
+    [Fact]
+    public async Task Ordinary_legacy_redirect_does_not_sign_out()
+    {
+        var context = CreateContext("/dashboard", QueryString.Empty, authenticated: true);
+        var middleware = new LegacyRouteMiddleware(_ => Task.CompletedTask);
+
+        await middleware.InvokeAsync(context);
+
+        Assert.Equal(StatusCodes.Status302Found, context.Response.StatusCode);
+        Assert.Empty(context.Response.Headers[SignOutHeader].ToString());
+    }
+
     private static DefaultHttpContext CreateContext(string path, QueryString query, bool authenticated)
     {
         var context = new DefaultHttpContext();
+        context.RequestServices = AuthenticationServices;
         context.Request.Path = path;
         context.Request.QueryString = query;
         if (authenticated)
@@ -176,6 +221,22 @@ public sealed class LegacyRouteMiddlewareTests
         }
 
         return context;
+    }
+
+    /// <summary>Test-only scheme that records the sign-out call without touching a real cookie.</summary>
+    private sealed class RecordingSignOutHandler(
+        IOptionsMonitor<AuthenticationSchemeOptions> options,
+        ILoggerFactory logger,
+        UrlEncoder encoder) : SignOutAuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
+    {
+        protected override Task<AuthenticateResult> HandleAuthenticateAsync() =>
+            Task.FromResult(AuthenticateResult.NoResult());
+
+        protected override Task HandleSignOutAsync(AuthenticationProperties? properties)
+        {
+            this.Response.Headers[SignOutHeader] = "1";
+            return Task.CompletedTask;
+        }
     }
 
     private static QueryString QueryFor(LegacyRoute route)

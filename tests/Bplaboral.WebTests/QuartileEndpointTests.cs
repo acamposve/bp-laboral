@@ -191,6 +191,7 @@ public sealed class QuartileEndpointTests
                 jobs[index].DepartmentId,
                 jobs[index].Id,
                 annualPackage / 10m,
+                annualPackage / 10m,
                 annualPackage,
                 0m,
                 now,

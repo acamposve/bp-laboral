@@ -114,6 +114,9 @@ public sealed class ApiCreatePayrollEntryRequest
     public long JobRoleId { get; set; }
 
     [Range(typeof(decimal), "0", "1000000000")]
+    public decimal BaseSalary { get; set; }
+
+    [Range(typeof(decimal), "0", "1000000000")]
     public decimal MonthlySalary { get; set; }
 
     [Range(typeof(decimal), "0", "1000000000")]
@@ -128,6 +131,9 @@ public sealed class ApiCreatePayrollEntryRequest
 
 public sealed class ApiUpdatePayrollEntryRequest
 {
+    [Range(typeof(decimal), "0", "1000000000")]
+    public decimal BaseSalary { get; set; }
+
     [Range(typeof(decimal), "0", "1000000000")]
     public decimal MonthlySalary { get; set; }
 
@@ -204,6 +210,66 @@ public sealed class ApiCreatePerformanceEvaluationRequest
 
     [Required]
     public IReadOnlyList<ApiCompetencyRequest> Competencies { get; set; } = [];
+}
+
+/// <summary>H-04: legacy objective add/edit outside the initial creation command.</summary>
+public sealed class ApiSaveObjectiveRequest
+{
+    [Required, MaxLength(200)]
+    public string Name { get; set; } = string.Empty;
+
+    [Range(0, 200)]
+    public int Weight { get; set; }
+}
+
+/// <summary>H-04: legacy task creation with the planned dates.</summary>
+public sealed class ApiAddTaskRequest
+{
+    [Required, MaxLength(500)]
+    public string Description { get; set; } = string.Empty;
+
+    public DateOnly? StartDate { get; set; }
+
+    public DateOnly? DueDate { get; set; }
+}
+
+/// <summary>
+/// H-04: legacy task edit. Every text field is capped at the legacy varchar(255); the three
+/// reviews are typed slots (sequence 1–3), never a column name.
+/// </summary>
+public sealed class ApiUpdateTaskRequest
+{
+    [Required, MaxLength(500)]
+    public string Description { get; set; } = string.Empty;
+
+    public DateOnly? StartDate { get; set; }
+
+    public DateOnly? DueDate { get; set; }
+
+    [Range(0, 100)]
+    public int? AchievedPercent { get; set; }
+
+    [MaxLength(255)]
+    public string? EvaluatedOpinion { get; set; }
+
+    [MaxLength(255)]
+    public string? SupervisorOpinion { get; set; }
+
+    [MaxLength(255)]
+    public string? ImprovementPlan { get; set; }
+
+    public IReadOnlyList<ApiTaskRevisionRequest> Revisions { get; set; } = [];
+}
+
+public sealed class ApiTaskRevisionRequest
+{
+    [Range(1, 3)]
+    public int Sequence { get; set; }
+
+    public DateOnly? ReviewDate { get; set; }
+
+    [MaxLength(255)]
+    public string? Comment { get; set; }
 }
 
 public sealed class ApiRateTaskRequest

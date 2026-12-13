@@ -129,6 +129,7 @@ public sealed class PerformanceGoldenMasterPersistenceTests
             seeded.DepartmentId,
             job.Id,
             1500m,
+            1500m,
             18000m,
             0m,
             Now);

@@ -51,6 +51,34 @@ public sealed class BenefitsTests
         Assert.Empty(await context.Benefits.IgnoreQueryFilters().ToArrayAsync());
     }
 
+    [SkippableFact]
+    public async Task Closed_benefit_period_rejects_create_and_update_h10()
+    {
+        await using PostgresTestDatabase database = await CreateMigratedAsync();
+        await using BplaboralDbContext context = database.CreateContext();
+        context.Tenants.Add(Tenant.CreateCustomer(10, "Cliente sintético"));
+        Period period = Period.Create(10, PeriodKind.Benefit, "Beneficios 2026", new DateOnly(2026, 1, 1), new DateOnly(2026, 12, 31), Now);
+        context.Periods.Add(period);
+        await context.SaveChangesAsync();
+        var service = new BenefitService(context, Accessor(10), NowProvider());
+
+        BenefitResult created = await service.CreateAsync(period.Id, "Seguro", 100m, 1, BenefitFrequency.Annual, BenefitKind.Fixed, 100m);
+        Assert.Equal(BenefitOutcome.Success, created.Outcome);
+
+        period.Close();
+        await context.SaveChangesAsync();
+
+        Assert.Equal(
+            BenefitOutcome.PeriodClosed,
+            (await service.CreateAsync(period.Id, "Otro", 100m, 1, BenefitFrequency.Annual, BenefitKind.Fixed, 100m)).Outcome);
+        Assert.Equal(
+            BenefitOutcome.PeriodClosed,
+            (await service.UpdateAsync(created.Item!.Id, "Seguro", 200m, 1, BenefitFrequency.Annual, BenefitKind.Fixed, 200m)).Outcome);
+
+        BenefitView stored = Assert.Single(await service.ListAsync(period.Id));
+        Assert.Equal(100m, stored.Amount);
+    }
+
     private static ITenantContextAccessor Accessor(long tenantId) =>
         new FixedTenantAccessor(new TenantContext(true, false, tenantId, TenantKind.Customer));
 

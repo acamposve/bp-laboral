@@ -120,7 +120,7 @@ public sealed class IndicatorEndpointTests
         context.Periods.AddRange(period, referencePeriod);
         await context.SaveChangesAsync();
         context.PayrollEntries.Add(
-            PayrollEntry.Create(10, period.Id, department.Id, job.Id, 1000m, 15000m, 0m, now, 4));
+            PayrollEntry.Create(10, period.Id, department.Id, job.Id, 1000m, 1000m, 15000m, 0m, now, 4));
         await context.SaveChangesAsync();
         return (period.Id, referencePeriod.Id);
     }

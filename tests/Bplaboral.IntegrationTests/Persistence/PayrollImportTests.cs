@@ -30,22 +30,23 @@ public sealed class PayrollImportTests
         await context.SaveChangesAsync();
         var service = new PayrollImportService(context, FixedTime());
         string csv = string.Join('\n',
-            "rowId,tenantId,periodId,departmentId,jobRoleId,monthlySalary,annualPackage,foreignCurrencyMonthly",
-            $"n-1,{tenantId},{periodId},{departmentId},{jobRoleId},1500,18000,0",
-            $"n-2,{tenantId},0,{departmentId},{jobRoleId},0,0,0",
-            $"n-3,{tenantId},99999,{departmentId},{jobRoleId},500,6000,0",
-            $"n-4,{tenantId},{periodId},{departmentId},{jobRoleId},2000,1000,0",
-            $"n-5,999,{periodId},{departmentId},{jobRoleId},500,6000,0",
-            $"n-6,{tenantId},{periodId},{departmentId},99999,500,6000,0",
-            "n-6,10,1,1,1,100,1200,0",
-            ",10,1,1,100,1200,0",
-            $"n-1,{tenantId},{periodId},{departmentId},{jobRoleId},100,1200,0");
+            "rowId,tenantId,periodId,departmentId,jobRoleId,baseSalary,monthlySalary,annualPackage,foreignCurrencyMonthly",
+            $"n-1,{tenantId},{periodId},{departmentId},{jobRoleId},1500,1500,18000,0",
+            $"n-2,{tenantId},0,{departmentId},{jobRoleId},0,0,0,0",
+            $"n-3,{tenantId},99999,{departmentId},{jobRoleId},500,500,6000,0",
+            $"n-4,{tenantId},{periodId},{departmentId},{jobRoleId},2000,2000,1000,0",
+            $"n-5,999,{periodId},{departmentId},{jobRoleId},500,500,6000,0",
+            $"n-6,{tenantId},{periodId},{departmentId},99999,500,500,6000,0",
+            "n-6,10,1,1,1,100,100,1200,0",
+            ",10,1,1,100,100,1200,0",
+            $"n-1,{tenantId},{periodId},{departmentId},{jobRoleId},100,100,1200,0",
+            $"n-7,{tenantId},{periodId},{departmentId},{jobRoleId},3000,2000,6000,0");
         PayrollImportResult result = await service.ImportAsync(new MemoryStream(Encoding.UTF8.GetBytes(csv)));
         Assert.Equal(PayrollImportOutcome.Success, result.Outcome);
         Assert.NotNull(result.Report);
-        Assert.Equal(9, result.Report!.InputRows);
+        Assert.Equal(10, result.Report!.InputRows);
         Assert.Equal(2, result.Report.StagedRows);
-        Assert.Equal(7, result.Report.QuarantinedRows);
+        Assert.Equal(8, result.Report.QuarantinedRows);
         Assert.Contains(result.Report.QuarantineByReason, summary => summary.Reason == PayrollQuarantineReason.MissingRowId);
         Assert.Contains(result.Report.QuarantineByReason, summary => summary.Reason == PayrollQuarantineReason.DuplicateRowId);
         Assert.Contains(result.Report.QuarantineByReason, summary => summary.Reason == PayrollQuarantineReason.UnknownTenant);
@@ -65,8 +66,8 @@ public sealed class PayrollImportTests
         (long periodId, long departmentId, long jobRoleId) = await SeedAsync(context, tenantId);
         var service = new PayrollImportService(context, FixedTime());
         string csv = string.Join('\n',
-            "rowId,tenantId,periodId,departmentId,jobRoleId,monthlySalary,annualPackage,foreignCurrencyMonthly",
-            $"n-1,{tenantId},{periodId},{departmentId},{jobRoleId},1500,18000,0");
+            "rowId,tenantId,periodId,departmentId,jobRoleId,baseSalary,monthlySalary,annualPackage,foreignCurrencyMonthly",
+            $"n-1,{tenantId},{periodId},{departmentId},{jobRoleId},1500,1500,18000,0");
         PayrollImportReport first = (await service.ImportAsync(new MemoryStream(Encoding.UTF8.GetBytes(csv)))).Report!;
         PayrollImportReport second = (await service.ImportAsync(new MemoryStream(Encoding.UTF8.GetBytes(csv)))).Report!;
         Assert.True(second.WasIdempotentReplay);
@@ -87,9 +88,9 @@ public sealed class PayrollImportTests
         (long periodId, long departmentId, long jobRoleId) = await SeedAsync(context, tenantId);
         var service = new PayrollImportService(context, FixedTime());
         string csv = string.Join('\n',
-            "rowId,tenantId,periodId,departmentId,jobRoleId,monthlySalary,annualPackage,foreignCurrencyMonthly",
-            $"n-1,{tenantId},0,{departmentId},{jobRoleId},0,0,0",
-            $"n-2,{tenantId},{periodId},{departmentId},{jobRoleId},1500.555,18000,0");
+            "rowId,tenantId,periodId,departmentId,jobRoleId,baseSalary,monthlySalary,annualPackage,foreignCurrencyMonthly",
+            $"n-1,{tenantId},0,{departmentId},{jobRoleId},0,0,0,0",
+            $"n-2,{tenantId},{periodId},{departmentId},{jobRoleId},1500.555,1500.555,18000,0");
         PayrollImportResult result = await service.ImportAsync(new MemoryStream(Encoding.UTF8.GetBytes(csv)));
         Assert.Equal(PayrollImportOutcome.Success, result.Outcome);
         Assert.Equal(2, result.Report!.StagedRows);
@@ -105,6 +106,7 @@ public sealed class PayrollImportTests
             .SingleAsync(row => row.LegacyRowId == "n-2");
         Assert.True(truncated.PrecisionLost);
         Assert.Equal(1500.56m, truncated.MonthlySalary);
+        Assert.Equal(1500.56m, truncated.BaseSalary);
     }
 
     private static async Task<PostgresTestDatabase> CreateMigratedAsync()

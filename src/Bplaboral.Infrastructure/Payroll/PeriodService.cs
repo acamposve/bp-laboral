@@ -1,3 +1,4 @@
+using Bplaboral.Application.Departments;
 using Bplaboral.Application.Payroll;
 using Bplaboral.Application.Tenancy;
 using Bplaboral.Domain.Payroll;
@@ -15,6 +16,7 @@ namespace Bplaboral.Infrastructure.Payroll;
 public sealed class PeriodService(
     BplaboralDbContext context,
     ITenantContextAccessor tenantContextAccessor,
+    ICurrentUserAccessor currentUserAccessor,
     TimeProvider timeProvider) : IPeriodService
 {
     public async Task<IReadOnlyList<PeriodResult>> ListAsync(PeriodKind kind, CancellationToken cancellationToken = default)
@@ -79,7 +81,16 @@ public sealed class PeriodService(
             return new PeriodResult(PeriodOutcome.AlreadyClosed);
         }
 
+        PeriodStatus previous = period.Status;
         period.Close();
+        context.PeriodAudits.Add(PeriodAudit.Create(
+            tenantId,
+            period.Id,
+            PeriodAuditAction.Closed,
+            currentUserAccessor.UserId,
+            previous,
+            period.Status,
+            timeProvider.GetUtcNow()));
         await context.SaveChangesAsync(cancellationToken);
         return new PeriodResult(PeriodOutcome.Success, ToView(period));
     }
@@ -100,9 +111,46 @@ public sealed class PeriodService(
             return new PeriodResult(PeriodOutcome.AlreadyOpen);
         }
 
+        PeriodStatus previous = period.Status;
         period.Reopen();
+        context.PeriodAudits.Add(PeriodAudit.Create(
+            tenantId,
+            period.Id,
+            PeriodAuditAction.Reopened,
+            currentUserAccessor.UserId,
+            previous,
+            period.Status,
+            timeProvider.GetUtcNow()));
         await context.SaveChangesAsync(cancellationToken);
         return new PeriodResult(PeriodOutcome.Success, ToView(period));
+    }
+
+    public async Task<PeriodAuditResult> ListAuditsAsync(long periodId, CancellationToken cancellationToken = default)
+    {
+        long tenantId = tenantContextAccessor.Current.TenantId!.Value;
+        Period? period = await context.Periods
+            .IgnoreQueryFilters()
+            .SingleOrDefaultAsync(candidate => candidate.Id == periodId && candidate.TenantId == tenantId, cancellationToken);
+        if (period is null)
+        {
+            return new PeriodAuditResult(PeriodOutcome.NotFound, []);
+        }
+
+        List<PeriodAuditView> audits = await context.PeriodAudits
+            .IgnoreQueryFilters()
+            .Where(audit => audit.TenantId == tenantId && audit.PeriodId == periodId)
+            .OrderBy(audit => audit.CreatedAtUtc)
+            .ThenBy(audit => audit.Id)
+            .Select(audit => new PeriodAuditView(
+                audit.Id,
+                audit.PeriodId,
+                audit.Action,
+                audit.ActorUserId,
+                audit.PreviousStatus,
+                audit.NewStatus,
+                audit.CreatedAtUtc))
+            .ToListAsync(cancellationToken);
+        return new PeriodAuditResult(PeriodOutcome.Success, audits);
     }
 
     private static PeriodView ToView(Period period) =>

@@ -17,7 +17,14 @@ public sealed record LegacyRoute(
     LegacyQueryPolicy QueryPolicy,
     bool RequiresAuthentication,
     bool PolicyDeferred,
-    bool IsPrefix = false);
+    bool IsPrefix = false)
+{
+    /// <summary>
+    /// H-05: the legacy logout routes must end the session before redirecting, not only send the
+    /// browser to the sign-in screen while the cookie stays valid.
+    /// </summary>
+    public bool SignsOut { get; init; }
+}
 
 /// <summary>The approved 100-row compatibility catalogue.</summary>
 public static class LegacyRouteCatalog
@@ -31,8 +38,8 @@ public static class LegacyRouteCatalog
         new("R-001", "/", LegacyRouteKind.Redirect, "/app/sesion", 302, LegacyQueryPolicy.None, false, false, false),
         new("R-002", "/login", LegacyRouteKind.Redirect, "/app/sesion", 302, LegacyQueryPolicy.None, false, false, false),
         new("R-003", "/registration", LegacyRouteKind.Redirect, "/app/registro", 302, LegacyQueryPolicy.None, false, true, false),
-        new("R-004", "/layouts/logout", LegacyRouteKind.Redirect, "/app/sesion", 302, LegacyQueryPolicy.None, true, false, false),
-        new("R-005", "/destroy_session.php", LegacyRouteKind.Redirect, "/app/sesion", 302, LegacyQueryPolicy.None, true, false, false),
+        new("R-004", "/layouts/logout", LegacyRouteKind.Redirect, "/app/sesion", 302, LegacyQueryPolicy.None, true, false, false) { SignsOut = true },
+        new("R-005", "/destroy_session.php", LegacyRouteKind.Redirect, "/app/sesion", 302, LegacyQueryPolicy.None, true, false, false) { SignsOut = true },
         new("R-006", "/dashboard", LegacyRouteKind.Redirect, "/app/panel", 302, LegacyQueryPolicy.None, true, false, false),
         new("R-007", "/insert-empresa", LegacyRouteKind.Redirect, "/empresa/registro", 302, LegacyQueryPolicy.None, true, true, false),
         new("R-008", "/insert-empresa/saveempresa.php", LegacyRouteKind.Redirect, "/empresa/registro", 302, LegacyQueryPolicy.None, true, true, false),

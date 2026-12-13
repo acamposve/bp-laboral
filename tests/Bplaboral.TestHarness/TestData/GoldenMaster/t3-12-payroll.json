@@ -16,6 +16,7 @@
   "cases": {
     "payroll/factor-in-range": {
       "input": {
+        "base_salary": 1000.00,
         "monthly_salary": 1000.00,
         "annual_package": 15000.00,
         "foreign_currency_monthly": 0.00,
@@ -32,6 +33,7 @@
     },
     "payroll/factor-lower-boundary": {
       "input": {
+        "base_salary": 1000.00,
         "monthly_salary": 1000.00,
         "annual_package": 12000.00,
         "foreign_currency_monthly": 0.00
@@ -47,6 +49,7 @@
     },
     "payroll/factor-below-lower-boundary": {
       "input": {
+        "base_salary": 1000.00,
         "monthly_salary": 1000.00,
         "annual_package": 11990.00,
         "foreign_currency_monthly": 0.00
@@ -62,6 +65,7 @@
     },
     "payroll/factor-upper-boundary": {
       "input": {
+        "base_salary": 1000.00,
         "monthly_salary": 1000.00,
         "annual_package": 18000.00,
         "foreign_currency_monthly": 0.00
@@ -77,6 +81,7 @@
     },
     "payroll/factor-above-upper-boundary": {
       "input": {
+        "base_salary": 1000.00,
         "monthly_salary": 1000.00,
         "annual_package": 18010.00,
         "foreign_currency_monthly": 0.00
@@ -92,6 +97,7 @@
     },
     "payroll/factor-half-up": {
       "input": {
+        "base_salary": 1000.00,
         "monthly_salary": 1000.00,
         "annual_package": 12345.00,
         "foreign_currency_monthly": 0.00
@@ -107,6 +113,7 @@
     },
     "payroll/factor-round-down": {
       "input": {
+        "base_salary": 1000.00,
         "monthly_salary": 1000.00,
         "annual_package": 12344.00,
         "foreign_currency_monthly": 0.00
@@ -122,6 +129,7 @@
     },
     "payroll/foreign-currency-separate": {
       "input": {
+        "base_salary": 1000.00,
         "monthly_salary": 1000.00,
         "annual_package": 15000.00,
         "foreign_currency_monthly": 250.75
@@ -137,6 +145,7 @@
     },
     "payroll/tenure-zero": {
       "input": {
+        "base_salary": 1000.00,
         "monthly_salary": 1000.00,
         "annual_package": 12000.00,
         "foreign_currency_monthly": 0.00,

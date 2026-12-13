@@ -55,7 +55,7 @@ public sealed class BplaboralDbContextModelTests
                 && property.PropertyType.GetGenericTypeDefinition() == typeof(DbSet<>))
             .ToArray();
 
-        Assert.Equal(48, dbSets.Length);
+        Assert.Equal(50, dbSets.Length);
         Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.ValuationScoreSnapshots));
         Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.Tenants));
         Assert.Contains(dbSets, set => set.Name == nameof(BplaboralDbContext.CatalogItems));
@@ -132,7 +132,9 @@ public sealed class BplaboralDbContextModelTests
                 nameof(Bplaboral.Domain.Performance.PerformanceQuarantineRecord),
                 nameof(Bplaboral.Domain.Performance.PerformanceRevision),
                 nameof(Bplaboral.Domain.Performance.PerformanceTask),
+                nameof(Bplaboral.Domain.Performance.PerformanceTaskRevision),
                 nameof(Bplaboral.Domain.Payroll.Period),
+                nameof(Bplaboral.Domain.Payroll.PeriodAudit),
                 nameof(SalaryBandAudit),
                 nameof(SalaryBandParameter),
                 nameof(SalaryScale),

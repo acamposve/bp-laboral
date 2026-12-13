@@ -153,7 +153,7 @@ public sealed class MutationResponseScaleTests
         (Period period, _, Department _, JobRole job) = await SeedAsync(context);
         var service = CreatePayrollService(context);
 
-        PayrollResult created = await service.CreateAsync(period.Id, job.Id, 1000m, 15_000m, 0m, null);
+        PayrollResult created = await service.CreateAsync(period.Id, job.Id, 1000m, 1000m, 15_000m, 0m, null);
 
         Assert.Equal(PayrollOutcome.Success, created.Outcome);
         await using BplaboralDbContext fresh = database.CreateContext();
@@ -164,7 +164,7 @@ public sealed class MutationResponseScaleTests
         // numeric(9,2) factor: annual_package / monthly_salary (NOM-1/NOM-2).
         Assert.Equal("15.00", Scaled(created.Entry.Factor));
 
-        PayrollResult updated = await service.UpdateAsync(created.Entry.Id, 1200m, 18_000m, 0m, 3);
+        PayrollResult updated = await service.UpdateAsync(created.Entry.Id, 1200m, 1200m, 18_000m, 0m, 3);
         Assert.Equal(PayrollOutcome.Success, updated.Outcome);
         Assert.Equal("1200.00", Scaled(updated.Entry!.MonthlySalary));
         Assert.Equal("18000.00", Scaled(updated.Entry.AnnualPackage));
@@ -193,6 +193,7 @@ public sealed class MutationResponseScaleTests
         return new PayrollService(
             context,
             new FixedTenantAccessor(new TenantContext(true, false, 10, TenantKind.Customer)),
+            new FixedCurrentUserAccessor(7),
             new FixedTimeProvider(Now));
     }
 
@@ -248,6 +249,12 @@ public sealed class MutationResponseScaleTests
         context.Periods.AddRange(payrollPeriod, benefitPeriod);
         await context.SaveChangesAsync();
         return (payrollPeriod, benefitPeriod, department, job);
+    }
+
+    private sealed class FixedCurrentUserAccessor(long userId)
+        : Bplaboral.Application.Departments.ICurrentUserAccessor
+    {
+        public long? UserId { get; } = userId;
     }
 
     private sealed class FixedTenantAccessor(ITenantContext current) : ITenantContextAccessor

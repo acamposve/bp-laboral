@@ -79,6 +79,7 @@ public sealed class BplaboralDbContext : DbContext
     public DbSet<JobDescriptionItem> JobDescriptionItems => this.Set<JobDescriptionItem>();
 
     public DbSet<Period> Periods => this.Set<Period>();
+    public DbSet<PeriodAudit> PeriodAudits => this.Set<PeriodAudit>();
 
     public DbSet<LegacyMonthCode> LegacyMonthCodes => this.Set<LegacyMonthCode>();
 
@@ -131,6 +132,7 @@ public sealed class BplaboralDbContext : DbContext
     public DbSet<PerformanceObjective> PerformanceObjectives => this.Set<PerformanceObjective>();
 
     public DbSet<PerformanceTask> PerformanceTasks => this.Set<PerformanceTask>();
+    public DbSet<PerformanceTaskRevision> PerformanceTaskRevisions => this.Set<PerformanceTaskRevision>();
 
     public DbSet<PerformanceCompetency> PerformanceCompetencies => this.Set<PerformanceCompetency>();
     public DbSet<PerformanceRevision> PerformanceRevisions => this.Set<PerformanceRevision>();
@@ -496,16 +498,37 @@ public sealed class BplaboralDbContext : DbContext
                 && this.tenantKind == TenantKind.Customer
                 && entity.TenantId == this.tenantId));
 
+        var periodAudit = modelBuilder.Entity<PeriodAudit>();
+        periodAudit.ToTable("period_audits");
+        periodAudit.HasKey(entity => entity.Id);
+        periodAudit.Property(entity => entity.Action).HasConversion<int>();
+        periodAudit.Property(entity => entity.PreviousStatus).HasConversion<int>();
+        periodAudit.Property(entity => entity.NewStatus).HasConversion<int>();
+        periodAudit.Property(entity => entity.CreatedAtUtc).HasColumnType("timestamptz");
+        periodAudit.HasIndex(entity => new { entity.TenantId, entity.PeriodId, entity.CreatedAtUtc });
+        periodAudit.HasOne<Period>()
+            .WithMany()
+            .HasForeignKey(entity => new { entity.TenantId, entity.PeriodId })
+            .HasPrincipalKey(entity => new { entity.TenantId, entity.Id })
+            .OnDelete(DeleteBehavior.Cascade);
+        periodAudit.HasQueryFilter(entity =>
+            this.isPlatformAdmin
+            || (this.isAuthenticated
+                && this.tenantKind == TenantKind.Customer
+                && entity.TenantId == this.tenantId));
+
         var payrollEntry = modelBuilder.Entity<PayrollEntry>();
         payrollEntry.ToTable("payroll_entries");
         payrollEntry.HasKey(entity => entity.Id);
         payrollEntry.Property<uint>("xmin").IsRowVersion();
         payrollEntry.HasAlternateKey(entity => new { entity.TenantId, entity.Id });
         // GE-6: money is numeric(18,2), never float.
+        payrollEntry.Property(entity => entity.BaseSalary).HasColumnType("numeric(18,2)");
         payrollEntry.Property(entity => entity.MonthlySalary).HasColumnType("numeric(18,2)");
         payrollEntry.Property(entity => entity.AnnualPackage).HasColumnType("numeric(18,2)");
         payrollEntry.Property(entity => entity.ForeignCurrencyMonthly).HasColumnType("numeric(18,2)");
         payrollEntry.Property(entity => entity.Factor).HasColumnType("numeric(9,2)");
+        payrollEntry.Property(entity => entity.DeactivatedAtUtc).HasColumnType("timestamptz");
         payrollEntry.Property(entity => entity.CreatedAt).HasColumnType("timestamptz");
         payrollEntry.Property(entity => entity.UpdatedAt).HasColumnType("timestamptz");
         // One payroll entry per job per period (NOM-7: monthly snapshot with history).
@@ -974,6 +997,11 @@ public sealed class BplaboralDbContext : DbContext
         performanceTask.ToTable("performance_tasks");
         performanceTask.HasKey(entity => entity.Id);
         performanceTask.Property(entity => entity.Description).HasMaxLength(PerformanceTask.MaxDescriptionLength).IsRequired();
+        performanceTask.Property(entity => entity.StartDate).HasColumnType("date");
+        performanceTask.Property(entity => entity.DueDate).HasColumnType("date");
+        performanceTask.Property(entity => entity.EvaluatedOpinion).HasMaxLength(PerformanceTask.MaxOpinionLength);
+        performanceTask.Property(entity => entity.SupervisorOpinion).HasMaxLength(PerformanceTask.MaxOpinionLength);
+        performanceTask.Property(entity => entity.ImprovementPlan).HasMaxLength(PerformanceTask.MaxOpinionLength);
         performanceTask.HasIndex(entity => new { entity.TenantId, entity.ObjectiveId });
         performanceTask.HasOne<PerformanceObjective>()
             .WithMany(objective => objective.Tasks)
@@ -981,6 +1009,26 @@ public sealed class BplaboralDbContext : DbContext
             .HasPrincipalKey(entity => new { entity.TenantId, entity.Id })
             .OnDelete(DeleteBehavior.Cascade);
         performanceTask.HasQueryFilter(entity =>
+            this.isPlatformAdmin
+            || (this.isAuthenticated
+                && this.tenantKind == TenantKind.Customer
+                && entity.TenantId == this.tenantId));
+
+        var performanceTaskRevision = modelBuilder.Entity<PerformanceTaskRevision>();
+        performanceTaskRevision.ToTable("performance_task_revisions");
+        performanceTaskRevision.HasKey(entity => entity.Id);
+        performanceTaskRevision.Property(entity => entity.ReviewDate).HasColumnType("date");
+        performanceTaskRevision.Property(entity => entity.Comment).HasMaxLength(PerformanceTaskRevision.MaxCommentLength);
+        performanceTaskRevision.Property(entity => entity.CreatedAtUtc).HasColumnType("timestamptz");
+        performanceTaskRevision.Property(entity => entity.UpdatedAtUtc).HasColumnType("timestamptz");
+        // H-04: the three legacy slots are unique per task.
+        performanceTaskRevision.HasIndex(entity => new { entity.TenantId, entity.TaskId, entity.Sequence }).IsUnique();
+        performanceTaskRevision.HasOne<PerformanceTask>()
+            .WithMany(task => task.Revisions)
+            .HasForeignKey(entity => new { entity.TenantId, entity.TaskId })
+            .HasPrincipalKey(entity => new { entity.TenantId, entity.Id })
+            .OnDelete(DeleteBehavior.Cascade);
+        performanceTaskRevision.HasQueryFilter(entity =>
             this.isPlatformAdmin
             || (this.isAuthenticated
                 && this.tenantKind == TenantKind.Customer
@@ -1053,6 +1101,7 @@ public sealed class BplaboralDbContext : DbContext
         payrollImportStaging.ToTable("payroll_import_staging_rows");
         payrollImportStaging.HasKey(entity => entity.Id);
         payrollImportStaging.Property(entity => entity.LegacyRowId).HasMaxLength(100).IsRequired();
+        payrollImportStaging.Property(entity => entity.BaseSalary).HasColumnType("numeric(18,2)");
         payrollImportStaging.Property(entity => entity.MonthlySalary).HasColumnType("numeric(18,2)");
         payrollImportStaging.Property(entity => entity.AnnualPackage).HasColumnType("numeric(18,2)");
         payrollImportStaging.Property(entity => entity.ForeignCurrencyMonthly).HasColumnType("numeric(18,2)");

@@ -2,11 +2,24 @@ using Bplaboral.Domain.Performance;
 
 namespace Bplaboral.Application.Performance;
 
+public sealed record PerformanceTaskRevisionView(
+    long Id,
+    int Sequence,
+    DateOnly? ReviewDate,
+    string? Comment);
+
 public sealed record PerformanceTaskView(
     long Id,
     long ObjectiveId,
     string Description,
-    int? Quality);
+    int? Quality,
+    DateOnly? StartDate,
+    DateOnly? DueDate,
+    int? AchievedPercent,
+    string? EvaluatedOpinion,
+    string? SupervisorOpinion,
+    string? ImprovementPlan,
+    IReadOnlyList<PerformanceTaskRevisionView> Revisions);
 
 public sealed record PerformanceObjectiveView(
     long Id,
@@ -79,7 +92,44 @@ public interface IPerformanceEvaluationService
 
     Task<PerformanceResult> FinalizeAsync(long evaluationId, CancellationToken cancellationToken = default);
 
+    /// <summary>H-04: legacy objective editing (name and weight) inside a draft evaluation.</summary>
+    Task<PerformanceResult> AddObjectiveAsync(long evaluationId, string name, int weight, CancellationToken cancellationToken = default);
+
+    Task<PerformanceResult> UpdateObjectiveAsync(long evaluationId, long objectiveId, string name, int weight, CancellationToken cancellationToken = default);
+
+    Task<PerformanceResult> DeleteObjectiveAsync(long evaluationId, long objectiveId, CancellationToken cancellationToken = default);
+
+    /// <summary>H-04: legacy task creation with its planned dates.</summary>
+    Task<PerformanceResult> AddTaskAsync(
+        long evaluationId,
+        long objectiveId,
+        string description,
+        DateOnly? startDate,
+        DateOnly? dueDate,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>H-04: legacy task edit, including the three dated reviews (upsert 1–3).</summary>
+    Task<PerformanceResult> UpdateTaskAsync(
+        long evaluationId,
+        long taskId,
+        TaskDetailsInput details,
+        IReadOnlyList<TaskRevisionInput> revisions,
+        CancellationToken cancellationToken = default);
+
+    Task<PerformanceResult> DeleteTaskAsync(long evaluationId, long taskId, CancellationToken cancellationToken = default);
+
     public sealed record ObjectiveInput(string Name, int Weight, IReadOnlyList<string> TaskDescriptions);
 
     public sealed record CompetencyInput(string Name, int Weight);
+
+    public sealed record TaskDetailsInput(
+        string Description,
+        DateOnly? StartDate,
+        DateOnly? DueDate,
+        int? AchievedPercent,
+        string? EvaluatedOpinion,
+        string? SupervisorOpinion,
+        string? ImprovementPlan);
+
+    public sealed record TaskRevisionInput(int Sequence, DateOnly? ReviewDate, string? Comment);
 }

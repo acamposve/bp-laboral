@@ -47,6 +47,28 @@ public sealed class PayrollEndpointTests
     }
 
     [Fact]
+    public async Task Period_audits_require_a_session()
+    {
+        using WebApplicationFactory<Program> factory = CreateFactory();
+        using HttpClient client = factory.CreateClient();
+
+        HttpResponseMessage response = await client.GetAsync("/api/v1/periods/1/audits");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Period_audits_require_the_administration_permission()
+    {
+        using WebApplicationFactory<Program> factory = CreateFactory();
+        using HttpClient client = CreateClient(factory, "customer-readonly");
+
+        HttpResponseMessage response = await client.GetAsync("/api/v1/periods/1/audits");
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
     public async Task CreateEntry_without_antiforgery_token_is_rejected()
     {
         using WebApplicationFactory<Program> factory = CreateFactory();

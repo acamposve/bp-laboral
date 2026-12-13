@@ -247,6 +247,7 @@ public sealed class QuartileServiceTests
                     job.DepartmentId,
                     job.Id,
                     annualPackage / 10m,
+                    annualPackage / 10m,
                     annualPackage,
                     0m,
                     Now,

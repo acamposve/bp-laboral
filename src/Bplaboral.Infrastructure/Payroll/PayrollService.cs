@@ -1,3 +1,4 @@
+using Bplaboral.Application.Departments;
 using Bplaboral.Application.Payroll;
 using Bplaboral.Application.Tenancy;
 using Bplaboral.Domain.Departments;
@@ -16,14 +17,26 @@ namespace Bplaboral.Infrastructure.Payroll;
 public sealed class PayrollService(
     BplaboralDbContext context,
     ITenantContextAccessor tenantContextAccessor,
+    ICurrentUserAccessor currentUserAccessor,
     TimeProvider timeProvider) : IPayrollService
 {
-    public async Task<IReadOnlyList<PayrollEntryView>> ListAsync(long periodId, CancellationToken cancellationToken = default)
+    public Task<IReadOnlyList<PayrollEntryView>> ListAsync(long periodId, CancellationToken cancellationToken = default) =>
+        this.ListCoreAsync(periodId, includeInactive: false, cancellationToken);
+
+    public Task<IReadOnlyList<PayrollEntryView>> ListIncludingInactiveAsync(long periodId, CancellationToken cancellationToken = default) =>
+        this.ListCoreAsync(periodId, includeInactive: true, cancellationToken);
+
+    private async Task<IReadOnlyList<PayrollEntryView>> ListCoreAsync(
+        long periodId,
+        bool includeInactive,
+        CancellationToken cancellationToken)
     {
         long tenantId = tenantContextAccessor.Current.TenantId!.Value;
         List<PayrollEntryView> entries = await context.PayrollEntries
             .IgnoreQueryFilters()
-            .Where(entry => entry.TenantId == tenantId && entry.PeriodId == periodId)
+            .Where(entry => entry.TenantId == tenantId
+                && entry.PeriodId == periodId
+                && (includeInactive || entry.IsActive))
             .OrderBy(entry => entry.JobRoleId)
             .Select(entry => new PayrollEntryView(
                 entry.Id,
@@ -32,17 +45,19 @@ public sealed class PayrollService(
                 entry.JobRoleId,
                 entry.JobRole != null ? entry.JobRole.Name : string.Empty,
                 entry.Department != null ? entry.Department.Name : string.Empty,
+                entry.BaseSalary,
                 entry.MonthlySalary,
                 entry.AnnualPackage,
                 entry.ForeignCurrencyMonthly,
                 entry.Factor,
                 entry.FactorOutOfRange,
-                entry.TenureYears))
+                entry.TenureYears,
+                entry.IsActive))
             .ToListAsync(cancellationToken);
         return entries;
     }
 
-    public async Task<PayrollResult> CreateAsync(long periodId, long jobRoleId, decimal monthlySalary, decimal annualPackage, decimal foreignCurrencyMonthly, int? tenureYears, CancellationToken cancellationToken = default)
+    public async Task<PayrollResult> CreateAsync(long periodId, long jobRoleId, decimal baseSalary, decimal monthlySalary, decimal annualPackage, decimal foreignCurrencyMonthly, int? tenureYears, CancellationToken cancellationToken = default)
     {
         long tenantId = tenantContextAccessor.Current.TenantId!.Value;
         Period? period = await context.Periods
@@ -51,6 +66,12 @@ public sealed class PayrollService(
         if (period is null)
         {
             return new PayrollResult(PayrollOutcome.PeriodNotFound);
+        }
+
+        if (period.Kind != PeriodKind.Payroll)
+        {
+            // H-09: a payroll entry belongs to a payroll period; PER-1 keeps the three kinds apart.
+            return new PayrollResult(PayrollOutcome.InvalidPeriodKind);
         }
 
         if (period.Status == PeriodStatus.Closed)
@@ -66,7 +87,8 @@ public sealed class PayrollService(
             return new PayrollResult(PayrollOutcome.JobNotFound);
         }
 
-        if (monthlySalary <= 0m || annualPackage < monthlySalary || foreignCurrencyMonthly < 0m)
+        if (baseSalary < 0m || baseSalary > monthlySalary || monthlySalary <= 0m
+            || annualPackage < monthlySalary || foreignCurrencyMonthly < 0m)
         {
             // NOM-3/NOM-4: positive monthly salary, base <= monthly <= annual.
             return new PayrollResult(PayrollOutcome.InvalidAmounts);
@@ -87,6 +109,7 @@ public sealed class PayrollService(
             periodId,
             job.DepartmentId,
             jobRoleId,
+            baseSalary,
             monthlySalary,
             annualPackage,
             foreignCurrencyMonthly,
@@ -101,7 +124,7 @@ public sealed class PayrollService(
         return new PayrollResult(PayrollOutcome.Success, ToView(persisted, job.Name, string.Empty));
     }
 
-    public async Task<PayrollResult> UpdateAsync(long entryId, decimal monthlySalary, decimal annualPackage, decimal foreignCurrencyMonthly, int? tenureYears, CancellationToken cancellationToken = default)
+    public async Task<PayrollResult> UpdateAsync(long entryId, decimal baseSalary, decimal monthlySalary, decimal annualPackage, decimal foreignCurrencyMonthly, int? tenureYears, CancellationToken cancellationToken = default)
     {
         long tenantId = tenantContextAccessor.Current.TenantId!.Value;
         PayrollEntry? entry = await context.PayrollEntries
@@ -126,18 +149,94 @@ public sealed class PayrollService(
             return new PayrollResult(PayrollOutcome.PeriodClosed);
         }
 
-        if (monthlySalary <= 0m || annualPackage < monthlySalary || foreignCurrencyMonthly < 0m)
+        if (!entry.IsActive)
+        {
+            // M-12: a deactivated entry is read-only until it is explicitly reactivated.
+            return new PayrollResult(PayrollOutcome.EntryInactive);
+        }
+
+        if (baseSalary < 0m || baseSalary > monthlySalary || monthlySalary <= 0m
+            || annualPackage < monthlySalary || foreignCurrencyMonthly < 0m)
         {
             return new PayrollResult(PayrollOutcome.InvalidAmounts);
         }
 
-        entry.UpdateAmounts(monthlySalary, annualPackage, foreignCurrencyMonthly);
+        entry.UpdateAmounts(baseSalary, monthlySalary, annualPackage, foreignCurrencyMonthly);
         entry.SetTenureYears(tenureYears);
         await context.SaveChangesAsync(cancellationToken);
         // Answer with the stored representation; the job name was read from the loaded navigation.
         PayrollEntry persisted = await context.PayrollEntries
             .ReadBackAsync(candidate => candidate.Id == entry.Id && candidate.TenantId == tenantId, cancellationToken);
         return new PayrollResult(PayrollOutcome.Success, ToView(persisted, entry.JobRole != null ? entry.JobRole.Name : string.Empty, string.Empty));
+    }
+
+    public async Task<PayrollResult> DeactivateAsync(long entryId, CancellationToken cancellationToken = default)
+    {
+        long tenantId = tenantContextAccessor.Current.TenantId!.Value;
+        PayrollEntry? entry = await context.PayrollEntries
+            .IgnoreQueryFilters()
+            .Include(candidate => candidate.JobRole)
+            .SingleOrDefaultAsync(candidate => candidate.Id == entryId && candidate.TenantId == tenantId, cancellationToken);
+        if (entry is null)
+        {
+            return new PayrollResult(PayrollOutcome.EntryNotFound);
+        }
+
+        Period? period = await context.Periods
+            .IgnoreQueryFilters()
+            .SingleOrDefaultAsync(candidate => candidate.Id == entry.PeriodId && candidate.TenantId == tenantId, cancellationToken);
+        if (period is null)
+        {
+            return new PayrollResult(PayrollOutcome.PeriodNotFound);
+        }
+
+        if (period.Status == PeriodStatus.Closed)
+        {
+            // NOM-7/PER-2: a closed period is an immutable snapshot; reopening is audited.
+            return new PayrollResult(PayrollOutcome.PeriodClosed);
+        }
+
+        entry.Deactivate(currentUserAccessor.UserId, timeProvider.GetUtcNow());
+        await context.SaveChangesAsync(cancellationToken);
+        PayrollEntry persisted = await context.PayrollEntries
+            .ReadBackAsync(candidate => candidate.Id == entry.Id && candidate.TenantId == tenantId, cancellationToken);
+        return new PayrollResult(
+            PayrollOutcome.Success,
+            ToView(persisted, entry.JobRole != null ? entry.JobRole.Name : string.Empty, string.Empty));
+    }
+
+    public async Task<PayrollResult> ReactivateAsync(long entryId, CancellationToken cancellationToken = default)
+    {
+        long tenantId = tenantContextAccessor.Current.TenantId!.Value;
+        PayrollEntry? entry = await context.PayrollEntries
+            .IgnoreQueryFilters()
+            .Include(candidate => candidate.JobRole)
+            .SingleOrDefaultAsync(candidate => candidate.Id == entryId && candidate.TenantId == tenantId, cancellationToken);
+        if (entry is null)
+        {
+            return new PayrollResult(PayrollOutcome.EntryNotFound);
+        }
+
+        Period? period = await context.Periods
+            .IgnoreQueryFilters()
+            .SingleOrDefaultAsync(candidate => candidate.Id == entry.PeriodId && candidate.TenantId == tenantId, cancellationToken);
+        if (period is null)
+        {
+            return new PayrollResult(PayrollOutcome.PeriodNotFound);
+        }
+
+        if (period.Status == PeriodStatus.Closed)
+        {
+            return new PayrollResult(PayrollOutcome.PeriodClosed);
+        }
+
+        entry.Reactivate(timeProvider.GetUtcNow());
+        await context.SaveChangesAsync(cancellationToken);
+        PayrollEntry persisted = await context.PayrollEntries
+            .ReadBackAsync(candidate => candidate.Id == entry.Id && candidate.TenantId == tenantId, cancellationToken);
+        return new PayrollResult(
+            PayrollOutcome.Success,
+            ToView(persisted, entry.JobRole != null ? entry.JobRole.Name : string.Empty, string.Empty));
     }
 
     private static PayrollEntryView ToView(PayrollEntry entry, string jobName, string departmentName) =>
@@ -148,10 +247,12 @@ public sealed class PayrollService(
             entry.JobRoleId,
             jobName,
             departmentName,
+            entry.BaseSalary,
             entry.MonthlySalary,
             entry.AnnualPackage,
             entry.ForeignCurrencyMonthly,
             entry.Factor,
             entry.FactorOutOfRange,
-            entry.TenureYears);
+            entry.TenureYears,
+            entry.IsActive);
 }

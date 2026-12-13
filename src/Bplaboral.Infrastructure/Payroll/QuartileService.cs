@@ -69,7 +69,7 @@ public sealed class QuartileService(
 
         IQueryable<PayrollEntry> query = context.PayrollEntries
             .IgnoreQueryFilters()
-            .Where(entry => entry.TenantId == tenantId && entry.PeriodId == period.Id);
+            .Where(entry => entry.TenantId == tenantId && entry.PeriodId == period.Id && entry.IsActive);
         if (departmentId is long filterDepartmentId)
         {
             query = query.Where(entry => entry.DepartmentId == filterDepartmentId);

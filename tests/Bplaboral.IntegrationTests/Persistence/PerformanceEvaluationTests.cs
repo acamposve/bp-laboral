@@ -78,7 +78,8 @@ public sealed class PerformanceEvaluationTests
         Assert.Equal(800m, finalized.Evaluation!.ObjectiveScore);
         Assert.Equal(1000m, finalized.Evaluation!.CompetencyScore);
         Assert.Equal("Bueno", finalized.Evaluation!.CategoryLabel);
-        Assert.Equal(1500m, finalized.Evaluation!.SalaryBaseSnapshot);
+        // H-02/DES-6: the snapshot is the base salary, not the monthly income.
+        Assert.Equal(1400m, finalized.Evaluation!.SalaryBaseSnapshot);
 
         // DES-1: locked. Rating after finalize is rejected.
         Assert.Equal(
@@ -150,6 +151,35 @@ public sealed class PerformanceEvaluationTests
                 [new IPerformanceEvaluationService.CompetencyInput("Competencia", 150)])).Outcome);
     }
 
+    [SkippableFact]
+    public async Task Failed_create_does_not_leave_a_partial_evaluation_h1()
+    {
+        await using PostgresTestDatabase database = await CreateMigratedAsync();
+        await using BplaboralDbContext context = database.CreateContext();
+        long tenantId = 10;
+        (long periodId, long payrollEntryId) = await SeedAsync(context, tenantId);
+        var service = new PerformanceEvaluationService(context, Accessor(tenantId), NowProvider());
+
+        // The objective name is invalid and is rejected after the header has already been saved.
+        PerformanceResult failed = await service.CreateAsync(
+            periodId,
+            payrollEntryId,
+            [new IPerformanceEvaluationService.ObjectiveInput(" ", 200, ["Tarea 1"])],
+            [new IPerformanceEvaluationService.CompetencyInput("Competencia", 200)]);
+        Assert.Equal(PerformanceOutcome.InvalidInput, failed.Outcome);
+
+        // H-01: nothing survives, so the DES-7 uniqueness check cannot block the retry.
+        Assert.Equal(0, await context.PerformanceEvaluations.IgnoreQueryFilters().CountAsync());
+
+        PerformanceResult retried = await service.CreateAsync(
+            periodId,
+            payrollEntryId,
+            [new IPerformanceEvaluationService.ObjectiveInput("Objetivo", 200, ["Tarea 1"])],
+            [new IPerformanceEvaluationService.CompetencyInput("Competencia", 200)]);
+        Assert.Equal(PerformanceOutcome.Success, retried.Outcome);
+        Assert.Equal(1, await context.PerformanceEvaluations.IgnoreQueryFilters().CountAsync());
+    }
+
     private static async Task<(long PeriodId, long PayrollEntryId)> SeedAsync(BplaboralDbContext context, long tenantId)
     {
         context.Tenants.Add(Tenant.CreateCustomer(tenantId, "Cliente sintético"));
@@ -167,7 +197,7 @@ public sealed class PerformanceEvaluationTests
         context.Periods.Add(period);
         await context.SaveChangesAsync();
         PayrollEntry entry = PayrollEntry.Create(
-            tenantId, period.Id, department.Id, job.Id, 1500m, 18000m, 0m, Now);
+            tenantId, period.Id, department.Id, job.Id, 1400m, 1500m, 18000m, 0m, Now);
         context.PayrollEntries.Add(entry);
         await context.SaveChangesAsync();
         return (period.Id, entry.Id);

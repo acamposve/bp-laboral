@@ -87,7 +87,7 @@ public sealed class PayrollDomainTests
     {
         // NOM-3: reject zero monthly salary for new input.
         Assert.Throws<ArgumentOutOfRangeException>(
-            () => PayrollEntry.Create(10, 1, 2, 3, 0m, 12000m));
+            () => PayrollEntry.Create(10, 1, 2, 3, 0m, 0m, 12000m));
     }
 
     [Fact]
@@ -95,14 +95,14 @@ public sealed class PayrollDomainTests
     {
         // NOM-4: base <= monthly <= annual.
         Assert.Throws<ArgumentException>(
-            () => PayrollEntry.Create(10, 1, 2, 3, 1000m, 900m));
+            () => PayrollEntry.Create(10, 1, 2, 3, 1000m, 1000m, 900m));
     }
 
     [Fact]
     public void Foreign_currency_is_stored_without_conversion()
     {
         // FRE-5: separate component, never converted or mixed into local totals.
-        PayrollEntry entry = PayrollEntry.Create(10, 1, 2, 3, 1000m, 15000m, 200m);
+        PayrollEntry entry = PayrollEntry.Create(10, 1, 2, 3, 1000m, 1000m, 15000m, 200m);
         Assert.Equal(200m, entry.ForeignCurrencyMonthly);
         Assert.Equal(15.00m, entry.Factor);
     }
@@ -110,15 +110,15 @@ public sealed class PayrollDomainTests
     [Fact]
     public void Update_recomputes_the_factor_server_side()
     {
-        PayrollEntry entry = PayrollEntry.Create(10, 1, 2, 3, 1000m, 15000m);
+        PayrollEntry entry = PayrollEntry.Create(10, 1, 2, 3, 1000m, 1000m, 15000m);
         Assert.Equal(15.00m, entry.Factor);
         Assert.False(entry.FactorOutOfRange);
 
-        entry.UpdateAmounts(1000m, 12500m, 0m);
+        entry.UpdateAmounts(1000m, 1000m, 12500m, 0m);
         Assert.Equal(12.50m, entry.Factor);
         Assert.False(entry.FactorOutOfRange);
 
-        entry.UpdateAmounts(1000m, 11500m, 0m);
+        entry.UpdateAmounts(1000m, 1000m, 11500m, 0m);
         Assert.Equal(11.50m, entry.Factor);
         Assert.True(entry.FactorOutOfRange);
     }
@@ -130,5 +130,111 @@ public sealed class PayrollDomainTests
         Assert.Equal(12.34m, PayrollEntry.RoundFactor(12.335m));
         Assert.Equal(12.33m, PayrollEntry.RoundFactor(12.3349m));
         Assert.Equal(12.34m, PayrollEntry.RoundFactor(12.3401m));
+    }
+
+    [Fact]
+    public void Amounts_are_normalized_before_the_factor_is_derived_h8()
+    {
+        // H-08: 1.005 must be stored as 1.01, and the persisted factor must be the factor of the
+        // persisted amounts (12.06 / 1.01), never 12.06 / 1.005 rounded away from the stored value.
+        PayrollEntry entry = PayrollEntry.Create(10, 1, 2, 3, 1.005m, 1.005m, 12.06m);
+
+        Assert.Equal(1.01m, entry.BaseSalary);
+        Assert.Equal(1.01m, entry.MonthlySalary);
+        Assert.Equal(12.06m, entry.AnnualPackage);
+        Assert.Equal(11.94m, entry.Factor);
+        Assert.Equal(PayrollEntry.DeriveFactor(entry.MonthlySalary, entry.AnnualPackage).Factor, entry.Factor);
+    }
+
+    [Fact]
+    public void Period_audit_requires_a_real_status_change_and_a_known_action()
+    {
+        Assert.Throws<ArgumentException>(() => PeriodAudit.Create(
+            10, 1, PeriodAuditAction.Closed, 7, PeriodStatus.Closed, PeriodStatus.Closed, DateTimeOffset.UnixEpoch));
+        Assert.Throws<ArgumentException>(() => PeriodAudit.Create(
+            10, 1, PeriodAuditAction.Closed, 7, PeriodStatus.Open, PeriodStatus.Open, DateTimeOffset.UnixEpoch));
+        Assert.Throws<ArgumentOutOfRangeException>(() => PeriodAudit.Create(
+            10, 1, (PeriodAuditAction)99, 7, PeriodStatus.Open, PeriodStatus.Closed, DateTimeOffset.UnixEpoch));
+
+        // An unauthenticated close (CLI/tests) is recorded with a null actor, never a fake id.
+        PeriodAudit audit = PeriodAudit.Create(
+            10, 1, PeriodAuditAction.Reopened, null, PeriodStatus.Closed, PeriodStatus.Open, DateTimeOffset.UnixEpoch);
+        Assert.Null(audit.ActorUserId);
+        Assert.Equal(PeriodStatus.Open, audit.NewStatus);
+    }
+
+    [Fact]
+    public void Deactivation_is_logical_and_reversible_m12()
+    {
+        PayrollEntry entry = PayrollEntry.Create(10, 1, 2, 3, 1000m, 1000m, 15000m);
+        Assert.True(entry.IsActive);
+
+        entry.Deactivate(7, DateTimeOffset.UnixEpoch);
+        Assert.False(entry.IsActive);
+        Assert.Equal(7, entry.DeactivatedByUserId);
+        Assert.Equal(DateTimeOffset.UnixEpoch, entry.DeactivatedAtUtc);
+
+        // A deactivated entry is read-only until it is explicitly reactivated.
+        Assert.Throws<InvalidOperationException>(() => entry.UpdateAmounts(1000m, 1200m, 18000m, 0m));
+        Assert.Throws<InvalidOperationException>(() => entry.SetTenureYears(3));
+
+        entry.Reactivate(DateTimeOffset.UnixEpoch.AddDays(1));
+        Assert.True(entry.IsActive);
+        Assert.Null(entry.DeactivatedAtUtc);
+        Assert.Null(entry.DeactivatedByUserId);
+        entry.UpdateAmounts(1000m, 1200m, 18000m, 0m);
+    }
+
+    [Fact]
+    public void Deactivation_is_idempotent_and_rejects_an_invalid_actor_m12()
+    {
+        PayrollEntry entry = PayrollEntry.Create(10, 1, 2, 3, 1000m, 1000m, 15000m);
+        entry.Deactivate(null, DateTimeOffset.UnixEpoch);
+        Assert.False(entry.IsActive);
+        entry.Deactivate(null, DateTimeOffset.UnixEpoch.AddHours(1));
+        Assert.Null(entry.DeactivatedByUserId);
+
+        PayrollEntry other = PayrollEntry.Create(10, 1, 2, 3, 1000m, 1000m, 15000m);
+        Assert.Throws<ArgumentOutOfRangeException>(() => other.Deactivate(0, DateTimeOffset.UnixEpoch));
+        other.Reactivate(DateTimeOffset.UnixEpoch);
+        Assert.True(other.IsActive);
+    }
+
+    [Fact]
+    public void Base_salary_is_preserved_apart_from_the_monthly_income()
+    {
+        // H-02/DES-6: the merit-increase base and the monthly income are different concepts.
+        PayrollEntry entry = PayrollEntry.Create(10, 1, 2, 3, 1200m, 1500m, 18000m);
+
+        Assert.Equal(1200m, entry.BaseSalary);
+        Assert.Equal(1500m, entry.MonthlySalary);
+    }
+
+    [Fact]
+    public void Base_salary_must_not_exceed_the_monthly_salary()
+    {
+        // NOM-4: base <= monthly <= annual, hard-rejected for new input.
+        Assert.Throws<ArgumentException>(() => PayrollEntry.Create(10, 1, 2, 3, 1500.01m, 1500m, 18000m));
+        Assert.Throws<ArgumentOutOfRangeException>(() => PayrollEntry.Create(10, 1, 2, 3, -0.01m, 1500m, 18000m));
+    }
+
+    [Fact]
+    public void Update_keeps_the_base_salary()
+    {
+        PayrollEntry entry = PayrollEntry.Create(10, 1, 2, 3, 1200m, 1500m, 18000m);
+
+        entry.UpdateAmounts(1300m, 1600m, 19000m, 0m);
+
+        Assert.Equal(1300m, entry.BaseSalary);
+        Assert.Equal(1600m, entry.MonthlySalary);
+    }
+
+    [Fact]
+    public void Money_is_normalized_half_up_at_two_decimals_h8()
+    {
+        Assert.Equal(1.01m, PayrollEntry.RoundMoney(1.005m));
+        Assert.Equal(1.00m, PayrollEntry.RoundMoney(1.0049m));
+        Assert.Equal(12.06m, PayrollEntry.RoundMoney(12.055m));
+        Assert.Equal(0.00m, PayrollEntry.RoundMoney(0.004m));
     }
 }

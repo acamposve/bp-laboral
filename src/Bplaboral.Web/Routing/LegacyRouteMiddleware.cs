@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Http;
 
 namespace Bplaboral.Web.Routing;
@@ -36,6 +38,13 @@ public sealed class LegacyRouteMiddleware
         {
             context.Response.StatusCode = StatusCodes.Status401Unauthorized;
             return;
+        }
+
+        if (route.SignsOut)
+        {
+            // H-05: the legacy logout URL must revoke the session, not only redirect to the
+            // sign-in screen (which bounces back to the panel while the cookie is still valid).
+            await context.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
         }
 
         if (route.Kind == LegacyRouteKind.Direct)

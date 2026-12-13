@@ -52,6 +52,7 @@ public sealed class PayrollBandsResultsGoldenMasterTests
                 1,
                 1,
                 1,
+                input.GetProperty("base_salary").GetDecimal(),
                 input.GetProperty("monthly_salary").GetDecimal(),
                 input.GetProperty("annual_package").GetDecimal(),
                 input.GetProperty("foreign_currency_monthly").GetDecimal(),
@@ -76,11 +77,13 @@ public sealed class PayrollBandsResultsGoldenMasterTests
     public void Payroll_rejects_zero_monthly_salary_short_annual_package_and_negative_foreign_amount()
     {
         Assert.Throws<ArgumentOutOfRangeException>(
-            () => PayrollEntry.Create(1, 1, 1, 1, 0m, 12000m));
+            () => PayrollEntry.Create(1, 1, 1, 1, 0m, 0m, 12000m));
         Assert.Throws<ArgumentException>(
-            () => PayrollEntry.Create(1, 1, 1, 1, 1000m, 999m));
+            () => PayrollEntry.Create(1, 1, 1, 1, 1000m, 1000m, 999m));
+        Assert.Throws<ArgumentException>(
+            () => PayrollEntry.Create(1, 1, 1, 1, 1001m, 1000m, 12000m));
         Assert.Throws<ArgumentOutOfRangeException>(
-            () => PayrollEntry.Create(1, 1, 1, 1, 1000m, 12000m, -0.01m));
+            () => PayrollEntry.Create(1, 1, 1, 1, 1000m, 1000m, 12000m, -0.01m));
     }
 
     [Fact]

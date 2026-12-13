@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { MemoryRouter } from "react-router";
@@ -177,6 +177,7 @@ describe("F4 authorized mutations", () => {
           periodName: "Nómina sintética 2026",
           jobName: "Analista sintético",
           departmentName: "Administración sintética",
+          baseSalary: 1000,
           monthlySalary: 1200,
           annualPackage: 14400,
           foreignCurrencyMonthly: 0,
@@ -192,6 +193,7 @@ describe("F4 authorized mutations", () => {
 
     await user.selectOptions(screen.getByLabelText(/^Periodo de nómina/), "1");
     await user.selectOptions(screen.getByLabelText(/^Cargo/), "10");
+    await user.type(screen.getByLabelText(/Sueldo base mensual/), "1000");
     await user.type(screen.getByLabelText(/Salario mensual/), "1200");
     await user.type(screen.getByLabelText(/Paquete anual/), "14400");
     await user.click(screen.getByRole("button", { name: "Crear entrada de nómina" }));
@@ -206,9 +208,125 @@ describe("F4 authorized mutations", () => {
     expect(body).toMatchObject({
       periodId: 1,
       jobRoleId: 10,
+      baseSalary: "1000",
       monthlySalary: "1200",
       annualPackage: "14400",
     });
+  });
+
+  it("deactivates a payroll entry logically and keeps the row", async () => {
+    const user = userEvent.setup();
+    let hit = "";
+    server.use(
+      http.post(`${base}/api/v1/payroll/:entryId/deactivate`, ({ request, params }) => {
+        const csrf = request.headers.get("x-csrf-token");
+        if (csrf !== "synthetic-csrf-token") {
+          return HttpResponse.json({ title: "CSRF" }, { status: 400 });
+        }
+        hit = String(params.entryId);
+        return HttpResponse.json({
+          id: 1,
+          periodId: 1,
+          periodName: "Nómina sintética 2026",
+          jobName: "Analista sintético",
+          departmentName: "Administración sintética",
+          baseSalary: 900,
+          monthlySalary: 1000,
+          annualPackage: 12000,
+          foreignCurrencyMonthly: 0,
+          factor: 1,
+          factorOutOfRange: false,
+          tenureYears: 3,
+          isActive: false,
+        });
+      }),
+    );
+
+    renderPage(<OperationsPage />);
+    await screen.findByRole("table", { name: "Entradas de nómina y factor derivado" });
+    await user.selectOptions(screen.getByLabelText(/Entrada existente a editar/), "1");
+    await user.click(screen.getByRole("button", { name: "Desactivar entrada" }));
+
+    expect(
+      await screen.findByText(
+        "Entrada desactivada; se conserva para conciliación y puede reactivarse.",
+      ),
+    ).toBeInTheDocument();
+    expect(hit).toBe("1");
+  });
+
+  it("edits a task with the legacy fields and its dated reviews", async () => {
+    const user = userEvent.setup();
+    let body: Record<string, unknown> | null = null;
+    server.use(
+      http.put(`${base}/api/v1/performance/:evaluationId/tasks/:taskId`, async ({ request }) => {
+        body = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json({
+          id: 1,
+          periodId: 3,
+          periodName: "Evaluación sintética 2026",
+          payrollEntryId: 1,
+          status: "Draft",
+          objectiveScore: null,
+          competencyScore: null,
+          salaryBaseSnapshot: 1000,
+          categoryLabel: "Administrativo",
+          finalizedAtUtc: null,
+          objectives: [
+            {
+              id: 20,
+              name: "Objetivo sintético",
+              weight: 200,
+              tasks: [
+                {
+                  id: 30,
+                  objectiveId: 20,
+                  description: "Tarea sintética",
+                  quality: null,
+                  startDate: null,
+                  dueDate: null,
+                  achievedPercent: 60,
+                  evaluatedOpinion: null,
+                  supervisorOpinion: null,
+                  improvementPlan: null,
+                  revisions: [
+                    { id: 1, sequence: 1, reviewDate: "2026-01-10", comment: "Revisión 1" },
+                  ],
+                },
+              ],
+            },
+          ],
+          competencies: [{ id: 40, name: "Competencia sintética", weight: 200, rango: null }],
+        });
+      }),
+    );
+
+    const { container } = renderPage(<OperationsPage />);
+    await screen.findByRole("table", { name: "Entradas de nómina y factor derivado" });
+    await user.selectOptions(screen.getByLabelText(/^Evaluación$/), "1");
+    await screen.findByLabelText(/Tarea a editar/);
+    await user.selectOptions(screen.getByLabelText(/Tarea a editar/), "30");
+    await user.clear(screen.getByLabelText(/Porcentaje logrado/));
+    await user.type(screen.getByLabelText(/Porcentaje logrado/), "60");
+    fireEvent.change(screen.getByLabelText(/Fecha de la revisión 1/), {
+      target: { value: "2026-01-10" },
+    });
+    await user.type(screen.getByLabelText(/Comentario de la revisión 1/), "Revisión 1");
+    await user.click(screen.getByRole("button", { name: "Guardar tarea" }));
+
+    expect(await screen.findByText("Tarea actualizada con sus revisiones.")).toBeInTheDocument();
+    expect(body).toMatchObject({
+      description: "Tarea sintética",
+      achievedPercent: 60,
+    });
+    const revisions = (body! as { revisions: unknown[] }).revisions;
+    expect(revisions).toHaveLength(3);
+    expect(revisions).toContainEqual({
+      sequence: 1,
+      reviewDate: "2026-01-10",
+      comment: "Revisión 1",
+    });
+    expect((await runAxe(container)).violations).toEqual([]);
   });
 
   it("derives benefit totals on the server and never sends them", async () => {
