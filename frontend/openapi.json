@@ -2799,6 +2799,63 @@
         }
       }
     },
+    "/api/v1/quartiles/{periodId}": {
+      "get": {
+        "tags": [
+          "ApiV1Domain"
+        ],
+        "parameters": [
+          {
+            "name": "periodId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "departmentId",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiQuartileView"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiQuartileView"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiQuartileView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/exports/results/{periodId}": {
       "post": {
         "tags": [
@@ -6171,6 +6228,227 @@
           "endDate": {
             "type": "string",
             "format": "date"
+          }
+        }
+      },
+      "ApiQuartileBucketView": {
+        "required": [
+          "code",
+          "label",
+          "rangeLabel",
+          "ordinal",
+          "count",
+          "percentageOfJobs"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "rangeLabel": {
+            "type": "string"
+          },
+          "ordinal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "format": "int32"
+          },
+          "count": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "format": "int32"
+          },
+          "percentageOfJobs": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "ApiQuartileJobView": {
+        "required": [
+          "jobRoleId",
+          "jobName",
+          "departmentName",
+          "annualPackage",
+          "percentOfMax",
+          "bucketCode",
+          "bucketLabel",
+          "nullReason"
+        ],
+        "type": "object",
+        "properties": {
+          "jobRoleId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "format": "int64"
+          },
+          "jobName": {
+            "type": "string"
+          },
+          "departmentName": {
+            "type": "string"
+          },
+          "annualPackage": {
+            "type": "string"
+          },
+          "percentOfMax": {
+            "type": "string",
+            "nullable": true
+          },
+          "bucketCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "bucketLabel": {
+            "type": "string",
+            "nullable": true
+          },
+          "nullReason": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "ApiQuartileView": {
+        "required": [
+          "periodId",
+          "periodName",
+          "currency",
+          "asOfDate",
+          "departmentId",
+          "departmentName",
+          "maxAnnualPackage",
+          "jobCount",
+          "classifiedCount",
+          "nullReason",
+          "disclaimer",
+          "notes",
+          "buckets",
+          "jobs"
+        ],
+        "type": "object",
+        "properties": {
+          "periodId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "format": "int64"
+          },
+          "periodName": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "asOfDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "departmentId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "enum": [
+                  null
+                ],
+                "nullable": true
+              }
+            ],
+            "format": "int64",
+            "nullable": true
+          },
+          "departmentName": {
+            "type": "string",
+            "nullable": true
+          },
+          "maxAnnualPackage": {
+            "type": "string",
+            "nullable": true
+          },
+          "jobCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "format": "int32"
+          },
+          "classifiedCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "format": "int32"
+          },
+          "nullReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "disclaimer": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "buckets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApiQuartileBucketView"
+            }
+          },
+          "jobs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApiQuartileJobView"
+            }
           }
         }
       },

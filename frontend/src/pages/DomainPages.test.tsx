@@ -64,7 +64,79 @@ describe("F3 domain pages", () => {
       screen.getByRole("table", { name: /Catálogo aprobado de indicadores/ }),
     ).toBeInTheDocument();
     expect(screen.getByRole("rowheader", { name: "Dotación" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("table", { name: /Distribución de cargos por cuartil/ }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("rowheader", { name: "Cuartil 4" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Cuartil 1: 1 de 4 cargos" })).toBeInTheDocument();
+    expect(screen.getByText("100.00 %")).toBeInTheDocument();
+    expect(screen.queryByText(/percentil/i)).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Exportar CSV" })).toBeInTheDocument();
+    expect((await runAxe(container)).violations).toEqual([]);
+  });
+
+  it("renders explicit empty quartile buckets without inventing a distribution", async () => {
+    server.use(
+      http.get("*/api/v1/quartiles/:periodId", () =>
+        HttpResponse.json({
+          periodId: 1,
+          periodName: "Nómina sintética 2026",
+          currency: "VEF",
+          asOfDate: "2026-12-31",
+          departmentId: null,
+          departmentName: null,
+          maxAnnualPackage: null,
+          jobCount: 0,
+          classifiedCount: 0,
+          nullReason: "no_jobs",
+          disclaimer: "Los cuartiles son fracciones del paquete anual máximo del alcance consultado.",
+          notes: [],
+          buckets: [
+            {
+              code: "quartile_1",
+              label: "Cuartil 1",
+              rangeLabel: "0 % a menos de 25 % del máximo",
+              ordinal: 1,
+              count: 0,
+              percentageOfJobs: null,
+            },
+            {
+              code: "quartile_2",
+              label: "Cuartil 2",
+              rangeLabel: "25 % a menos de 50 % del máximo",
+              ordinal: 2,
+              count: 0,
+              percentageOfJobs: null,
+            },
+            {
+              code: "quartile_3",
+              label: "Cuartil 3",
+              rangeLabel: "50 % a menos de 75 % del máximo",
+              ordinal: 3,
+              count: 0,
+              percentageOfJobs: null,
+            },
+            {
+              code: "quartile_4",
+              label: "Cuartil 4",
+              rangeLabel: "75 % a 100 % del máximo (incluye el máximo)",
+              ordinal: 4,
+              count: 0,
+              percentageOfJobs: null,
+            },
+          ],
+          jobs: [],
+        }),
+      ),
+    );
+
+    const { container } = renderPage(<ResultsPage />);
+
+    expect(await screen.findByText(/no tiene filas de nómina para el alcance/)).toBeInTheDocument();
+    expect(
+      screen.getByRole("table", { name: /Distribución de cargos por cuartil/ }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("table", { name: /Cargos y su cuartil/ })).not.toBeInTheDocument();
     expect((await runAxe(container)).violations).toEqual([]);
   });
 

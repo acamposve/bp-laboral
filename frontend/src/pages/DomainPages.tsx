@@ -12,6 +12,7 @@ import {
 } from "../components/domain/BandsResultsPanels";
 import { ExportCsvButton } from "../components/domain/ExportCsvButton";
 import { IndicatorTable } from "../components/domain/IndicatorTable";
+import { QuartileTable } from "../components/domain/QuartileTable";
 import {
   DepartmentPanel,
   DescriptionPanel,
@@ -36,6 +37,7 @@ import {
   getValuations,
 } from "../api/domain";
 import { getIndicators } from "../api/indicators";
+import { getQuartiles } from "../api/quartiles";
 import type { SalaryBandRow } from "../api/domain";
 import { useSession } from "../session/SessionContext";
 import { money } from "../lib/format";
@@ -248,6 +250,10 @@ export function ResultsPage() {
     () => (periodId ? getIndicators(periodId) : Promise.resolve(null)),
     [periodId],
   );
+  const quartiles = useDomainData(
+    () => (periodId ? getQuartiles(periodId) : Promise.resolve(null)),
+    [periodId],
+  );
   return (
     <section aria-labelledby="resultados-titulo">
       <PageHeader
@@ -256,8 +262,8 @@ export function ResultsPage() {
       />
       <ReadOnlyBanner />
       <DataState
-        loading={periods.loading || result.loading || indicators.loading}
-        error={periods.error ?? result.error ?? indicators.error}
+        loading={periods.loading || result.loading || indicators.loading || quartiles.loading}
+        error={periods.error ?? result.error ?? indicators.error ?? quartiles.error}
         empty={!periods.loading && !result.loading && !result.data}
       />
       {result.data ? (
@@ -296,6 +302,7 @@ export function ResultsPage() {
             </tbody>
           </table>
           {indicators.data ? <IndicatorTable view={indicators.data} /> : null}
+          {quartiles.data ? <QuartileTable view={quartiles.data} /> : null}
           {periodId ? <ExportCsvButton kind="results" periodId={periodId} /> : null}
           {periodId ? (
             <ResultInputsPanel
