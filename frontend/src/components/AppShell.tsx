@@ -2,6 +2,57 @@ import { Link, NavLink, Outlet } from "react-router";
 
 import { useSession } from "../session/SessionContext";
 
+type NavItem = { to: string; label: string };
+
+const workItems: NavItem[] = [
+  { to: "/panel", label: "Panel" },
+  { to: "/estructura", label: "Estructura" },
+  { to: "/valoracion", label: "Valoración" },
+  { to: "/bandas", label: "Bandas" },
+  { to: "/resultados", label: "Resultados" },
+  { to: "/operaciones", label: "Operaciones" },
+  { to: "/beneficios", label: "Beneficios" },
+  { to: "/desempeno", label: "Desempeño" },
+];
+
+const organizationItems: NavItem[] = [
+  { to: "/empresa", label: "Empresa" },
+  { to: "/administracion", label: "Administración" },
+  { to: "/catalogos", label: "Catálogos" },
+  { to: "/documentos", label: "Documentos" },
+  { to: "/importaciones", label: "Importaciones" },
+];
+
+const accountItems: NavItem[] = [
+  { to: "/tenant", label: "Contexto" },
+  { to: "/cuenta", label: "Mi cuenta" },
+  { to: "/privacidad", label: "Privacidad" },
+];
+
+function navLinkClassName({ isActive }: { isActive: boolean }): string {
+  return isActive ? "app-nav-link is-active" : "app-nav-link";
+}
+
+function NavList({ items }: { items: NavItem[] }) {
+  return (
+    <>
+      {items.map((item) => (
+        <li key={item.to}>
+          <NavLink to={item.to} className={navLinkClassName}>
+            {item.label}
+          </NavLink>
+        </li>
+      ))}
+    </>
+  );
+}
+
+/**
+ * Workbench shell (A-004). The anonymous state keeps the navigation deliberately short: the
+ * dashboard, the privacy note and the sign-in action are the only useful destinations before a
+ * session exists. Once authenticated, the rail groups the day-to-day work, the organization
+ * administration and the account.
+ */
 export function AppShell() {
   const { session, signOut } = useSession();
 
@@ -11,76 +62,56 @@ export function AppShell() {
         Saltar al contenido principal
       </a>
       <header className="app-header">
-        <Link to="/" className="panel-title" style={{ textDecoration: "none", color: "inherit" }}>
-          BPlaboral
-        </Link>
-        <nav aria-label="Navegación principal">
-          <ul style={{ display: "flex", gap: "1rem", listStyle: "none", margin: 0, padding: 0 }}>
-            <li>
-              <NavLink to="/panel">Panel</NavLink>
-            </li>
-            <li>
-              <NavLink to="/tenant">Contexto</NavLink>
-            </li>
-            <li>
-              <NavLink to="/estructura">Estructura</NavLink>
-            </li>
-            <li>
-              <NavLink to="/valoracion">Valoración</NavLink>
-            </li>
-            <li>
-              <NavLink to="/bandas">Bandas</NavLink>
-            </li>
-            <li>
-              <NavLink to="/resultados">Resultados</NavLink>
-            </li>
-            <li>
-              <NavLink to="/operaciones">Operaciones</NavLink>
-            </li>
-            <li>
-              <NavLink to="/beneficios">Beneficios</NavLink>
-            </li>
-            <li>
-              <NavLink to="/desempeno">Desempeño</NavLink>
-            </li>
-            <li>
-              <NavLink to="/empresa">Empresa</NavLink>
-            </li>
-            <li>
-              <NavLink to="/administracion">Administración</NavLink>
-            </li>
-            {/* R-83 read/manage policies are PlatformAdminOnly: the entry is shown only to the
-                role the server authorizes, so a customer never lands on a denied screen. */}
-            {session?.tenant.isPlatformAdmin ? (
-              <li>
-                <NavLink to="/referencia">Referencia</NavLink>
-              </li>
-            ) : null}
-            <li>
-              <NavLink to="/catalogos">Catálogos</NavLink>
-            </li>
-            <li>
-              <NavLink to="/documentos">Documentos</NavLink>
-            </li>
-            <li>
-              <NavLink to="/importaciones">Importaciones</NavLink>
-            </li>
-            <li>
-              <NavLink to="/cuenta">Mi cuenta</NavLink>
-            </li>
-            <li>
-              <NavLink to="/privacidad">Privacidad</NavLink>
-            </li>
-            {!session ? (
-              <li>
-                <NavLink to="/sesion">Sesión</NavLink>
-              </li>
-            ) : (
-              <li>
-                <button type="button" className="button" onClick={() => void signOut()}>
+        <div className="app-header-inner">
+          <Link to="/panel" className="brand">
+            <span className="brand-mark" aria-hidden="true">
+              BP
+            </span>
+            <span>
+              <span className="brand-name">BPlaboral</span>
+              <span className="brand-sub">Mesa de trabajo</span>
+            </span>
+          </Link>
+          <div className="app-header-actions">
+            {session ? (
+              <>
+                <span className="tenant-chip">
+                  Tenant {session.tenant.tenantId ?? "—"}
+                </span>
+                <button
+                  type="button"
+                  className="button button-ghost button-sm"
+                  onClick={() => void signOut()}
+                >
                   Cerrar sesión
                 </button>
-              </li>
+              </>
+            ) : (
+              <Link to="/sesion" className="button button-sm">
+                Iniciar sesión
+              </Link>
+            )}
+          </div>
+        </div>
+        <nav aria-label="Navegación principal" className="app-nav">
+          <ul className="app-nav-list">
+            {session ? (
+              <>
+                <NavList items={workItems} />
+                <li className="app-nav-divider" aria-hidden="true" />
+                <NavList items={organizationItems} />
+                <li className="app-nav-divider" aria-hidden="true" />
+                <NavList items={accountItems} />
+                {session.tenant.isPlatformAdmin ? (
+                  <li>
+                    <NavLink to="/referencia" className={navLinkClassName}>
+                      Referencia
+                    </NavLink>
+                  </li>
+                ) : null}
+              </>
+            ) : (
+              <NavList items={[{ to: "/panel", label: "Panel" }, ...accountItems.slice(-1)]} />
             )}
           </ul>
         </nav>

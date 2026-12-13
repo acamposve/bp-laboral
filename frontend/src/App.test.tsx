@@ -37,6 +37,14 @@ describe("App shell (F1)", () => {
     expect(screen.getByRole("button", { name: "Ingresar" })).toBeInTheDocument();
   });
 
+  it("renders no inline style attributes (CSP style-src 'self')", () => {
+    const { container } = renderApp("/sesion");
+
+    // A-004 keeps the CSP at style-src 'self': layout must come from the stylesheet, never
+    // from a style attribute that the browser would refuse to apply in production.
+    expect(container.querySelectorAll("[style]")).toHaveLength(0);
+  });
+
   it("renders the tenant context empty state", async () => {
     renderApp("/tenant");
 

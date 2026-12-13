@@ -263,7 +263,7 @@ export function AccountPage() {
 export function CompanyPage() {
   const { data, loading, error, reload } = useDomainData(getCompany);
   const scales = data?.scales ?? [];
-  const empty = !loading && !error && (data === null || scales.length === 0);
+  const empty = !loading && !error && data === null;
   return (
     <>
       <PageHeader
