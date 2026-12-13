@@ -303,6 +303,66 @@ public sealed class ApiV1DomainController : ControllerBase
         return this.Ok(ApiDomainProjections.Indicators(result.View));
     }
 
+    /// <summary>
+    /// T3-11: approved quartile buckets for one payroll period. The tenant is resolved from
+    /// claims, reference/test tenants are refused, and the optional department is validated inside
+    /// the active tenant so a maximum never leaks across scope. Both Results.Read and Payroll.Read
+    /// are required; this is a read, so no antiforgery token applies.
+    /// </summary>
+    [HttpGet("quartiles/{periodId:long}")]
+    [Authorize(Policy = AuthorizationPolicies.ResultsRead)]
+    [Authorize(Policy = AuthorizationPolicies.PayrollRead)]
+    [ProducesResponseType(typeof(ApiQuartileView), StatusCodes.Status200OK)]
+    public async Task<ActionResult<ApiQuartileView>> Quartiles(
+        long periodId,
+        [FromQuery] long? departmentId,
+        CancellationToken cancellationToken)
+    {
+        IQuartileService? service = this.services.GetService<IQuartileService>();
+        if (service is null) return this.ServiceUnavailable();
+
+        QuartileResult result = await service.GetAsync(periodId, departmentId, cancellationToken);
+        if (result.Outcome != QuartileOutcome.Success || result.View is null)
+        {
+            return result.Outcome switch
+            {
+                QuartileOutcome.NotAuthenticated => this.QuartileProblem(
+                    StatusCodes.Status401Unauthorized,
+                    "No autenticado",
+                    "La consulta requiere una sesión válida.",
+                    "quartile_not_authenticated"),
+                QuartileOutcome.ReferenceTenant => this.QuartileProblem(
+                    StatusCodes.Status403Forbidden,
+                    "Tenant de referencia",
+                    "El tenant activo es de referencia y no admite esta consulta.",
+                    "quartile_reference_tenant"),
+                QuartileOutcome.DepartmentNotFound => this.QuartileProblem(
+                    StatusCodes.Status404NotFound,
+                    "Departamento no encontrado",
+                    "El departamento no existe en el tenant activo.",
+                    "quartile_department_not_found"),
+                _ => this.QuartileProblem(
+                    StatusCodes.Status404NotFound,
+                    "Periodo no encontrado",
+                    "El periodo no existe en el tenant activo o no es de nómina.",
+                    "quartile_period_not_found"),
+            };
+        }
+
+        return this.Ok(ApiDomainProjections.Quartiles(result.View));
+    }
+
+    private ObjectResult QuartileProblem(int status, string title, string detail, string code) =>
+        this.StatusCode(
+            status,
+            new ProblemDetails
+            {
+                Status = status,
+                Title = title,
+                Detail = detail,
+                Extensions = { ["code"] = code },
+            });
+
     private ObjectResult IndicatorProblem(int status, string title, string detail, string code) =>
         this.StatusCode(
             status,

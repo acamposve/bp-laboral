@@ -181,6 +181,40 @@ public sealed record ApiIndicatorView(
     IReadOnlyList<string> Notes,
     IReadOnlyList<ApiIndicatorItemView> Items);
 
+public sealed record ApiQuartileBucketView(
+    string Code,
+    string Label,
+    string RangeLabel,
+    int Ordinal,
+    int Count,
+    string? PercentageOfJobs);
+
+public sealed record ApiQuartileJobView(
+    long JobRoleId,
+    string JobName,
+    string DepartmentName,
+    string AnnualPackage,
+    string? PercentOfMax,
+    string? BucketCode,
+    string? BucketLabel,
+    string? NullReason);
+
+public sealed record ApiQuartileView(
+    long PeriodId,
+    string PeriodName,
+    string Currency,
+    DateOnly AsOfDate,
+    long? DepartmentId,
+    string? DepartmentName,
+    string? MaxAnnualPackage,
+    int JobCount,
+    int ClassifiedCount,
+    string? NullReason,
+    string Disclaimer,
+    IReadOnlyList<string> Notes,
+    IReadOnlyList<ApiQuartileBucketView> Buckets,
+    IReadOnlyList<ApiQuartileJobView> Jobs);
+
 /// <summary>
 /// One projection per contract shape, shared by the read and the write surface: a mutation
 /// answers with exactly the body of its matching <c>GET</c>, so the SPA re-renders from server
@@ -247,6 +281,41 @@ public static class ApiDomainProjections
                 item.Definition,
                 item.NullPolicy,
                 item.Rounding)).ToArray());
+    }
+
+    /// <summary>Approved T3-11 quartile buckets for one payroll period and optional department scope.</summary>
+    public static ApiQuartileView Quartiles(QuartileView view)
+    {
+        ArgumentNullException.ThrowIfNull(view);
+        return new ApiQuartileView(
+            view.PeriodId,
+            view.PeriodName,
+            view.Currency,
+            view.AsOfDate,
+            view.DepartmentId,
+            view.DepartmentName,
+            view.MaxAnnualPackage,
+            view.JobCount,
+            view.ClassifiedCount,
+            view.NullReason,
+            view.Disclaimer,
+            view.Notes,
+            view.Buckets.Select(bucket => new ApiQuartileBucketView(
+                bucket.Code,
+                bucket.Label,
+                bucket.RangeLabel,
+                bucket.Ordinal,
+                bucket.Count,
+                bucket.PercentageOfJobs)).ToArray(),
+            view.Jobs.Select(job => new ApiQuartileJobView(
+                job.JobRoleId,
+                job.JobName,
+                job.DepartmentName,
+                job.AnnualPackage,
+                job.PercentOfMax,
+                job.BucketCode,
+                job.BucketLabel,
+                job.NullReason)).ToArray());
     }
 
     public static ApiCompensationResultView Results(CompensationResult result)

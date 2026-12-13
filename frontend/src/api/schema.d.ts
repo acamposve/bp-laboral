@@ -2341,6 +2341,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/quartiles/{periodId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    departmentId?: number | string;
+                };
+                header?: never;
+                path: {
+                    periodId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ApiQuartileView"];
+                        "application/json": components["schemas"]["ApiQuartileView"];
+                        "text/json": components["schemas"]["ApiQuartileView"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/exports/results/{periodId}": {
         parameters: {
             query?: never;
@@ -3692,6 +3733,48 @@ export interface components {
             startDate: string;
             /** Format: date */
             endDate: string;
+        };
+        ApiQuartileBucketView: {
+            code: string;
+            label: string;
+            rangeLabel: string;
+            /** Format: int32 */
+            ordinal: number | string;
+            /** Format: int32 */
+            count: number | string;
+            percentageOfJobs: string | null;
+        };
+        ApiQuartileJobView: {
+            /** Format: int64 */
+            jobRoleId: number | string;
+            jobName: string;
+            departmentName: string;
+            annualPackage: string;
+            percentOfMax: string | null;
+            bucketCode: string | null;
+            bucketLabel: string | null;
+            nullReason: string | null;
+        };
+        ApiQuartileView: {
+            /** Format: int64 */
+            periodId: number | string;
+            periodName: string;
+            currency: string;
+            /** Format: date */
+            asOfDate: string;
+            /** Format: int64 */
+            departmentId: (number | string | (null)) | null;
+            departmentName: string | null;
+            maxAnnualPackage: string | null;
+            /** Format: int32 */
+            jobCount: number | string;
+            /** Format: int32 */
+            classifiedCount: number | string;
+            nullReason: string | null;
+            disclaimer: string;
+            notes: string[];
+            buckets: components["schemas"]["ApiQuartileBucketView"][];
+            jobs: components["schemas"]["ApiQuartileJobView"][];
         };
         ApiRateCompetencyRequest: {
             /** Format: int32 */
