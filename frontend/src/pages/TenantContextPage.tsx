@@ -1,4 +1,8 @@
+import Typography from "@mui/material/Typography";
+
 import { Banner, EmptyState, Loading } from "../components/Status";
+import { DetailList } from "../components/ui/DetailList";
+import { PanelCard } from "../components/ui/PanelCard";
 import { useSession } from "../session/SessionContext";
 
 export function TenantContextPage() {
@@ -6,11 +10,10 @@ export function TenantContextPage() {
 
   return (
     <section aria-labelledby="tenant-titulo">
-      <h1 id="tenant-titulo" tabIndex={-1}>
+      <Typography variant="h1" component="h1" id="tenant-titulo" tabIndex={-1} sx={{ mb: 2 }}>
         Contexto de empresa
-      </h1>
-      <div className="panel">
-        <h2 className="panel-title">Tenant activo</h2>
+      </Typography>
+      <PanelCard title="Tenant activo">
         {loading ? <Loading label="Consultando el tenant activo…" /> : null}
         {!loading && !session ? (
           <EmptyState
@@ -25,19 +28,20 @@ export function TenantContextPage() {
                 ? "Contexto de referencia/prueba: solo lectura. Los tenants 83/0/1 no son tenants operativos."
                 : "El tenant activo lo resuelve el backend desde la sesión; el navegador no puede seleccionarlo."}
             </Banner>
-            <dl>
-              <dt>Identificador</dt>
-              <dd>{session.tenant.tenantId ?? "—"}</dd>
-              <dt>Tipo</dt>
-              <dd>{session.tenant.kind ?? "—"}</dd>
-              <dt>Administrador de plataforma</dt>
-              <dd>{session.tenant.isPlatformAdmin ? "Sí" : "No"}</dd>
-              <dt>Solo lectura</dt>
-              <dd>{session.tenant.isReadOnly ? "Sí" : "No"}</dd>
-            </dl>
+            <DetailList
+              items={[
+                { label: "Identificador", value: session.tenant.tenantId ?? "—" },
+                { label: "Tipo", value: session.tenant.kind ?? "—" },
+                {
+                  label: "Administrador de plataforma",
+                  value: session.tenant.isPlatformAdmin ? "Sí" : "No",
+                },
+                { label: "Solo lectura", value: session.tenant.isReadOnly ? "Sí" : "No" },
+              ]}
+            />
           </>
         ) : null}
-      </div>
+      </PanelCard>
     </section>
   );
 }

@@ -1,8 +1,15 @@
 import { useId } from "react";
 
+import Checkbox from "@mui/material/Checkbox";
+import FormControlLabel from "@mui/material/FormControlLabel";
+import MuiTextField from "@mui/material/TextField";
+import Typography from "@mui/material/Typography";
+
 import type { ReactNode } from "react";
 
 type BaseFieldProps = {
+  id?: string;
+  name?: string;
   label: string;
   hint?: string;
   error?: string;
@@ -10,46 +17,57 @@ type BaseFieldProps = {
   disabled?: boolean;
 };
 
-function describedBy(id: string, hint?: string, error?: string): string | undefined {
-  const ids = [hint ? `${id}-hint` : null, error ? `${id}-error` : null].filter(Boolean);
-  return ids.length > 0 ? ids.join(" ") : undefined;
-}
+type SlotProps = {
+  htmlInput?: Record<string, unknown>;
+  inputLabel?: Record<string, unknown>;
+  formHelperText?: { role?: "alert" };
+  select?: Record<string, unknown>;
+};
 
 /**
- * Accessible field scaffold (WCAG 2.2 AA §6): an explicit `<label for>`, a hint and an error
- * message both referenced through `aria-describedby`, and `aria-invalid` on the control. The
- * visible error also carries `role="alert"` so it is announced without moving focus.
+ * Shared MUI TextField contract. The hint/error are rendered by MUI's helper text; when the field
+ * is invalid the helper text gets `role="alert"` so the error is announced without moving focus.
+ * `required` is applied to the native control without MUI's visual asterisk, which keeps the label
+ * text and its accessible name exactly as the existing screens and tests expect.
  */
-function FieldShell({
-  id,
+function useCommonProps({
+  id: explicitId,
+  name,
   label,
   hint,
   error,
   required,
-  children,
-}: BaseFieldProps & { id: string; children: ReactNode }) {
-  return (
-    <div className="field">
-      <label className="field-label" htmlFor={id}>
-        {label}
-        {required ? <span aria-hidden="true"> *</span> : null}
-      </label>
-      {hint ? (
-        <p className="field-hint" id={`${id}-hint`}>
-          {hint}
-        </p>
-      ) : null}
-      {children}
-      {error ? (
-        <p className="field-error" id={`${id}-error`} role="alert">
-          {error}
-        </p>
-      ) : null}
-    </div>
-  );
+  disabled,
+}: BaseFieldProps): {
+  textFieldProps: Record<string, unknown>;
+  slotProps: SlotProps;
+} {
+  const generatedId = useId();
+  const id = explicitId ?? generatedId;
+  return {
+    textFieldProps: {
+      id,
+      name,
+      label,
+      fullWidth: true,
+      margin: "dense" as const,
+      error: Boolean(error),
+      helperText: error ?? hint,
+      disabled,
+    },
+    slotProps: {
+      htmlInput: {
+        required: Boolean(required),
+        "aria-required": required || undefined,
+      },
+      formHelperText: error ? { role: "alert" } : {},
+    },
+  };
 }
 
 export function TextField({
+  id,
+  name,
   label,
   value,
   onChange,
@@ -67,24 +85,31 @@ export function TextField({
   maxLength?: number;
   autoComplete?: string;
 }) {
-  const id = useId();
+  const { textFieldProps, slotProps } = useCommonProps({
+    id,
+    name,
+    label,
+    hint,
+    error,
+    required,
+    disabled,
+  });
   return (
-    <FieldShell id={id} label={label} hint={hint} error={error} required={required}>
-      <input
-        id={id}
-        className="text-input"
-        type={type}
-        value={value}
-        maxLength={maxLength}
-        autoComplete={autoComplete}
-        required={required}
-        aria-required={required}
-        disabled={disabled}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy(id, hint, error)}
-        onChange={(event) => onChange(event.target.value)}
-      />
-    </FieldShell>
+    <MuiTextField
+      {...textFieldProps}
+      type={type}
+      value={value}
+      slotProps={{
+        ...slotProps,
+        htmlInput: {
+          ...slotProps.htmlInput,
+          maxLength,
+          autoComplete,
+        },
+        inputLabel: type === "date" ? { shrink: true } : undefined,
+      }}
+      onChange={(event) => onChange(event.target.value)}
+    />
   );
 }
 
@@ -94,6 +119,8 @@ export function TextField({
  * one so password managers behave.
  */
 export function PasswordField({
+  id,
+  name,
   label,
   value,
   onChange,
@@ -107,27 +134,32 @@ export function PasswordField({
   onChange: (value: string) => void;
   autoComplete?: "current-password" | "new-password";
 }) {
-  const id = useId();
+  const { textFieldProps, slotProps } = useCommonProps({
+    id,
+    name,
+    label,
+    hint,
+    error,
+    required,
+    disabled,
+  });
   return (
-    <FieldShell id={id} label={label} hint={hint} error={error} required={required}>
-      <input
-        id={id}
-        className="text-input"
-        type="password"
-        value={value}
-        autoComplete={autoComplete}
-        required={required}
-        aria-required={required}
-        disabled={disabled}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy(id, hint, error)}
-        onChange={(event) => onChange(event.target.value)}
-      />
-    </FieldShell>
+    <MuiTextField
+      {...textFieldProps}
+      type="password"
+      value={value}
+      slotProps={{
+        ...slotProps,
+        htmlInput: { ...slotProps.htmlInput, autoComplete },
+      }}
+      onChange={(event) => onChange(event.target.value)}
+    />
   );
 }
 
 export function NumberField({
+  id,
+  name,
   label,
   value,
   onChange,
@@ -145,30 +177,39 @@ export function NumberField({
   max?: number;
   step?: string;
 }) {
-  const id = useId();
+  const { textFieldProps, slotProps } = useCommonProps({
+    id,
+    name,
+    label,
+    hint,
+    error,
+    required,
+    disabled,
+  });
   return (
-    <FieldShell id={id} label={label} hint={hint} error={error} required={required}>
-      <input
-        id={id}
-        className="text-input"
-        type="number"
-        inputMode="decimal"
-        value={value}
-        min={min}
-        max={max}
-        step={step ?? "any"}
-        required={required}
-        aria-required={required}
-        disabled={disabled}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy(id, hint, error)}
-        onChange={(event) => onChange(event.target.value)}
-      />
-    </FieldShell>
+    <MuiTextField
+      {...textFieldProps}
+      type="number"
+      value={value}
+      slotProps={{
+        ...slotProps,
+        htmlInput: {
+          ...slotProps.htmlInput,
+          inputMode: "decimal",
+          min,
+          max,
+          step: step ?? "any",
+        },
+        inputLabel: { shrink: true },
+      }}
+      onChange={(event) => onChange(event.target.value)}
+    />
   );
 }
 
 export function SelectField({
+  id,
+  name,
   label,
   value,
   onChange,
@@ -182,27 +223,135 @@ export function SelectField({
   onChange: (value: string) => void;
   options: ReadonlyArray<{ value: string; label: string }>;
 }) {
-  const id = useId();
+  const { textFieldProps, slotProps } = useCommonProps({
+    id,
+    name,
+    label,
+    hint,
+    error,
+    required,
+    disabled,
+  });
   return (
-    <FieldShell id={id} label={label} hint={hint} error={error} required={required}>
-      <select
-        id={id}
-        className="text-input"
-        value={value}
-        required={required}
-        aria-required={required}
-        disabled={disabled}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy(id, hint, error)}
-        onChange={(event) => onChange(event.target.value)}
-      >
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-    </FieldShell>
+    <MuiTextField
+      {...textFieldProps}
+      select
+      value={value}
+      slotProps={{
+        ...slotProps,
+        inputLabel: { shrink: true },
+        select: {
+          native: true,
+          inputProps: {
+            required: Boolean(required),
+            "aria-required": required || undefined,
+          },
+        },
+      }}
+      onChange={(event) => onChange(event.target.value)}
+    >
+      {options.map((option) => (
+        <option key={option.value} value={option.value}>
+          {option.label}
+        </option>
+      ))}
+    </MuiTextField>
+  );
+}
+
+export function TextAreaField({
+  id,
+  name,
+  label,
+  value,
+  onChange,
+  hint,
+  error,
+  required,
+  disabled,
+  rows = 3,
+  maxLength,
+}: BaseFieldProps & {
+  value: string;
+  onChange: (value: string) => void;
+  rows?: number;
+  maxLength?: number;
+}) {
+  const { textFieldProps, slotProps } = useCommonProps({
+    id,
+    name,
+    label,
+    hint,
+    error,
+    required,
+    disabled,
+  });
+  return (
+    <MuiTextField
+      {...textFieldProps}
+      multiline
+      minRows={rows}
+      value={value}
+      slotProps={{
+        ...slotProps,
+        htmlInput: { ...slotProps.htmlInput, maxLength },
+        inputLabel: { shrink: true },
+      }}
+      onChange={(event) => onChange(event.target.value)}
+    />
+  );
+}
+
+export function CheckboxField({
+  label,
+  checked,
+  onChange,
+  hint,
+  error,
+  disabled,
+}: {
+  label: ReactNode;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  hint?: string;
+  error?: string;
+  disabled?: boolean;
+}) {
+  const id = useId();
+  const hintId = hint ? `${id}-hint` : undefined;
+  const errorId = error ? `${id}-error` : undefined;
+  const describedBy = [hintId, errorId].filter(Boolean).join(" ") || undefined;
+  return (
+    <div>
+      <FormControlLabel
+        control={
+          <Checkbox
+            id={id}
+            checked={checked}
+            disabled={disabled}
+            onChange={(event) => onChange(event.target.checked)}
+            slotProps={{ input: { "aria-describedby": describedBy } }}
+          />
+        }
+        label={label}
+      />
+      {hint ? (
+        <Typography id={hintId} variant="caption" color="text.secondary" sx={{ display: "block" }}>
+          {hint}
+        </Typography>
+      ) : null}
+      {error ? (
+        <Typography
+          id={errorId}
+          variant="caption"
+          color="error"
+          role="alert"
+          sx={{ display: "block" }}
+        >
+          {error}
+        </Typography>
+      ) : null}
+    </div>
   );
 }
 

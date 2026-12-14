@@ -1,6 +1,9 @@
+import { Hint } from "../components/ui/Text";
+import { Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from "@mui/material";
 import { useState } from "react";
 
 import { Banner, Loading } from "../components/Status";
+import { DetailList } from "../components/ui/DetailList";
 import { DataState, PageHeader, Section, useDomainData } from "../components/domain/DomainUI";
 import { EmailChangePanel, PasswordChangePanel } from "../components/domain/AccountPanels";
 import {
@@ -127,51 +130,67 @@ function AccountSummary({ session }: { session: ApiSession }) {
   return (
     <>
       <Section title="Datos de la sesión">
-        <dl>
-          <dt>Identidad</dt>
-          <dd>{session.identity.displayName}</dd>
-          <dt>Identificador de la identidad</dt>
-          <dd>{String(session.identity.userId)}</dd>
-          <dt>Roles</dt>
-          <dd>
-            {session.identity.roles.length > 0
-              ? session.identity.roles.join(", ")
-              : "Sin roles asignados"}
-          </dd>
-          <dt>Tenant</dt>
-          <dd>
-            {session.tenant.tenantId === null ? "No aplica" : String(session.tenant.tenantId)}
-          </dd>
-          <dt>Tipo de tenant</dt>
-          <dd>
-            {session.tenant.kind === null
-              ? "No definido"
-              : label(TENANT_KIND_LABELS, session.tenant.kind)}
-          </dd>
-          <dt>Contexto de referencia (solo lectura)</dt>
-          <dd>{readOnly ? "Sí" : "No"}</dd>
-        </dl>
+        <DetailList
+          items={[
+            { label: "Identidad", value: session.identity.displayName },
+            {
+              label: "Identificador de la identidad",
+              value: String(session.identity.userId),
+            },
+            {
+              label: "Roles",
+              value:
+                session.identity.roles.length > 0
+                  ? session.identity.roles.join(", ")
+                  : "Sin roles asignados",
+            },
+            {
+              label: "Tenant",
+              value:
+                session.tenant.tenantId === null ? "No aplica" : String(session.tenant.tenantId),
+            },
+            {
+              label: "Tipo de tenant",
+              value:
+                session.tenant.kind === null
+                  ? "No definido"
+                  : label(TENANT_KIND_LABELS, session.tenant.kind),
+            },
+            {
+              label: "Contexto de referencia (solo lectura)",
+              value: readOnly ? "Sí" : "No",
+            },
+          ]}
+        />
       </Section>
       <Section title="Permisos efectivos">
-        <table className="data-table">
-          <caption>
-            Permisos efectivos de la sesión; los concede el servidor y aquí solo se muestran.
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col">Permiso</th>
-              <th scope="col">Qué permite</th>
-            </tr>
-          </thead>
-          <tbody>
-            {session.permissions.map((permission) => (
-              <tr key={permission}>
-                <th scope="row">{permission}</th>
-                <td>{describePermission(permission)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <TableContainer sx={{ mb: 2 }}>
+          <Table size="small">
+            <caption>
+              Permisos efectivos de la sesión; los concede el servidor y aquí solo se muestran.
+            </caption>
+            <TableHead>
+              <TableRow>
+                <TableCell component="th" scope="col">
+                  Permiso
+                </TableCell>
+                <TableCell component="th" scope="col">
+                  Qué permite
+                </TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {session.permissions.map((permission) => (
+                <TableRow key={permission}>
+                  <TableCell component="th" scope="row">
+                    {permission}
+                  </TableCell>
+                  <TableCell>{describePermission(permission)}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </TableContainer>
         {session.permissions.length === 0 ? (
           <p role="status">La sesión no tiene permisos asignados.</p>
         ) : null}
@@ -183,25 +202,18 @@ function AccountSummary({ session }: { session: ApiSession }) {
 function ProfileSummary({ profile }: { profile: AccountProfile }) {
   return (
     <Section title="Perfil de la cuenta">
-      <dl>
-        <dt>Correo electrónico</dt>
-        <dd>{profile.email}</dd>
-        <dt>Rol</dt>
-        <dd>{label(ROLE_LABELS, profile.role)}</dd>
-        <dt>Estado</dt>
-        <dd>{label(STATUS_LABELS, profile.status)}</dd>
-        <dt>Cuenta de prueba</dt>
-        <dd>{profile.isTrial ? "Sí" : "No"}</dd>
-        <dt>Fin de la prueba</dt>
-        <dd>{formatDate(profile.trialEndsAtUtc)}</dd>
-        <dt>Tenant</dt>
-        <dd>{String(profile.tenantId)}</dd>
-        <dt>Tipo de tenant</dt>
-        <dd>{label(TENANT_KIND_LABELS, profile.tenantKind)}</dd>
-      </dl>
-      <p className="field-hint">
-        Los valores del perfil los entrega el servidor; esta pantalla solo los muestra.
-      </p>
+      <DetailList
+        items={[
+          { label: "Correo electrónico", value: profile.email },
+          { label: "Rol", value: label(ROLE_LABELS, profile.role) },
+          { label: "Estado", value: label(STATUS_LABELS, profile.status) },
+          { label: "Cuenta de prueba", value: profile.isTrial ? "Sí" : "No" },
+          { label: "Fin de la prueba", value: formatDate(profile.trialEndsAtUtc) },
+          { label: "Tenant", value: String(profile.tenantId) },
+          { label: "Tipo de tenant", value: label(TENANT_KIND_LABELS, profile.tenantKind) },
+        ]}
+      />
+      <Hint>Los valores del perfil los entrega el servidor; esta pantalla solo los muestra.</Hint>
     </Section>
   );
 }
@@ -272,53 +284,66 @@ export function CompanyPage() {
       />
       <ReadOnlyBanner />
       <DataState loading={loading} error={error} empty={empty} />
-      {empty ? (
-        <p className="field-hint">La empresa de este tenant todavía no está configurada.</p>
-      ) : null}
+      {empty ? <Hint>La empresa de este tenant todavía no está configurada.</Hint> : null}
       {data ? (
         <Section title="Datos de la empresa">
-          <dl>
-            <dt>Nombre</dt>
-            <dd>{data.name}</dd>
-            <dt>Sectores</dt>
-            <dd>
-              {data.sectors.length > 0 ? data.sectors.join(", ") : "Sin sectores registrados"}
-            </dd>
-            <dt>Productos y servicios</dt>
-            <dd>
-              {data.productServices.length > 0
-                ? data.productServices.join(", ")
-                : "Sin productos ni servicios registrados"}
-            </dd>
-          </dl>
+          <DetailList
+            items={[
+              { label: "Nombre", value: data.name },
+              {
+                label: "Sectores",
+                value:
+                  data.sectors.length > 0 ? data.sectors.join(", ") : "Sin sectores registrados",
+              },
+              {
+                label: "Productos y servicios",
+                value:
+                  data.productServices.length > 0
+                    ? data.productServices.join(", ")
+                    : "Sin productos ni servicios registrados",
+              },
+            ]}
+          />
         </Section>
       ) : null}
       {scales.length > 0 ? (
         <Section title="Escalas salariales">
-          <table className="data-table">
-            <caption>
-              Escalas salariales configuradas para la empresa; tramos y rango de puntos según el
-              servidor.
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col">Categoría</th>
-                <th scope="col">Tramos</th>
-                <th scope="col">Desde</th>
-                <th scope="col">Hasta</th>
-              </tr>
-            </thead>
-            <tbody>
-              {scales.map((scale, index) => (
-                <tr key={`${scale.category}-${index}`}>
-                  <th scope="row">{label(CATEGORY_LABELS, scale.category)}</th>
-                  <td>{String(scale.bandCount)}</td>
-                  <td>{String(scale.fromPoints)}</td>
-                  <td>{String(scale.toPoints)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <TableContainer sx={{ mb: 2 }}>
+            <Table size="small">
+              <caption>
+                Escalas salariales configuradas para la empresa; tramos y rango de puntos según el
+                servidor.
+              </caption>
+              <TableHead>
+                <TableRow>
+                  <TableCell component="th" scope="col">
+                    Categoría
+                  </TableCell>
+                  <TableCell component="th" scope="col">
+                    Tramos
+                  </TableCell>
+                  <TableCell component="th" scope="col">
+                    Desde
+                  </TableCell>
+                  <TableCell component="th" scope="col">
+                    Hasta
+                  </TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {scales.map((scale, index) => (
+                  <TableRow key={`${scale.category}-${index}`}>
+                    <TableCell component="th" scope="row">
+                      {label(CATEGORY_LABELS, scale.category)}
+                    </TableCell>
+                    <TableCell>{String(scale.bandCount)}</TableCell>
+                    <TableCell>{String(scale.fromPoints)}</TableCell>
+                    <TableCell>{String(scale.toPoints)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableContainer>
         </Section>
       ) : null}
       {data ? (
@@ -327,11 +352,11 @@ export function CompanyPage() {
           <CompanyScalePanel profile={data} onChanged={reload} />
         </>
       ) : null}
-      <p className="field-hint">
+      <Hint>
         Limitación conocida: el alta de la empresa (onboarding) y la edición de sectores y productos
         y servicios siguen pendientes porque todavía no existe un comando <code>/api/v1</code> que
         los exponga. El nombre de la empresa y las escalas salariales ya se editan en esta pantalla.
-      </p>
+      </Hint>
     </>
   );
 }
@@ -348,40 +373,54 @@ export function AdministrationPage() {
       <DataState loading={loading} error={error} empty={!loading && !error && rows.length === 0} />
       {rows.length > 0 ? (
         <Section title="Usuarios del tenant">
-          <table className="data-table">
-            <caption>
-              Usuarios del tenant; esta pantalla no muestra contraseñas ni resúmenes de
-              credenciales.
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col">Correo</th>
-                <th scope="col">Rol</th>
-                <th scope="col">Estado</th>
-                <th scope="col">Prueba</th>
-                <th scope="col">Fin de prueba</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={String(row.id)}>
-                  <th scope="row">{row.email}</th>
-                  <td>{label(ROLE_LABELS, row.role)}</td>
-                  <td>{label(STATUS_LABELS, row.status)}</td>
-                  <td>{row.isTrial ? "Sí" : "No"}</td>
-                  <td>{formatDate(row.trialEndsAtUtc)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <TableContainer sx={{ mb: 2 }}>
+            <Table size="small">
+              <caption>
+                Usuarios del tenant; esta pantalla no muestra contraseñas ni resúmenes de
+                credenciales.
+              </caption>
+              <TableHead>
+                <TableRow>
+                  <TableCell component="th" scope="col">
+                    Correo
+                  </TableCell>
+                  <TableCell component="th" scope="col">
+                    Rol
+                  </TableCell>
+                  <TableCell component="th" scope="col">
+                    Estado
+                  </TableCell>
+                  <TableCell component="th" scope="col">
+                    Prueba
+                  </TableCell>
+                  <TableCell component="th" scope="col">
+                    Fin de prueba
+                  </TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {rows.map((row) => (
+                  <TableRow key={String(row.id)}>
+                    <TableCell component="th" scope="row">
+                      {row.email}
+                    </TableCell>
+                    <TableCell>{label(ROLE_LABELS, row.role)}</TableCell>
+                    <TableCell>{label(STATUS_LABELS, row.status)}</TableCell>
+                    <TableCell>{row.isTrial ? "Sí" : "No"}</TableCell>
+                    <TableCell>{formatDate(row.trialEndsAtUtc)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableContainer>
         </Section>
       ) : null}
       <UserAdminPanel users={rows} onChanged={reload} />
-      <p className="field-hint">
+      <Hint>
         Limitación conocida: no hay comando <code>/api/v1</code> para restaurar una cuenta
         desactivada ni para ajustar la vigencia de la prueba. La desactivación no borra el usuario:
         le retira el acceso y conserva el registro para auditoría.
-      </p>
+      </Hint>
     </>
   );
 }
@@ -415,119 +454,165 @@ export function CatalogsPage() {
       {data ? (
         <>
           <Section title="Catálogos compartidos">
-            <table className="data-table">
-              <caption>
-                Catálogos compartidos de solo lectura que el tenant cliente puede consultar como
-                referencia; no se editan desde esta aplicación.
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">Tipo</th>
-                  <th scope="col">Nombre</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.catalogs.map((item) => (
-                  <tr key={String(item.id)}>
-                    <td>{catalogTypeLabel(item.catalogType)}</td>
-                    <th scope="row">{item.name}</th>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <TableContainer sx={{ mb: 2 }}>
+              <Table size="small">
+                <caption>
+                  Catálogos compartidos de solo lectura que el tenant cliente puede consultar como
+                  referencia; no se editan desde esta aplicación.
+                </caption>
+                <TableHead>
+                  <TableRow>
+                    <TableCell component="th" scope="col">
+                      Tipo
+                    </TableCell>
+                    <TableCell component="th" scope="col">
+                      Nombre
+                    </TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {data.catalogs.map((item) => (
+                    <TableRow key={String(item.id)}>
+                      <TableCell>{catalogTypeLabel(item.catalogType)}</TableCell>
+                      <TableCell component="th" scope="row">
+                        {item.name}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
           </Section>
           <Section title="Documentos">
-            <table className="data-table">
-              <caption>
-                Documentos cargados en el tenant, con tamaño en bytes informado por el servidor.
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">Nombre</th>
-                  <th scope="col">Tipo</th>
-                  <th scope="col">Tamaño</th>
-                  <th scope="col">Cargado</th>
-                  <th scope="col">Estado</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.documents.map((entry) => (
-                  <tr key={String(entry.id)}>
-                    <th scope="row">{entry.originalName}</th>
-                    <td>{entry.contentType}</td>
-                    <td>{formatBytes(entry.sizeBytes)}</td>
-                    <td>{formatDate(entry.uploadedAtUtc)}</td>
-                    <td>{entry.isActive ? "Activo" : "Inactivo"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <TableContainer sx={{ mb: 2 }}>
+              <Table size="small">
+                <caption>
+                  Documentos cargados en el tenant, con tamaño en bytes informado por el servidor.
+                </caption>
+                <TableHead>
+                  <TableRow>
+                    <TableCell component="th" scope="col">
+                      Nombre
+                    </TableCell>
+                    <TableCell component="th" scope="col">
+                      Tipo
+                    </TableCell>
+                    <TableCell component="th" scope="col">
+                      Tamaño
+                    </TableCell>
+                    <TableCell component="th" scope="col">
+                      Cargado
+                    </TableCell>
+                    <TableCell component="th" scope="col">
+                      Estado
+                    </TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {data.documents.map((entry) => (
+                    <TableRow key={String(entry.id)}>
+                      <TableCell component="th" scope="row">
+                        {entry.originalName}
+                      </TableCell>
+                      <TableCell>{entry.contentType}</TableCell>
+                      <TableCell>{formatBytes(entry.sizeBytes)}</TableCell>
+                      <TableCell>{formatDate(entry.uploadedAtUtc)}</TableCell>
+                      <TableCell>{entry.isActive ? "Activo" : "Inactivo"}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
           </Section>
           <Section title="Enlaces de interés">
-            <table className="data-table">
-              <caption>Enlaces de interés del tenant; la dirección la entrega el servidor.</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Título</th>
-                  <th scope="col">URL</th>
-                  <th scope="col">Estado</th>
-                  <th scope="col">Actualizado</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.links.map((link) => {
-                  const href = safeHref(link.url);
-                  return (
-                    <tr key={String(link.id)}>
-                      <th scope="row">{link.title}</th>
-                      <td>
-                        {href ? (
-                          <a href={href} rel="noreferrer noopener">
-                            {link.url}
-                          </a>
-                        ) : (
-                          link.url
-                        )}
-                      </td>
-                      <td>{link.isActive ? "Activo" : "Inactivo"}</td>
-                      <td>{formatDate(link.updatedAt)}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+            <TableContainer sx={{ mb: 2 }}>
+              <Table size="small">
+                <caption>
+                  Enlaces de interés del tenant; la dirección la entrega el servidor.
+                </caption>
+                <TableHead>
+                  <TableRow>
+                    <TableCell component="th" scope="col">
+                      Título
+                    </TableCell>
+                    <TableCell component="th" scope="col">
+                      URL
+                    </TableCell>
+                    <TableCell component="th" scope="col">
+                      Estado
+                    </TableCell>
+                    <TableCell component="th" scope="col">
+                      Actualizado
+                    </TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {data.links.map((link) => {
+                    const href = safeHref(link.url);
+                    return (
+                      <TableRow key={String(link.id)}>
+                        <TableCell component="th" scope="row">
+                          {link.title}
+                        </TableCell>
+                        <TableCell>
+                          {href ? (
+                            <a href={href} rel="noreferrer noopener">
+                              {link.url}
+                            </a>
+                          ) : (
+                            link.url
+                          )}
+                        </TableCell>
+                        <TableCell>{link.isActive ? "Activo" : "Inactivo"}</TableCell>
+                        <TableCell>{formatDate(link.updatedAt)}</TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </TableContainer>
           </Section>
           <Section title="Glosario">
-            <table className="data-table">
-              <caption>Términos del glosario del tenant con su definición registrada.</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Término</th>
-                  <th scope="col">Definición</th>
-                  <th scope="col">Estado</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.glossary.map((entry) => (
-                  <tr key={String(entry.id)}>
-                    <th scope="row">{entry.term}</th>
-                    <td>{entry.definition}</td>
-                    <td>{entry.isActive ? "Activo" : "Inactivo"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <TableContainer sx={{ mb: 2 }}>
+              <Table size="small">
+                <caption>Términos del glosario del tenant con su definición registrada.</caption>
+                <TableHead>
+                  <TableRow>
+                    <TableCell component="th" scope="col">
+                      Término
+                    </TableCell>
+                    <TableCell component="th" scope="col">
+                      Definición
+                    </TableCell>
+                    <TableCell component="th" scope="col">
+                      Estado
+                    </TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {data.glossary.map((entry) => (
+                    <TableRow key={String(entry.id)}>
+                      <TableCell component="th" scope="row">
+                        {entry.term}
+                      </TableCell>
+                      <TableCell>{entry.definition}</TableCell>
+                      <TableCell>{entry.isActive ? "Activo" : "Inactivo"}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
           </Section>
           <CatalogWritePanel links={data.links} glossary={data.glossary} onChanged={reload} />
         </>
       ) : null}
-      <p className="field-hint">
+      <Hint>
         Limitación conocida: la carga de documentos no se ofrece en esta pantalla porque el comando
         de carga es multipart y la aplicación todavía no lo expone. Nota de trazabilidad: en F5 la
         limitación declarada era «Cargar documentos, editar enlaces y editar el glosario»; los
         enlaces de interés y el glosario ya se editan aquí y solo queda pendiente la carga de
         documentos.
-      </p>
+      </Hint>
     </>
   );
 }

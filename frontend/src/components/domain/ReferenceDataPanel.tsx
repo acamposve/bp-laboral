@@ -1,4 +1,8 @@
-import { useId, useState } from "react";
+import Box from "@mui/material/Box";
+import { FieldError, Hint, Legend } from "../ui/Text";
+import { Button } from "../ui/Button";
+import { Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from "@mui/material";
+import { useState } from "react";
 
 import {
   activateReferenceCatalogItem,
@@ -10,7 +14,9 @@ import type { ReferenceCatalogItem } from "../../api/commands";
 import { useMutation } from "../../hooks/useMutation";
 import { catalogTypeLabel } from "../../lib/format";
 import { Banner } from "../Status";
-import { SelectField, TextField } from "../forms/Fields";
+import { CheckboxField, SelectField, TextField } from "../forms/Fields";
+
+import { PanelCard } from "../ui/PanelCard";
 
 import type { ReactNode } from "react";
 
@@ -45,7 +51,7 @@ function RowButton({
   children: ReactNode;
 }) {
   return (
-    <button
+    <Button
       className="button button-secondary"
       type="button"
       aria-label={label}
@@ -53,7 +59,7 @@ function RowButton({
       onClick={onClick}
     >
       {children}
-    </button>
+    </Button>
   );
 }
 
@@ -72,8 +78,6 @@ export function ReferenceDataPanel({
   onChanged: () => void;
 }) {
   const mutation = useMutation();
-  const headingId = useId();
-  const sharedId = useId();
 
   const [filter, setFilter] = useState("");
   const [newType, setNewType] = useState("");
@@ -161,15 +165,12 @@ export function ReferenceDataPanel({
   }
 
   return (
-    <section className="panel stack-top" aria-labelledby={headingId}>
-      <h2 className="panel-title" id={headingId}>
-        Catálogo compartido de referencia
-      </h2>
-      <p className="field-hint">
+    <PanelCard title="Catálogo compartido de referencia">
+      <Hint>
         Los registros pertenecen al tenant de referencia de la plataforma y los entrega el servidor.
         Cada acción se autoriza y valida en el servidor; después de cada cambio la lista se vuelve a
         leer del servidor.
-      </p>
+      </Hint>
       <Feedback error={mutation.error} success={mutation.success} />
 
       <SelectField
@@ -188,92 +189,106 @@ export function ReferenceDataPanel({
         disabled={mutation.pending}
       />
 
-      <table className="data-table" aria-busy={mutation.pending}>
-        <caption>
-          Registros del catálogo compartido: nombre, tipo, compartición entre tenants y estado.
-        </caption>
-        <thead>
-          <tr>
-            <th scope="col">Nombre</th>
-            <th scope="col">Tipo</th>
-            <th scope="col">Compartido</th>
-            <th scope="col">Estado</th>
-            <th scope="col">Acciones</th>
-          </tr>
-        </thead>
-        <tbody>
-          {visibleItems.map((item) => (
-            <tr key={String(item.id)}>
-              <th scope="row">{item.name}</th>
-              <td>{catalogTypeLabel(item.catalogType)}</td>
-              <td>{item.isShared ? "Sí" : "No"}</td>
-              <td>{item.isActive ? "Activo" : "Inactivo"}</td>
-              <td>
-                {renamingId === String(item.id) ? (
-                  <form
-                    onSubmit={(event) => void submitRename(event, item)}
-                    noValidate
-                    aria-label={`Renombrar ${item.name}`}
-                  >
-                    <TextField
-                      label={`Nuevo nombre para ${item.name}`}
-                      value={renameName}
-                      onChange={setRenameName}
-                      required
-                      maxLength={200}
-                      error={renameError ?? undefined}
-                      disabled={mutation.pending}
-                    />
-                    <button
-                      className="button"
-                      type="submit"
-                      aria-label={`Guardar nombre de ${item.name}`}
-                      disabled={mutation.pending}
-                      aria-busy={mutation.pending}
+      <TableContainer sx={{ mb: 2 }}>
+        <Table size="small" aria-busy={mutation.pending}>
+          <caption>
+            Registros del catálogo compartido: nombre, tipo, compartición entre tenants y estado.
+          </caption>
+          <TableHead>
+            <TableRow>
+              <TableCell component="th" scope="col">
+                Nombre
+              </TableCell>
+              <TableCell component="th" scope="col">
+                Tipo
+              </TableCell>
+              <TableCell component="th" scope="col">
+                Compartido
+              </TableCell>
+              <TableCell component="th" scope="col">
+                Estado
+              </TableCell>
+              <TableCell component="th" scope="col">
+                Acciones
+              </TableCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {visibleItems.map((item) => (
+              <TableRow key={String(item.id)}>
+                <TableCell component="th" scope="row">
+                  {item.name}
+                </TableCell>
+                <TableCell>{catalogTypeLabel(item.catalogType)}</TableCell>
+                <TableCell>{item.isShared ? "Sí" : "No"}</TableCell>
+                <TableCell>{item.isActive ? "Activo" : "Inactivo"}</TableCell>
+                <TableCell>
+                  {renamingId === String(item.id) ? (
+                    <form
+                      onSubmit={(event) => void submitRename(event, item)}
+                      noValidate
+                      aria-label={`Renombrar ${item.name}`}
                     >
-                      Guardar
-                    </button>{" "}
-                    <button
-                      className="button button-secondary"
-                      type="button"
-                      aria-label={`Cancelar renombrado de ${item.name}`}
+                      <TextField
+                        label={`Nuevo nombre para ${item.name}`}
+                        value={renameName}
+                        onChange={setRenameName}
+                        required
+                        maxLength={200}
+                        error={renameError ?? undefined}
+                        disabled={mutation.pending}
+                      />
+                      <Button
+                        className="button"
+                        type="submit"
+                        aria-label={`Guardar nombre de ${item.name}`}
+                        disabled={mutation.pending}
+                        aria-busy={mutation.pending}
+                      >
+                        Guardar
+                      </Button>{" "}
+                      <Button
+                        className="button button-secondary"
+                        type="button"
+                        aria-label={`Cancelar renombrado de ${item.name}`}
+                        disabled={mutation.pending}
+                        onClick={cancelRename}
+                      >
+                        Cancelar
+                      </Button>
+                    </form>
+                  ) : (
+                    <RowButton
+                      onClick={() => startRename(item)}
                       disabled={mutation.pending}
-                      onClick={cancelRename}
+                      label={`Renombrar ${item.name}`}
                     >
-                      Cancelar
-                    </button>
-                  </form>
-                ) : (
-                  <RowButton
-                    onClick={() => startRename(item)}
-                    disabled={mutation.pending}
-                    label={`Renombrar ${item.name}`}
-                  >
-                    Renombrar
-                  </RowButton>
-                )}{" "}
-                {item.isActive ? (
-                  <RowButton
-                    onClick={() => void toggle(item)}
-                    disabled={mutation.pending}
-                    label={`Desactivar ${item.name}`}
-                  >
-                    Desactivar
-                  </RowButton>
-                ) : (
-                  <RowButton
-                    onClick={() => void toggle(item)}
-                    disabled={mutation.pending}
-                    label={`Activar ${item.name}`}
-                  >
-                    Activar
-                  </RowButton>
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+                      Renombrar
+                    </RowButton>
+                  )}{" "}
+                  {item.isActive ? (
+                    <RowButton
+                      onClick={() => void toggle(item)}
+                      disabled={mutation.pending}
+                      label={`Desactivar ${item.name}`}
+                    >
+                      Desactivar
+                    </RowButton>
+                  ) : (
+                    <RowButton
+                      onClick={() => void toggle(item)}
+                      disabled={mutation.pending}
+                      label={`Activar ${item.name}`}
+                    >
+                      Activar
+                    </RowButton>
+                  )}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </TableContainer>
       {visibleItems.length === 0 ? (
         <p role="status">
           {items.length === 0
@@ -282,12 +297,12 @@ export function ReferenceDataPanel({
         </p>
       ) : null}
 
-      <fieldset className="field fieldset-reset">
-        <legend className="field-label">Alta de registro</legend>
-        <p className="field-hint">
+      <Box component="fieldset" sx={{ border: 0, p: 0, m: 0, mb: 2 }}>
+        <Legend>Alta de registro</Legend>
+        <Hint>
           El servidor valida el tipo, el nombre y si el tipo admite compartición; esta pantalla no
           duplica esas reglas. Los tipos del alta los entrega el servidor.
-        </p>
+        </Hint>
         {typesError ? <Banner tone="error">{typesError}</Banner> : null}
         <form onSubmit={(event) => void submitCreate(event)} noValidate>
           <SelectField
@@ -318,37 +333,24 @@ export function ReferenceDataPanel({
             maxLength={200}
             disabled={mutation.pending}
           />
-          <div className="field">
-            <label className="field-label" htmlFor={sharedId}>
-              <input
-                id={sharedId}
-                type="checkbox"
-                checked={isShared}
-                disabled={mutation.pending}
-                aria-describedby={`${sharedId}-hint`}
-                onChange={(event) => setIsShared(event.target.checked)}
-              />{" "}
-              Compartido entre tenants
-            </label>
-            <p className="field-hint" id={`${sharedId}-hint`}>
-              El servidor decide si el tipo de catálogo admite compartición.
-            </p>
-          </div>
-          {createError ? (
-            <p className="field-error" role="alert">
-              {createError}
-            </p>
-          ) : null}
-          <button
+          <CheckboxField
+            label="Compartido entre tenants"
+            checked={isShared}
+            onChange={setIsShared}
+            hint="El servidor decide si el tipo de catálogo admite compartición."
+            disabled={mutation.pending}
+          />
+          {createError ? <FieldError role="alert">{createError}</FieldError> : null}
+          <Button
             className="button"
             type="submit"
             disabled={mutation.pending || !canCreate}
             aria-busy={mutation.pending}
           >
             Crear registro
-          </button>
+          </Button>
         </form>
-      </fieldset>
-    </section>
+      </Box>
+    </PanelCard>
   );
 }

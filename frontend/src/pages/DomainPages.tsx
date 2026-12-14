@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from "@mui/material";
 import { Banner } from "../components/Status";
 import {
   DataState,
@@ -43,6 +44,7 @@ import { getQuartiles } from "../api/quartiles";
 import type { SalaryBandRow } from "../api/domain";
 import { useSession } from "../session/SessionContext";
 import { money } from "../lib/format";
+import { pastelTokens } from "../theme/pastelTheme";
 
 function ReadOnlyBanner() {
   const { session } = useSession();
@@ -66,9 +68,16 @@ function BandBar({ row }: { row: SalaryBandRow }) {
       height="16"
       viewBox="0 0 150 16"
     >
-      <rect width="150" height="16" rx="3" fill="var(--surface-3)" />
-      <rect x="0" y="0" width={midPosition * 1.5} height="16" rx="3" fill="var(--accent-100)" />
-      <circle cx={midPosition * 1.5} cy="8" r="4" fill="var(--accent-700)" />
+      <rect width="150" height="16" rx="3" fill={pastelTokens.surfaceTintStrong} />
+      <rect
+        x="0"
+        y="0"
+        width={midPosition * 1.5}
+        height="16"
+        rx="3"
+        fill={pastelTokens.primaryPastelStrong}
+      />
+      <circle cx={midPosition * 1.5} cy="8" r="4" fill={pastelTokens.primaryMain} />
     </svg>
   );
 }
@@ -93,29 +102,43 @@ export function OrganizationPage() {
           title={`${department.name} · ${department.category === "Administrative" ? "Administrativo" : "Taller"}`}
         >
           {!department.isActive ? <p role="status">Departamento inactivo.</p> : null}
-          <table className="data-table">
-            <caption>Cargos de {department.name}</caption>
-            <thead>
-              <tr>
-                <th scope="col">Cargo</th>
-                <th scope="col">Reporta a</th>
-                <th scope="col">Puntaje</th>
-                <th scope="col">Grado</th>
-                <th scope="col">Estado</th>
-              </tr>
-            </thead>
-            <tbody>
-              {department.jobs.map((job) => (
-                <tr key={job.id}>
-                  <th scope="row">{job.name}</th>
-                  <td>{job.parentName ?? "—"}</td>
-                  <td>{job.score ?? "—"}</td>
-                  <td>{job.grade ?? "—"}</td>
-                  <td>{job.isActive ? "Activo" : "Inactivo"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <TableContainer sx={{ mb: 2 }}>
+            <Table size="small">
+              <caption>Cargos de {department.name}</caption>
+              <TableHead>
+                <TableRow>
+                  <TableCell component="th" scope="col">
+                    Cargo
+                  </TableCell>
+                  <TableCell component="th" scope="col">
+                    Reporta a
+                  </TableCell>
+                  <TableCell component="th" scope="col">
+                    Puntaje
+                  </TableCell>
+                  <TableCell component="th" scope="col">
+                    Grado
+                  </TableCell>
+                  <TableCell component="th" scope="col">
+                    Estado
+                  </TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {department.jobs.map((job) => (
+                  <TableRow key={job.id}>
+                    <TableCell component="th" scope="row">
+                      {job.name}
+                    </TableCell>
+                    <TableCell>{job.parentName ?? "—"}</TableCell>
+                    <TableCell>{job.score ?? "—"}</TableCell>
+                    <TableCell>{job.grade ?? "—"}</TableCell>
+                    <TableCell>{job.isActive ? "Activo" : "Inactivo"}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableContainer>
         </Section>
       ))}
       {data && data.length > 0 ? (
@@ -145,39 +168,59 @@ export function ValuationPage() {
         empty={!loading && !error && (data?.length ?? 0) === 0}
       />
       {data && data.length > 0 ? (
-        <table className="data-table">
-          <caption>
-            Valoración más reciente por cargo; el cálculo se ejecuta en el servidor.
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col">Cargo</th>
-              <th scope="col">Departamento</th>
-              <th scope="col">Categoría</th>
-              <th scope="col">Puntaje</th>
-              <th scope="col">Grado</th>
-              <th scope="col">Procedencia</th>
-              <th scope="col">Estado</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.map((row) => (
-              <tr key={row.jobRoleId}>
-                <th scope="row">{row.jobName}</th>
-                <td>{row.departmentName}</td>
-                <td>{row.category === "Administrative" ? "Administrativo" : "Taller"}</td>
-                <td>
-                  <ScoreBar score={row.score} /> {row.score ?? "—"}
-                </td>
-                <td>{row.grade ?? "—"}</td>
-                <td>{row.provenance ?? "Sin valoración"}</td>
-                <td>
-                  {row.isStale ? "Grado obsoleto" : row.hasValuation ? "Vigente" : "Pendiente"}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <TableContainer sx={{ mb: 2 }}>
+          <Table size="small">
+            <caption>
+              Valoración más reciente por cargo; el cálculo se ejecuta en el servidor.
+            </caption>
+            <TableHead>
+              <TableRow>
+                <TableCell component="th" scope="col">
+                  Cargo
+                </TableCell>
+                <TableCell component="th" scope="col">
+                  Departamento
+                </TableCell>
+                <TableCell component="th" scope="col">
+                  Categoría
+                </TableCell>
+                <TableCell component="th" scope="col">
+                  Puntaje
+                </TableCell>
+                <TableCell component="th" scope="col">
+                  Grado
+                </TableCell>
+                <TableCell component="th" scope="col">
+                  Procedencia
+                </TableCell>
+                <TableCell component="th" scope="col">
+                  Estado
+                </TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {data.map((row) => (
+                <TableRow key={row.jobRoleId}>
+                  <TableCell component="th" scope="row">
+                    {row.jobName}
+                  </TableCell>
+                  <TableCell>{row.departmentName}</TableCell>
+                  <TableCell>
+                    {row.category === "Administrative" ? "Administrativo" : "Taller"}
+                  </TableCell>
+                  <TableCell>
+                    <ScoreBar score={row.score} /> {row.score ?? "—"}
+                  </TableCell>
+                  <TableCell>{row.grade ?? "—"}</TableCell>
+                  <TableCell>{row.provenance ?? "Sin valoración"}</TableCell>
+                  <TableCell>
+                    {row.isStale ? "Grado obsoleto" : row.hasValuation ? "Vigente" : "Pendiente"}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </TableContainer>
       ) : null}
       {data && data.length > 0 ? <ValuationPanel rows={data} onChanged={reload} /> : null}
     </section>
@@ -205,33 +248,49 @@ export function BandsPage() {
           key={band.category}
           title={`Categoría ${band.category === "Administrative" ? "administrativa" : "taller"} · población ${band.population}`}
         >
-          <table className="data-table">
-            <caption>Bandas de {band.category}; valores exactos calculados en servidor.</caption>
-            <thead>
-              <tr>
-                <th scope="col">Grado</th>
-                <th scope="col">Rango</th>
-                <th scope="col">Mínimo</th>
-                <th scope="col">Medio</th>
-                <th scope="col">Máximo</th>
-                <th scope="col">Anual máximo</th>
-              </tr>
-            </thead>
-            <tbody>
-              {band.rows.map((row) => (
-                <tr key={row.gradeOrdinal}>
-                  <th scope="row">{row.gradeOrdinal}</th>
-                  <td>
-                    <BandBar row={row} />
-                  </td>
-                  <td>{money(row.monthlyMinimum)}</td>
-                  <td>{money(row.monthlyMidpoint)}</td>
-                  <td>{money(row.monthlyMaximum)}</td>
-                  <td>{money(row.annualMaximum)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <TableContainer sx={{ mb: 2 }}>
+            <Table size="small">
+              <caption>Bandas de {band.category}; valores exactos calculados en servidor.</caption>
+              <TableHead>
+                <TableRow>
+                  <TableCell component="th" scope="col">
+                    Grado
+                  </TableCell>
+                  <TableCell component="th" scope="col">
+                    Rango
+                  </TableCell>
+                  <TableCell component="th" scope="col">
+                    Mínimo
+                  </TableCell>
+                  <TableCell component="th" scope="col">
+                    Medio
+                  </TableCell>
+                  <TableCell component="th" scope="col">
+                    Máximo
+                  </TableCell>
+                  <TableCell component="th" scope="col">
+                    Anual máximo
+                  </TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {band.rows.map((row) => (
+                  <TableRow key={row.gradeOrdinal}>
+                    <TableCell component="th" scope="row">
+                      {row.gradeOrdinal}
+                    </TableCell>
+                    <TableCell>
+                      <BandBar row={row} />
+                    </TableCell>
+                    <TableCell>{money(row.monthlyMinimum)}</TableCell>
+                    <TableCell>{money(row.monthlyMidpoint)}</TableCell>
+                    <TableCell>{money(row.monthlyMaximum)}</TableCell>
+                    <TableCell>{money(row.annualMaximum)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableContainer>
         </Section>
       ))}
       {bands.map((band) => (
@@ -274,35 +333,59 @@ export function ResultsPage() {
             Periodo: <strong>{result.data.periodName}</strong> · costo total:{" "}
             {money(result.data.totalCost)} · presupuesto: {money(result.data.budget)}
           </p>
-          <table className="data-table">
-            <caption>Resultados por cargo; diferencias y ratios se calculan en servidor.</caption>
-            <thead>
-              <tr>
-                <th scope="col">Cargo</th>
-                <th scope="col">Departamento</th>
-                <th scope="col">Costo anual</th>
-                <th scope="col">Grado</th>
-                <th scope="col">Compa-ratio</th>
-                <th scope="col">Diferencia absoluta</th>
-                <th scope="col">Antigüedad</th>
-                <th scope="col">Presupuesto</th>
-              </tr>
-            </thead>
-            <tbody>
-              {result.data.rows.map((row) => (
-                <tr key={row.jobRoleId}>
-                  <th scope="row">{row.jobName}</th>
-                  <td>{row.departmentName}</td>
-                  <td>{money(row.annualCost)}</td>
-                  <td>{row.grade ?? "—"}</td>
-                  <td>{row.compaRatio === null ? "n/d" : Number(row.compaRatio).toFixed(2)}</td>
-                  <td>{row.absoluteDifference === null ? "n/d" : money(row.absoluteDifference)}</td>
-                  <td>{row.tenure}</td>
-                  <td>{row.budgetDifference}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <TableContainer sx={{ mb: 2 }}>
+            <Table size="small">
+              <caption>Resultados por cargo; diferencias y ratios se calculan en servidor.</caption>
+              <TableHead>
+                <TableRow>
+                  <TableCell component="th" scope="col">
+                    Cargo
+                  </TableCell>
+                  <TableCell component="th" scope="col">
+                    Departamento
+                  </TableCell>
+                  <TableCell component="th" scope="col">
+                    Costo anual
+                  </TableCell>
+                  <TableCell component="th" scope="col">
+                    Grado
+                  </TableCell>
+                  <TableCell component="th" scope="col">
+                    Compa-ratio
+                  </TableCell>
+                  <TableCell component="th" scope="col">
+                    Diferencia absoluta
+                  </TableCell>
+                  <TableCell component="th" scope="col">
+                    Antigüedad
+                  </TableCell>
+                  <TableCell component="th" scope="col">
+                    Presupuesto
+                  </TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {result.data.rows.map((row) => (
+                  <TableRow key={row.jobRoleId}>
+                    <TableCell component="th" scope="row">
+                      {row.jobName}
+                    </TableCell>
+                    <TableCell>{row.departmentName}</TableCell>
+                    <TableCell>{money(row.annualCost)}</TableCell>
+                    <TableCell>{row.grade ?? "—"}</TableCell>
+                    <TableCell>
+                      {row.compaRatio === null ? "n/d" : Number(row.compaRatio).toFixed(2)}
+                    </TableCell>
+                    <TableCell>
+                      {row.absoluteDifference === null ? "n/d" : money(row.absoluteDifference)}
+                    </TableCell>
+                    <TableCell>{row.tenure}</TableCell>
+                    <TableCell>{row.budgetDifference}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableContainer>
           {indicators.data ? <IndicatorTable view={indicators.data} /> : null}
           {quartiles.data ? <QuartileTable view={quartiles.data} /> : null}
           {periodId ? <ExportCsvButton kind="results" periodId={periodId} /> : null}
@@ -377,121 +460,185 @@ export function OperationsPage() {
       {data ? (
         <>
           <Section title="Periodos de nómina">
-            <table className="data-table">
-              <caption>Periodos de nómina del tenant</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Nombre</th>
-                  <th scope="col">Inicio</th>
-                  <th scope="col">Fin</th>
-                  <th scope="col">Estado</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.payrollPeriods.map((period) => (
-                  <tr key={period.id}>
-                    <th scope="row">{period.name}</th>
-                    <td>{period.startDate}</td>
-                    <td>{period.endDate}</td>
-                    <td>{period.status === "Open" ? "Abierto" : "Cerrado"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <TableContainer sx={{ mb: 2 }}>
+              <Table size="small">
+                <caption>Periodos de nómina del tenant</caption>
+                <TableHead>
+                  <TableRow>
+                    <TableCell component="th" scope="col">
+                      Nombre
+                    </TableCell>
+                    <TableCell component="th" scope="col">
+                      Inicio
+                    </TableCell>
+                    <TableCell component="th" scope="col">
+                      Fin
+                    </TableCell>
+                    <TableCell component="th" scope="col">
+                      Estado
+                    </TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {data.payrollPeriods.map((period) => (
+                    <TableRow key={period.id}>
+                      <TableCell component="th" scope="row">
+                        {period.name}
+                      </TableCell>
+                      <TableCell>{period.startDate}</TableCell>
+                      <TableCell>{period.endDate}</TableCell>
+                      <TableCell>{period.status === "Open" ? "Abierto" : "Cerrado"}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
           </Section>
           <Section title="Nómina del periodo más reciente">
-            <table className="data-table">
-              <caption>Entradas de nómina y factor derivado</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Cargo</th>
-                  <th scope="col">Departamento</th>
-                  <th scope="col">Sueldo base</th>
-                  <th scope="col">Salario mensual</th>
-                  <th scope="col">Paquete anual</th>
-                  <th scope="col">Factor</th>
-                  <th scope="col">Antigüedad</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.payroll.map((entry) => (
-                  <tr key={entry.id}>
-                    <th scope="row">{entry.jobName}</th>
-                    <td>{entry.departmentName}</td>
-                    <td>{money(entry.baseSalary)}</td>
-                    <td>{money(entry.monthlySalary)}</td>
-                    <td>{money(entry.annualPackage)}</td>
-                    <td>
-                      {entry.factorOutOfRange ? `${entry.factor} (fuera de rango)` : entry.factor}
-                    </td>
-                    <td>{entry.tenureYears ?? "—"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <TableContainer sx={{ mb: 2 }}>
+              <Table size="small">
+                <caption>Entradas de nómina y factor derivado</caption>
+                <TableHead>
+                  <TableRow>
+                    <TableCell component="th" scope="col">
+                      Cargo
+                    </TableCell>
+                    <TableCell component="th" scope="col">
+                      Departamento
+                    </TableCell>
+                    <TableCell component="th" scope="col">
+                      Sueldo base
+                    </TableCell>
+                    <TableCell component="th" scope="col">
+                      Salario mensual
+                    </TableCell>
+                    <TableCell component="th" scope="col">
+                      Paquete anual
+                    </TableCell>
+                    <TableCell component="th" scope="col">
+                      Factor
+                    </TableCell>
+                    <TableCell component="th" scope="col">
+                      Antigüedad
+                    </TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {data.payroll.map((entry) => (
+                    <TableRow key={entry.id}>
+                      <TableCell component="th" scope="row">
+                        {entry.jobName}
+                      </TableCell>
+                      <TableCell>{entry.departmentName}</TableCell>
+                      <TableCell>{money(entry.baseSalary)}</TableCell>
+                      <TableCell>{money(entry.monthlySalary)}</TableCell>
+                      <TableCell>{money(entry.annualPackage)}</TableCell>
+                      <TableCell>
+                        {entry.factorOutOfRange ? `${entry.factor} (fuera de rango)` : entry.factor}
+                      </TableCell>
+                      <TableCell>{entry.tenureYears ?? "—"}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
             {data.payrollPeriods[0] ? (
               <ExportCsvButton kind="payroll" periodId={Number(data.payrollPeriods[0].id)} />
             ) : null}
           </Section>
           <Section title="Beneficios">
-            <table className="data-table">
-              <caption>Matriz de beneficios con total y diferencia derivados</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Beneficio</th>
-                  <th scope="col">Monto</th>
-                  <th scope="col">Personas</th>
-                  <th scope="col">Frecuencia</th>
-                  <th scope="col">Tipo</th>
-                  <th scope="col">Niveles</th>
-                  <th scope="col">Total</th>
-                  <th scope="col">Diferencia</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.benefits.map((benefit) => (
-                  <tr key={benefit.id}>
-                    <th scope="row">{benefit.name}</th>
-                    <td>{money(benefit.amount)}</td>
-                    <td>{benefit.headcount}</td>
-                    <td>{benefit.frequency}</td>
-                    <td>{benefit.kind === "Fixed" ? "Fijo" : "Ocasional"}</td>
-                    <td>
-                      {benefit.levels.length > 0
-                        ? benefit.levels.map((level) => level.name).join(", ")
-                        : "—"}
-                    </td>
-                    <td>{money(benefit.total)}</td>
-                    <td>{money(benefit.difference)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <TableContainer sx={{ mb: 2 }}>
+              <Table size="small">
+                <caption>Matriz de beneficios con total y diferencia derivados</caption>
+                <TableHead>
+                  <TableRow>
+                    <TableCell component="th" scope="col">
+                      Beneficio
+                    </TableCell>
+                    <TableCell component="th" scope="col">
+                      Monto
+                    </TableCell>
+                    <TableCell component="th" scope="col">
+                      Personas
+                    </TableCell>
+                    <TableCell component="th" scope="col">
+                      Frecuencia
+                    </TableCell>
+                    <TableCell component="th" scope="col">
+                      Tipo
+                    </TableCell>
+                    <TableCell component="th" scope="col">
+                      Niveles
+                    </TableCell>
+                    <TableCell component="th" scope="col">
+                      Total
+                    </TableCell>
+                    <TableCell component="th" scope="col">
+                      Diferencia
+                    </TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {data.benefits.map((benefit) => (
+                    <TableRow key={benefit.id}>
+                      <TableCell component="th" scope="row">
+                        {benefit.name}
+                      </TableCell>
+                      <TableCell>{money(benefit.amount)}</TableCell>
+                      <TableCell>{benefit.headcount}</TableCell>
+                      <TableCell>{benefit.frequency}</TableCell>
+                      <TableCell>{benefit.kind === "Fixed" ? "Fijo" : "Ocasional"}</TableCell>
+                      <TableCell>
+                        {benefit.levels.length > 0
+                          ? benefit.levels.map((level) => level.name).join(", ")
+                          : "—"}
+                      </TableCell>
+                      <TableCell>{money(benefit.total)}</TableCell>
+                      <TableCell>{money(benefit.difference)}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
           </Section>
           <Section title="Desempeño">
-            <table className="data-table">
-              <caption>Evaluaciones de desempeño del tenant</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Periodo</th>
-                  <th scope="col">Estado</th>
-                  <th scope="col">Objetivos</th>
-                  <th scope="col">Competencias</th>
-                  <th scope="col">Finalizada</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.performance.map((evaluation) => (
-                  <tr key={evaluation.id}>
-                    <th scope="row">{evaluation.periodName}</th>
-                    <td>{evaluation.status}</td>
-                    <td>{evaluation.objectiveScore ?? "—"}</td>
-                    <td>{evaluation.competencyScore ?? "—"}</td>
-                    <td>{evaluation.finalizedAtUtc ? "Sí" : "No"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <TableContainer sx={{ mb: 2 }}>
+              <Table size="small">
+                <caption>Evaluaciones de desempeño del tenant</caption>
+                <TableHead>
+                  <TableRow>
+                    <TableCell component="th" scope="col">
+                      Periodo
+                    </TableCell>
+                    <TableCell component="th" scope="col">
+                      Estado
+                    </TableCell>
+                    <TableCell component="th" scope="col">
+                      Objetivos
+                    </TableCell>
+                    <TableCell component="th" scope="col">
+                      Competencias
+                    </TableCell>
+                    <TableCell component="th" scope="col">
+                      Finalizada
+                    </TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {data.performance.map((evaluation) => (
+                    <TableRow key={evaluation.id}>
+                      <TableCell component="th" scope="row">
+                        {evaluation.periodName}
+                      </TableCell>
+                      <TableCell>{evaluation.status}</TableCell>
+                      <TableCell>{evaluation.objectiveScore ?? "—"}</TableCell>
+                      <TableCell>{evaluation.competencyScore ?? "—"}</TableCell>
+                      <TableCell>{evaluation.finalizedAtUtc ? "Sí" : "No"}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
           </Section>
           <PeriodPanel periods={data.allPeriods} onChanged={reload} />
           <PayrollPanel

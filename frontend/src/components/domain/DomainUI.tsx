@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import type { ReactNode } from "react";
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+
+import { pastelTokens } from "../../theme/pastelTheme";
 import { Banner, Loading } from "../Status";
+import { PanelCard } from "../ui/PanelCard";
 
 type DomainState<T> = {
   status: "loading" | "ready" | "error";
@@ -55,10 +60,14 @@ export function useDomainData<T>(loader: () => Promise<T>, deps: unknown[] = [])
 
 export function PageHeader({ title, description }: { title: string; description: string }) {
   return (
-    <header>
-      <h1 tabIndex={-1}>{title}</h1>
-      <p className="field-hint">{description}</p>
-    </header>
+    <Box component="header" sx={{ mb: 2.5 }}>
+      <Typography variant="h1" component="h1" tabIndex={-1} sx={{ mb: 0.75 }}>
+        {title}
+      </Typography>
+      <Typography variant="body1" color="text.secondary">
+        {description}
+      </Typography>
+    </Box>
   );
 }
 
@@ -79,12 +88,14 @@ export function DataState({
   if (error) return <ErrorAlert message={error} />;
   if (empty) {
     return (
-      <div className="empty-state" role="status">
-        <p className="panel-title">Sin datos todavía</p>
-        <p className="field-hint">
+      <Box role="status" sx={{ py: 3, textAlign: "center" }}>
+        <Typography variant="h6" component="p" sx={{ mb: 0.5 }}>
+          Sin datos todavía
+        </Typography>
+        <Typography variant="body2" color="text.secondary">
           Cree un periodo, registre una entrada o importe datos para este tenant.
-        </p>
-      </div>
+        </Typography>
+      </Box>
     );
   }
   return null;
@@ -101,19 +112,12 @@ export function ScoreBar({ score }: { score: number | string | null }) {
       height="14"
       viewBox="0 0 100 14"
     >
-      <rect width="100" height="14" rx="3" fill="var(--surface-3)" />
-      <rect width={width} height="14" rx="3" fill="var(--accent-600)" />
+      <rect width="100" height="14" rx="3" fill={pastelTokens.surfaceTintStrong} />
+      <rect width={width} height="14" rx="3" fill={pastelTokens.primaryMain} />
     </svg>
   );
 }
 
 export function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="panel stack-top" aria-labelledby={`${title}-heading`}>
-      <h2 id={`${title}-heading`} className="panel-title">
-        {title}
-      </h2>
-      {children}
-    </section>
-  );
+  return <PanelCard title={title}>{children}</PanelCard>;
 }

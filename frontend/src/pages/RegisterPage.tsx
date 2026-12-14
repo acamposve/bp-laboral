@@ -1,5 +1,9 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router";
+
+import Button from "@mui/material/Button";
+import Link from "@mui/material/Link";
+import Typography from "@mui/material/Typography";
+import { Link as RouterLink, useNavigate } from "react-router";
 
 import { ApiError, register } from "../api/session";
 import { AuthScreen } from "../components/AuthScreen";
@@ -68,7 +72,9 @@ export function RegisterPage() {
         "Sin datos productivos ni credenciales reales.",
       ]}
     >
-      <h2 className="panel-title">Datos de la cuenta</h2>
+      <Typography variant="h2" component="h2" sx={{ mb: 2 }}>
+        Datos de la cuenta
+      </Typography>
       {error ? <Banner tone="error">{error}</Banner> : null}
       <form onSubmit={(event) => void handleSubmit(event)} noValidate>
         <TextField
@@ -100,18 +106,25 @@ export function RegisterPage() {
           required
           disabled={submitting}
         />
-        {fieldError ? (
-          <p className="field-error" role="alert">
-            {fieldError}
-          </p>
-        ) : null}
-        <button type="submit" className="button button-block" disabled={submitting} aria-busy={submitting}>
+        {fieldError ? <Banner tone="error">{fieldError}</Banner> : null}
+        <Button
+          type="submit"
+          variant="contained"
+          fullWidth
+          disabled={submitting}
+          aria-busy={submitting}
+          sx={{ mt: 1 }}
+        >
           {submitting ? "Creando cuenta…" : "Crear cuenta"}
-        </button>
+        </Button>
       </form>
-      <p className="field-hint auth-alt">
-        ¿Ya tiene una cuenta? <Link to="/sesion">Inicie sesión</Link>.
-      </p>
+      <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
+        ¿Ya tiene una cuenta?{" "}
+        <Link component={RouterLink} to="/sesion">
+          Inicie sesión
+        </Link>
+        .
+      </Typography>
     </AuthScreen>
   );
 }

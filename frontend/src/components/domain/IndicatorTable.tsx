@@ -1,3 +1,6 @@
+import { Hint } from "../ui/Text";
+import { PanelCard } from "../ui/PanelCard";
+import { Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from "@mui/material";
 import type { IndicatorItem, IndicatorView } from "../../api/indicators";
 
 function displayValue(item: IndicatorItem): string {
@@ -11,40 +14,49 @@ function displayValue(item: IndicatorItem): string {
  */
 export function IndicatorTable({ view }: { view: IndicatorView }) {
   return (
-    <section className="panel stack-top" aria-labelledby="indicadores-titulo">
-      <h2 id="indicadores-titulo" className="panel-title">
-        Indicadores del periodo
-      </h2>
-      <p className="field-hint">
+    <PanelCard title="Indicadores del periodo">
+      <Hint>
         Moneda local {view.currency}; fecha de corte {view.asOfDate}. La divisa mensual se excluye y
         no se convierte.
-      </p>
-      <table className="data-table">
-        <caption>Catálogo aprobado de indicadores por cargo, calculado en servidor.</caption>
-        <thead>
-          <tr>
-            <th scope="col">Indicador</th>
-            <th scope="col">Valor</th>
-            <th scope="col">Unidad</th>
-            <th scope="col">Regla</th>
-          </tr>
-        </thead>
-        <tbody>
-          {view.items.map((item) => (
-            <tr key={item.code}>
-              <th scope="row">{item.label}</th>
-              <td>{displayValue(item)}</td>
-              <td>{item.unit}</td>
-              <td>{item.rounding}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <ul className="field-hint">
+      </Hint>
+      <TableContainer sx={{ mb: 2 }}>
+        <Table size="small">
+          <caption>Catálogo aprobado de indicadores por cargo, calculado en servidor.</caption>
+          <TableHead>
+            <TableRow>
+              <TableCell component="th" scope="col">
+                Indicador
+              </TableCell>
+              <TableCell component="th" scope="col">
+                Valor
+              </TableCell>
+              <TableCell component="th" scope="col">
+                Unidad
+              </TableCell>
+              <TableCell component="th" scope="col">
+                Regla
+              </TableCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {view.items.map((item) => (
+              <TableRow key={item.code}>
+                <TableCell component="th" scope="row">
+                  {item.label}
+                </TableCell>
+                <TableCell>{displayValue(item)}</TableCell>
+                <TableCell>{item.unit}</TableCell>
+                <TableCell>{item.rounding}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </TableContainer>
+      <Hint component="ul" sx={{ pl: 2.5, m: 0 }}>
         {view.notes.map((note) => (
           <li key={note}>{note}</li>
         ))}
-      </ul>
-    </section>
+      </Hint>
+    </PanelCard>
   );
 }

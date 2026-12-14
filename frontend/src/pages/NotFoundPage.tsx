@@ -1,18 +1,32 @@
-import { Link } from "react-router";
+import Button from "@mui/material/Button";
+import Card from "@mui/material/Card";
+import CardContent from "@mui/material/CardContent";
+import Typography from "@mui/material/Typography";
+import { Link as RouterLink } from "react-router";
 
 /** 404 screen with a clear way back (WCAG 2.4.8 location / usability). */
 export function NotFoundPage() {
   return (
     <section aria-labelledby="no-encontrado-titulo">
-      <h1 id="no-encontrado-titulo" tabIndex={-1}>
+      <Typography
+        variant="h1"
+        component="h1"
+        id="no-encontrado-titulo"
+        tabIndex={-1}
+        sx={{ mb: 2 }}
+      >
         Página no encontrada
-      </h1>
-      <div className="panel">
-        <p>La dirección solicitada no existe en esta aplicación.</p>
-        <Link to="/panel" className="button button-secondary">
-          Volver al panel principal
-        </Link>
-      </div>
+      </Typography>
+      <Card>
+        <CardContent>
+          <Typography variant="body1" sx={{ mb: 2 }}>
+            La dirección solicitada no existe en esta aplicación.
+          </Typography>
+          <Button variant="outlined" component={RouterLink} to="/panel">
+            Volver al panel principal
+          </Button>
+        </CardContent>
+      </Card>
     </section>
   );
 }

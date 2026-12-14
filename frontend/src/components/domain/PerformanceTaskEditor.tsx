@@ -1,4 +1,8 @@
-import { useId, useState } from "react";
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import { Hint, Legend } from "../ui/Text";
+import { Button } from "../ui/Button";
+import { useState } from "react";
 
 import {
   addPerformanceObjective,
@@ -10,7 +14,7 @@ import {
 } from "../../api/commands";
 import type { PerformanceDetail } from "../../api/domain";
 import { Banner } from "../Status";
-import { NumberField, SelectField, TextField, parseIntInput } from "../forms/Fields";
+import { NumberField, SelectField, TextAreaField, TextField, parseIntInput } from "../forms/Fields";
 
 type RevisionDraft = { date: string; comment: string };
 
@@ -58,8 +62,6 @@ export function PerformanceTaskEditor({
   const [newTaskDescription, setNewTaskDescription] = useState("");
   const [newTaskStart, setNewTaskStart] = useState("");
   const [newTaskDue, setNewTaskDue] = useState("");
-
-  const opinionId = useId();
 
   const tasks = detail.objectives.flatMap((objective) =>
     objective.tasks.map((task) => ({ objective, task })),
@@ -131,7 +133,8 @@ export function PerformanceTaskEditor({
     }
 
     void run(
-      () => updatePerformanceObjective(Number(detail.id), id, { name: objectiveName.trim(), weight }),
+      () =>
+        updatePerformanceObjective(Number(detail.id), id, { name: objectiveName.trim(), weight }),
       "Objetivo actualizado.",
     );
   }
@@ -232,13 +235,19 @@ export function PerformanceTaskEditor({
   }
 
   return (
-    <div className="stack-top-lg">
-      <h3 className="panel-title">Estructura de la evaluación</h3>
-      <p className="field-hint">
-        El legacy permitía editar objetivos y tareas mientras la evaluación estaba en borrador;
-        al finalizarla queda bloqueada (DES-1).
-      </p>
-      {locked ? <Banner tone="info">La evaluación está finalizada: la estructura es de solo lectura.</Banner> : null}
+    <Box sx={{ mt: 3 }}>
+      <Typography variant="h6" component="h3" sx={{ mb: 1.5 }}>
+        Estructura de la evaluación
+      </Typography>
+      <Hint>
+        El legacy permitía editar objetivos y tareas mientras la evaluación estaba en borrador; al
+        finalizarla queda bloqueada (DES-1).
+      </Hint>
+      {locked ? (
+        <Banner tone="info">
+          La evaluación está finalizada: la estructura es de solo lectura.
+        </Banner>
+      ) : null}
       {error ? <Banner tone="error">{error}</Banner> : null}
       {success ? <Banner tone="info">{success}</Banner> : null}
 
@@ -273,17 +282,17 @@ export function PerformanceTaskEditor({
           step="1"
           disabled={pending || locked}
         />
-        <button className="button" type="submit" disabled={pending || locked}>
+        <Button className="button" type="submit" disabled={pending || locked}>
           Guardar objetivo
-        </button>
-        <button
+        </Button>
+        <Button
           className="button button-secondary"
           type="button"
           onClick={removeObjective}
           disabled={pending || locked}
         >
           Eliminar objetivo
-        </button>
+        </Button>
       </form>
 
       <form onSubmit={createObjective}>
@@ -303,9 +312,9 @@ export function PerformanceTaskEditor({
           step="1"
           disabled={pending || locked}
         />
-        <button className="button button-secondary" type="submit" disabled={pending || locked}>
+        <Button className="button button-secondary" type="submit" disabled={pending || locked}>
           Añadir objetivo
-        </button>
+        </Button>
       </form>
 
       <form onSubmit={saveTask}>
@@ -354,51 +363,33 @@ export function PerformanceTaskEditor({
           step="1"
           disabled={pending || locked}
         />
-        <div className="field">
-          <label className="field-label" htmlFor={`${opinionId}-evaluated`}>
-            Opinión del evaluado
-          </label>
-          <textarea
-            id={`${opinionId}-evaluated`}
-            className="text-input"
-            rows={2}
-            maxLength={255}
-            value={evaluatedOpinion}
-            disabled={pending || locked}
-            onChange={(event) => setEvaluatedOpinion(event.target.value)}
-          />
-        </div>
-        <div className="field">
-          <label className="field-label" htmlFor={`${opinionId}-supervisor`}>
-            Opinión del supervisor
-          </label>
-          <textarea
-            id={`${opinionId}-supervisor`}
-            className="text-input"
-            rows={2}
-            maxLength={255}
-            value={supervisorOpinion}
-            disabled={pending || locked}
-            onChange={(event) => setSupervisorOpinion(event.target.value)}
-          />
-        </div>
-        <div className="field">
-          <label className="field-label" htmlFor={`${opinionId}-plan`}>
-            Plan de mejora
-          </label>
-          <textarea
-            id={`${opinionId}-plan`}
-            className="text-input"
-            rows={2}
-            maxLength={255}
-            value={improvementPlan}
-            disabled={pending || locked}
-            onChange={(event) => setImprovementPlan(event.target.value)}
-          />
-        </div>
+        <TextAreaField
+          label="Opinión del evaluado"
+          value={evaluatedOpinion}
+          onChange={setEvaluatedOpinion}
+          rows={2}
+          maxLength={255}
+          disabled={pending || locked}
+        />
+        <TextAreaField
+          label="Opinión del supervisor"
+          value={supervisorOpinion}
+          onChange={setSupervisorOpinion}
+          rows={2}
+          maxLength={255}
+          disabled={pending || locked}
+        />
+        <TextAreaField
+          label="Plan de mejora"
+          value={improvementPlan}
+          onChange={setImprovementPlan}
+          rows={2}
+          maxLength={255}
+          disabled={pending || locked}
+        />
         {revisions.map((revision, index) => (
-          <fieldset key={index} className="field fieldset-reset">
-            <legend className="field-label">Revisión {index + 1}</legend>
+          <Box key={index} component="fieldset" sx={{ border: 0, p: 0, m: 0, mb: 2 }}>
+            <Legend>Revisión {index + 1}</Legend>
             <TextField
               label={`Fecha de la revisión ${index + 1}`}
               type="date"
@@ -425,19 +416,19 @@ export function PerformanceTaskEditor({
               maxLength={255}
               disabled={pending || locked}
             />
-          </fieldset>
+          </Box>
         ))}
-        <button className="button" type="submit" disabled={pending || locked}>
+        <Button className="button" type="submit" disabled={pending || locked}>
           Guardar tarea
-        </button>
-        <button
+        </Button>
+        <Button
           className="button button-secondary"
           type="button"
           onClick={removeTask}
           disabled={pending || locked}
         >
           Eliminar tarea
-        </button>
+        </Button>
       </form>
 
       <form onSubmit={createTask}>
@@ -475,10 +466,10 @@ export function PerformanceTaskEditor({
           onChange={setNewTaskDue}
           disabled={pending || locked}
         />
-        <button className="button button-secondary" type="submit" disabled={pending || locked}>
+        <Button className="button button-secondary" type="submit" disabled={pending || locked}>
           Añadir tarea
-        </button>
+        </Button>
       </form>
-    </div>
+    </Box>
   );
 }

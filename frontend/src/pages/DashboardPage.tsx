@@ -1,4 +1,8 @@
+import Typography from "@mui/material/Typography";
+
 import { EmptyState, Loading } from "../components/Status";
+import { DetailList } from "../components/ui/DetailList";
+import { PanelCard } from "../components/ui/PanelCard";
 import { useSession } from "../session/SessionContext";
 
 export function DashboardPage() {
@@ -8,32 +12,37 @@ export function DashboardPage() {
 
   return (
     <section aria-labelledby="panel-titulo">
-      <h1 id="panel-titulo" tabIndex={-1}>
+      <Typography variant="h1" component="h1" id="panel-titulo" tabIndex={-1} sx={{ mb: 2 }}>
         Panel principal
-      </h1>
-      <div className="panel">
-        <h2 className="panel-title">Contexto de sesión</h2>
-        {error ? <p role="alert">{error}</p> : null}
+      </Typography>
+      <PanelCard title="Contexto de sesión">
+        {error ? (
+          <Typography role="alert" color="error" sx={{ mb: 1.5 }}>
+            {error}
+          </Typography>
+        ) : null}
         {session ? (
-          <dl className="data-table">
-            <dt>Identidad</dt>
-            <dd>{session.identity.displayName}</dd>
-            <dt>Tenant</dt>
-            <dd>
-              {session.tenant.tenantId ?? "sin tenant"} · {session.tenant.kind ?? "sin tipo"}
-            </dd>
-            <dt>Roles</dt>
-            <dd>{session.identity.roles.join(", ") || "sin roles"}</dd>
-            <dt>Permisos efectivos</dt>
-            <dd>{session.permissions.length}</dd>
-          </dl>
+          <DetailList
+            items={[
+              { label: "Identidad", value: session.identity.displayName },
+              {
+                label: "Tenant",
+                value: `${session.tenant.tenantId ?? "sin tenant"} · ${session.tenant.kind ?? "sin tipo"}`,
+              },
+              {
+                label: "Roles",
+                value: session.identity.roles.join(", ") || "sin roles",
+              },
+              { label: "Permisos efectivos", value: session.permissions.length },
+            ]}
+          />
         ) : (
           <EmptyState
             title="Sesión no iniciada"
             hint="Inicie sesión para consultar el contexto multi-tenant autorizado."
           />
         )}
-      </div>
+      </PanelCard>
     </section>
   );
 }

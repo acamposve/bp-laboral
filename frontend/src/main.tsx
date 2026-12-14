@@ -1,9 +1,13 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+
+import "@fontsource/public-sans/400.css";
+import "@fontsource/public-sans/500.css";
+import "@fontsource/public-sans/600.css";
+import "@fontsource/public-sans/700.css";
 import { BrowserRouter } from "react-router";
 
 import { App } from "./App";
-import "./styles/tokens.css";
 
 const rootElement = document.getElementById("root");
 if (!rootElement) {

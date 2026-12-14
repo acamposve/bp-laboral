@@ -107,9 +107,30 @@ public sealed class AccountFlowTests
         Assert.True(
             response.Headers.TryGetValues("Content-Security-Policy", out IEnumerable<string>? values));
         string csp = Assert.Single(values!);
-        Assert.Contains("default-src 'self'", csp, StringComparison.Ordinal);
-        Assert.Contains("frame-ancestors 'none'", csp, StringComparison.Ordinal);
-        Assert.Contains("object-src 'none'", csp, StringComparison.Ordinal);
+
+        // A-006: Emotion (MUI) injects runtime styles, so style-src is the only widened directive.
+        Dictionary<string, string> directives = csp
+            .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(part => part.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries))
+            .ToDictionary(parts => parts[0], parts => parts.Length > 1 ? parts[1] : string.Empty);
+
+        Assert.Equal("'self'", directives["default-src"]);
+        Assert.Equal("'self'", directives["script-src"]);
+        Assert.Equal("'self' 'unsafe-inline'", directives["style-src"]);
+        Assert.Equal("'self' data:", directives["img-src"]);
+        Assert.Equal("'self'", directives["font-src"]);
+        Assert.Equal("'self'", directives["connect-src"]);
+        Assert.Equal("'self'", directives["form-action"]);
+        Assert.Equal("'self'", directives["base-uri"]);
+        Assert.Equal("'none'", directives["frame-ancestors"]);
+        Assert.Equal("'none'", directives["object-src"]);
+
+        // Script execution and every external origin must remain locked down.
+        Assert.DoesNotContain("'unsafe-inline'", directives["script-src"], StringComparison.Ordinal);
+        Assert.DoesNotContain("'unsafe-eval'", csp, StringComparison.Ordinal);
+        Assert.DoesNotContain("http:", csp, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("https:", csp, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("*", csp, StringComparison.Ordinal);
     }
 
     private static async Task<HttpResponseMessage> SignInAsync(HttpClient client, string credential)

@@ -1,10 +1,12 @@
-import { useId, useState } from "react";
+import { Button } from "../ui/Button";
+import { useState } from "react";
 
 import { changeAccountEmail, changeAccountPassword } from "../../api/commands";
 import type { AccountProfile } from "../../api/commands";
 import { useMutation } from "../../hooks/useMutation";
 import { Banner } from "../Status";
 import { PasswordField, TextField } from "../forms/Fields";
+import { PanelCard } from "../ui/PanelCard";
 
 import type { ReactNode } from "react";
 
@@ -25,15 +27,10 @@ function Panel({
   description: string;
   children: ReactNode;
 }) {
-  const headingId = useId();
   return (
-    <section className="panel stack-top" aria-labelledby={headingId}>
-      <h2 className="panel-title" id={headingId}>
-        {title}
-      </h2>
-      <p className="field-hint">{description}</p>
+    <PanelCard title={title} description={description}>
       {children}
-    </section>
+    </PanelCard>
   );
 }
 
@@ -48,9 +45,9 @@ function Feedback({ error, success }: { error: string | null; success: string | 
 
 function SubmitButton({ pending, children }: { pending: boolean; children: ReactNode }) {
   return (
-    <button className="button" type="submit" disabled={pending} aria-busy={pending}>
+    <Button className="button" type="submit" disabled={pending} aria-busy={pending}>
       {pending ? "Guardando…" : children}
-    </button>
+    </Button>
   );
 }
 

@@ -1,3 +1,8 @@
+import Box from "@mui/material/Box";
+import { FieldError, Hint, Legend } from "../ui/Text";
+import { Button } from "../ui/Button";
+import { Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from "@mui/material";
+import Typography from "@mui/material/Typography";
 import { useEffect, useState } from "react";
 
 import {
@@ -27,8 +32,10 @@ import type {
 import { useMutation } from "../../hooks/useMutation";
 import { Banner } from "../Status";
 import {
+  CheckboxField,
   NumberField,
   SelectField,
+  TextAreaField,
   TextField,
   parseIntInput,
   parseDecimalInput,
@@ -103,14 +110,14 @@ function SubmitButton({
   disabled?: boolean;
 }) {
   return (
-    <button
+    <Button
       className={secondary ? "button button-secondary" : "button"}
       type="submit"
       disabled={pending || disabled}
       aria-busy={pending}
     >
       {pending ? "Guardando…" : children}
-    </button>
+    </Button>
   );
 }
 
@@ -176,7 +183,7 @@ export function PeriodPanel({
       permission="Payroll.Manage"
     >
       <Feedback error={mutation.error} success={mutation.success} />
-      <form onSubmit={submit} noValidate>
+      <Box component="form" onSubmit={submit} noValidate>
         <SelectField
           label="Tipo de periodo"
           value={kind}
@@ -213,13 +220,14 @@ export function PeriodPanel({
           disabled={mutation.pending}
         />
         <SubmitButton pending={mutation.pending}>Crear periodo</SubmitButton>
-      </form>
-      <form
+      </Box>
+      <Box
+        component="form"
         onSubmit={(event) => {
           event.preventDefault();
           void close();
         }}
-        className="stack-top"
+        sx={{ mt: 2 }}
       >
         <SelectField
           label="Cerrar periodo"
@@ -235,7 +243,7 @@ export function PeriodPanel({
         <SubmitButton pending={mutation.pending} secondary disabled={closing === ""}>
           Cerrar periodo
         </SubmitButton>
-      </form>
+      </Box>
     </WritePanel>
   );
 }
@@ -325,10 +333,7 @@ export function PayrollPanel({
   }
 
   async function reactivate(entryId: number) {
-    const result = await mutation.run(
-      () => reactivatePayrollEntry(entryId),
-      "Entrada reactivada.",
-    );
+    const result = await mutation.run(() => reactivatePayrollEntry(entryId), "Entrada reactivada.");
     if (result) {
       await loadInactive();
       onChanged();
@@ -416,7 +421,7 @@ export function PayrollPanel({
       permission="Payroll.Manage"
     >
       <Feedback error={mutation.error} success={mutation.success} />
-      <form onSubmit={submit} noValidate>
+      <Box component="form" onSubmit={submit} noValidate>
         <SelectField
           label="Periodo de nómina"
           value={periodId}
@@ -496,19 +501,19 @@ export function PayrollPanel({
           {editing === "" ? "Crear entrada de nómina" : "Guardar entrada de nómina"}
         </SubmitButton>
         {editing !== "" ? (
-          <button
+          <Button
             className="button button-secondary"
             type="button"
             disabled={mutation.pending}
             onClick={() => void deactivate()}
           >
             Desactivar entrada
-          </button>
+          </Button>
         ) : null}
-      </form>
+      </Box>
 
-      <fieldset className="field fieldset-reset stack-top-lg">
-        <legend className="field-label">Entradas inactivas</legend>
+      <Box component="fieldset" sx={{ border: 0, p: 0, m: 0, mb: 2 }}>
+        <Legend>Entradas inactivas</Legend>
         <SelectField
           label="Periodo para revisar"
           value={inactivePeriodId}
@@ -522,48 +527,58 @@ export function PayrollPanel({
           ]}
           disabled={mutation.pending}
         />
-        <button
+        <Button
           className="button button-secondary"
           type="button"
           disabled={mutation.pending}
           onClick={() => void loadInactive()}
         >
           Cargar inactivas
-        </button>
+        </Button>
         {inactiveError ? <Banner tone="error">{inactiveError}</Banner> : null}
         {inactiveEntries.length > 0 ? (
-          <table className="data-table">
-            <caption>Entradas desactivadas del periodo</caption>
-            <thead>
-              <tr>
-                <th scope="col">Cargo</th>
-                <th scope="col">Salario mensual</th>
-                <th scope="col">Acción</th>
-              </tr>
-            </thead>
-            <tbody>
-              {inactiveEntries.map((entry) => (
-                <tr key={entry.id}>
-                  <th scope="row">{entry.jobName}</th>
-                  <td>{String(entry.monthlySalary)}</td>
-                  <td>
-                    <button
-                      className="button button-secondary"
-                      type="button"
-                      disabled={mutation.pending}
-                      onClick={() => void reactivate(Number(entry.id))}
-                    >
-                      Reactivar
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <TableContainer sx={{ mb: 2 }}>
+            <Table size="small">
+              <caption>Entradas desactivadas del periodo</caption>
+              <TableHead>
+                <TableRow>
+                  <TableCell component="th" scope="col">
+                    Cargo
+                  </TableCell>
+                  <TableCell component="th" scope="col">
+                    Salario mensual
+                  </TableCell>
+                  <TableCell component="th" scope="col">
+                    Acción
+                  </TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {inactiveEntries.map((entry) => (
+                  <TableRow key={entry.id}>
+                    <TableCell component="th" scope="row">
+                      {entry.jobName}
+                    </TableCell>
+                    <TableCell>{String(entry.monthlySalary)}</TableCell>
+                    <TableCell>
+                      <Button
+                        className="button button-secondary"
+                        type="button"
+                        disabled={mutation.pending}
+                        onClick={() => void reactivate(Number(entry.id))}
+                      >
+                        Reactivar
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableContainer>
         ) : (
-          <p className="field-hint">No hay entradas inactivas cargadas.</p>
+          <Hint>No hay entradas inactivas cargadas.</Hint>
         )}
-      </fieldset>
+      </Box>
     </WritePanel>
   );
 }
@@ -605,9 +620,7 @@ export function BenefitPanel({
     setAssignmentError(null);
     const benefit = benefits.find((candidate) => String(candidate.id) === benefitId);
     setAssignedLevelIds(
-      (benefit?.levels ?? [])
-        .filter((level) => level.isActive)
-        .map((level) => String(level.id)),
+      (benefit?.levels ?? []).filter((level) => level.isActive).map((level) => String(level.id)),
     );
   }
 
@@ -724,7 +737,7 @@ export function BenefitPanel({
         ]}
         disabled={mutation.pending}
       />
-      <form onSubmit={submit} noValidate>
+      <Box component="form" onSubmit={submit} noValidate>
         <SelectField
           label="Periodo"
           value={periodId}
@@ -790,14 +803,14 @@ export function BenefitPanel({
         <SubmitButton pending={mutation.pending}>
           {editing === "" ? "Crear beneficio" : "Guardar beneficio"}
         </SubmitButton>
-      </form>
+      </Box>
 
-      <fieldset className="field fieldset-reset stack-top-lg">
-        <legend className="field-label">Asignación por nivel</legend>
-        <p className="field-hint">
-          Solo se asignan niveles activos; guardar reemplaza el conjunto del beneficio y el
-          periodo debe estar abierto (T4-04).
-        </p>
+      <Box component="fieldset" sx={{ border: 0, p: 0, m: 0, mb: 2 }}>
+        <Legend>Asignación por nivel</Legend>
+        <Hint>
+          Solo se asignan niveles activos; guardar reemplaza el conjunto del beneficio y el periodo
+          debe estar abierto (T4-04).
+        </Hint>
         <SelectField
           label="Beneficio para asignar niveles"
           value={assignmentBenefitId}
@@ -811,47 +824,37 @@ export function BenefitPanel({
           ]}
           disabled={mutation.pending}
         />
-        {assignmentError ? (
-          <p className="field-error" role="alert">
-            {assignmentError}
-          </p>
-        ) : null}
+        {assignmentError ? <FieldError role="alert">{assignmentError}</FieldError> : null}
         {activeLevels.length === 0 ? (
-          <p className="field-hint">
-            Cree niveles organizativos activos para asignarlos a un beneficio.
-          </p>
+          <Hint>Cree niveles organizativos activos para asignarlos a un beneficio.</Hint>
         ) : (
-          <div className="field">
+          <Box sx={{ mt: 1 }}>
             {activeLevels.map((level) => (
-              <div className="field" key={level.id}>
-                <label className="field-label">
-                  <input
-                    type="checkbox"
-                    checked={assignedLevelIds.includes(String(level.id))}
-                    disabled={mutation.pending || assignmentBenefitId === ""}
-                    onChange={(event) =>
-                      setAssignedLevelIds((current) =>
-                        event.target.checked
-                          ? [...current, String(level.id)]
-                          : current.filter((id) => id !== String(level.id)),
-                      )
-                    }
-                  />{" "}
-                  {level.name}
-                </label>
-              </div>
+              <CheckboxField
+                key={level.id}
+                label={level.name}
+                checked={assignedLevelIds.includes(String(level.id))}
+                disabled={mutation.pending || assignmentBenefitId === ""}
+                onChange={(checked) =>
+                  setAssignedLevelIds((current) =>
+                    checked
+                      ? [...current, String(level.id)]
+                      : current.filter((id) => id !== String(level.id)),
+                  )
+                }
+              />
             ))}
-          </div>
+          </Box>
         )}
-        <button
+        <Button
           className="button button-secondary"
           type="button"
           disabled={mutation.pending || assignmentBenefitId === ""}
           onClick={() => void saveAssignment()}
         >
           Guardar niveles
-        </button>
-      </fieldset>
+        </Button>
+      </Box>
     </WritePanel>
   );
 }
@@ -1053,7 +1056,7 @@ export function PerformancePanel({
       permission="Performance.Manage"
     >
       <Feedback error={mutation.error} success={mutation.success} />
-      <form onSubmit={submitCreate} noValidate>
+      <Box component="form" onSubmit={submitCreate} noValidate>
         <SelectField
           label="Periodo de evaluación"
           value={periodId}
@@ -1082,15 +1085,13 @@ export function PerformancePanel({
           error={createErrors.payrollEntryId}
           disabled={mutation.pending}
         />
-        <fieldset className="field fieldset-reset">
-          <legend className="field-label">Objetivos</legend>
+        <Box component="fieldset" sx={{ border: 0, p: 0, m: 0, mb: 2 }}>
+          <Legend>Objetivos</Legend>
           {createErrors.objectives ? (
-            <p className="field-error" role="alert">
-              {createErrors.objectives}
-            </p>
+            <FieldError role="alert">{createErrors.objectives}</FieldError>
           ) : null}
           {objectives.map((objective, index) => (
-            <div key={index} className="field">
+            <Box key={index} sx={{ mb: 2 }}>
               <TextField
                 label={`Objetivo ${index + 1}`}
                 value={objective.name}
@@ -1119,30 +1120,21 @@ export function PerformancePanel({
                 step="1"
                 disabled={mutation.pending}
               />
-              <div className="field">
-                <label className="field-label" htmlFor={`objetivo-${index}-tareas`}>
-                  Tareas del objetivo {index + 1}
-                </label>
-                <p className="field-hint" id={`objetivo-${index}-tareas-hint`}>
-                  Una tarea por línea.
-                </p>
-                <textarea
-                  id={`objetivo-${index}-tareas`}
-                  className="text-input"
-                  rows={3}
-                  value={objective.tasks}
-                  aria-describedby={`objetivo-${index}-tareas-hint`}
-                  disabled={mutation.pending}
-                  onChange={(event) =>
-                    setObjectives((current) =>
-                      current.map((item, position) =>
-                        position === index ? { ...item, tasks: event.target.value } : item,
-                      ),
-                    )
-                  }
-                />
-              </div>
-              <button
+              <TextAreaField
+                label={`Tareas del objetivo ${index + 1}`}
+                hint="Una tarea por línea."
+                rows={3}
+                value={objective.tasks}
+                disabled={mutation.pending}
+                onChange={(value) =>
+                  setObjectives((current) =>
+                    current.map((item, position) =>
+                      position === index ? { ...item, tasks: value } : item,
+                    ),
+                  )
+                }
+              />
+              <Button
                 className="button button-secondary"
                 type="button"
                 disabled={mutation.pending || objectives.length === 1}
@@ -1151,10 +1143,10 @@ export function PerformancePanel({
                 }
               >
                 Quitar objetivo {index + 1}
-              </button>
-            </div>
+              </Button>
+            </Box>
           ))}
-          <button
+          <Button
             className="button button-secondary"
             type="button"
             disabled={mutation.pending}
@@ -1163,17 +1155,15 @@ export function PerformancePanel({
             }
           >
             Añadir objetivo
-          </button>
-        </fieldset>
-        <fieldset className="field fieldset-reset">
-          <legend className="field-label">Competencias</legend>
+          </Button>
+        </Box>
+        <Box component="fieldset" sx={{ border: 0, p: 0, m: 0, mb: 2 }}>
+          <Legend>Competencias</Legend>
           {createErrors.competencies ? (
-            <p className="field-error" role="alert">
-              {createErrors.competencies}
-            </p>
+            <FieldError role="alert">{createErrors.competencies}</FieldError>
           ) : null}
           {competencies.map((competency, index) => (
-            <div key={index} className="field">
+            <Box key={index} sx={{ mb: 2 }}>
               <TextField
                 label={`Competencia ${index + 1}`}
                 value={competency.name}
@@ -1202,7 +1192,7 @@ export function PerformancePanel({
                 step="1"
                 disabled={mutation.pending}
               />
-              <button
+              <Button
                 className="button button-secondary"
                 type="button"
                 disabled={mutation.pending || competencies.length === 1}
@@ -1211,24 +1201,24 @@ export function PerformancePanel({
                 }
               >
                 Quitar competencia {index + 1}
-              </button>
-            </div>
+              </Button>
+            </Box>
           ))}
-          <button
+          <Button
             className="button button-secondary"
             type="button"
             disabled={mutation.pending}
             onClick={() => setCompetencies((current) => [...current, { name: "", weight: "0" }])}
           >
             Añadir competencia
-          </button>
-        </fieldset>
+          </Button>
+        </Box>
         <SubmitButton pending={mutation.pending}>Crear evaluación</SubmitButton>
-      </form>
+      </Box>
 
-      <h3 className="panel-title stack-top-lg">
+      <Typography variant="h6" component="h3" sx={{ mt: 3, mb: 1.5 }}>
         Valorar y finalizar
-      </h3>
+      </Typography>
       <SelectField
         label="Evaluación"
         value={selected}
@@ -1247,44 +1237,52 @@ export function PerformancePanel({
       {ratingSuccess ? <Banner tone="info">{ratingSuccess}</Banner> : null}
       {detail ? (
         <>
-          <p className="field-hint">
+          <Hint>
             Estado: {detail.status === "Finalized" ? "finalizada y bloqueada" : "en borrador"} ·
             categoría: {detail.categoryLabel ?? "n/d"}
-          </p>
+          </Hint>
           {detail.objectives.map((objective) => (
-            <div key={objective.id} className="field">
-              <p className="field-label">
+            <Box key={objective.id} sx={{ mb: 2 }}>
+              <Typography variant="subtitle2" component="p" sx={{ fontWeight: 600, mb: 1 }}>
                 Objetivo: {objective.name} (peso {objective.weight})
-              </p>
-              <table className="data-table">
-                <caption>Tareas del objetivo {objective.name}</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Tarea</th>
-                    <th scope="col">Calidad</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {objective.tasks.map((task, index) => (
-                    <tr key={task.id}>
-                      <th scope="row">{task.description}</th>
-                      <td>
-                        <SelectField
-                          label={`Calidad de ${task.description}`}
-                          value={ratings[`task-${task.id}`] ?? ""}
-                          onChange={(value) =>
-                            setRatings((current) => ({ ...current, [`task-${task.id}`]: value }))
-                          }
-                          options={RATING_OPTIONS}
-                          disabled={ratingMutation || detail.status === "Finalized"}
-                        />
-                        <span className="field-hint">{`Tarea ${index + 1}`}</span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+              </Typography>
+              <TableContainer sx={{ mb: 2 }}>
+                <Table size="small">
+                  <caption>Tareas del objetivo {objective.name}</caption>
+                  <TableHead>
+                    <TableRow>
+                      <TableCell component="th" scope="col">
+                        Tarea
+                      </TableCell>
+                      <TableCell component="th" scope="col">
+                        Calidad
+                      </TableCell>
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {objective.tasks.map((task, index) => (
+                      <TableRow key={task.id}>
+                        <TableCell component="th" scope="row">
+                          {task.description}
+                        </TableCell>
+                        <TableCell>
+                          <SelectField
+                            label={`Calidad de ${task.description}`}
+                            value={ratings[`task-${task.id}`] ?? ""}
+                            onChange={(value) =>
+                              setRatings((current) => ({ ...current, [`task-${task.id}`]: value }))
+                            }
+                            options={RATING_OPTIONS}
+                            disabled={ratingMutation || detail.status === "Finalized"}
+                          />
+                          <Hint component="span">{`Tarea ${index + 1}`}</Hint>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </TableContainer>
+            </Box>
           ))}
           {detail.competencies.map((competency) => (
             <SelectField
@@ -1298,22 +1296,22 @@ export function PerformancePanel({
               disabled={ratingMutation || detail.status === "Finalized"}
             />
           ))}
-          <button
+          <Button
             className="button"
             type="button"
             disabled={ratingMutation || detail.status === "Finalized"}
             onClick={() => void saveRatings()}
           >
             {ratingMutation ? "Guardando…" : "Guardar valoraciones"}
-          </button>{" "}
-          <button
+          </Button>{" "}
+          <Button
             className="button button-secondary"
             type="button"
             disabled={ratingMutation || detail.status === "Finalized"}
             onClick={() => void finalize()}
           >
             Finalizar evaluación
-          </button>
+          </Button>
           <PerformanceTaskEditor
             detail={detail}
             locked={detail.status === "Finalized"}

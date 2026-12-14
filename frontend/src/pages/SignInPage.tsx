@@ -1,9 +1,14 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router";
+
+import Button from "@mui/material/Button";
+import Link from "@mui/material/Link";
+import Typography from "@mui/material/Typography";
+import { Link as RouterLink, useNavigate } from "react-router";
 
 import { ApiError, signIn } from "../api/session";
 import { AuthScreen } from "../components/AuthScreen";
 import { Banner } from "../components/Status";
+import { PasswordField, TextField } from "../components/forms/Fields";
 import { useSession } from "../session/SessionContext";
 
 export function SignInPage() {
@@ -45,47 +50,44 @@ export function SignInPage() {
         "Datos sintéticos y accesibilidad WCAG 2.2 AA.",
       ]}
     >
-      <h2 className="panel-title">Acceso</h2>
+      <Typography variant="h2" component="h2" sx={{ mb: 2 }}>
+        Acceso
+      </Typography>
       {error ? <Banner tone="error">{error}</Banner> : null}
       <form onSubmit={handleSubmit} noValidate>
-        <div className="field">
-          <label className="field-label" htmlFor="email">
-            Correo electrónico
-          </label>
-          <input
-            id="email"
-            name="email"
-            type="email"
-            className="text-input"
-            autoComplete="username"
-            required
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-          />
-        </div>
-        <div className="field">
-          <label className="field-label" htmlFor="credential">
-            Contraseña
-          </label>
-          <input
-            id="credential"
-            name="credential"
-            type="password"
-            autoComplete="current-password"
-            required
-            className="text-input"
-            value={credential}
-            onChange={(event) => setCredential(event.target.value)}
-          />
-          <p className="field-hint">Use credenciales sintéticas de prueba únicamente.</p>
-        </div>
-        <button type="submit" className="button button-block" disabled={submitting}>
+        <TextField
+          id="email"
+          name="email"
+          label="Correo electrónico"
+          type="email"
+          autoComplete="username"
+          required
+          value={email}
+          onChange={setEmail}
+          disabled={submitting}
+        />
+        <PasswordField
+          id="credential"
+          name="credential"
+          label="Contraseña"
+          hint="Use credenciales sintéticas de prueba únicamente."
+          autoComplete="current-password"
+          required
+          value={credential}
+          onChange={setCredential}
+          disabled={submitting}
+        />
+        <Button type="submit" variant="contained" fullWidth disabled={submitting} sx={{ mt: 1 }}>
           {submitting ? "Ingresando…" : "Ingresar"}
-        </button>
+        </Button>
       </form>
-      <p className="field-hint auth-alt">
-        ¿No tiene una cuenta? <Link to="/registro">Cree una cuenta de prueba</Link>.
-      </p>
+      <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
+        ¿No tiene una cuenta?{" "}
+        <Link component={RouterLink} to="/registro">
+          Cree una cuenta de prueba
+        </Link>
+        .
+      </Typography>
     </AuthScreen>
   );
 }

@@ -1,3 +1,7 @@
+import Box from "@mui/material/Box";
+import { FieldError, Hint } from "../ui/Text";
+import { Button } from "../ui/Button";
+import { Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from "@mui/material";
 import { useState } from "react";
 
 import {
@@ -77,7 +81,9 @@ export function BenefitLevelsPanel({
   async function setActive(levelId: number, active: boolean) {
     const result = await mutation.run(
       () => (active ? reactivateBenefitLevel(levelId) : deactivateBenefitLevel(levelId)),
-      active ? "Nivel reactivado." : "Nivel desactivado; las asignaciones existentes conservan su etiqueta.",
+      active
+        ? "Nivel reactivado."
+        : "Nivel desactivado; las asignaciones existentes conservan su etiqueta.",
     );
     if (result) onChanged();
   }
@@ -91,7 +97,7 @@ export function BenefitLevelsPanel({
       {mutation.error ? <Banner tone="error">{mutation.error}</Banner> : null}
       {mutation.success ? <Banner tone="info">{mutation.success}</Banner> : null}
 
-      <form onSubmit={create} noValidate>
+      <Box component="form" onSubmit={create} noValidate>
         <TextField
           label="Nivel nuevo"
           value={name}
@@ -112,12 +118,12 @@ export function BenefitLevelsPanel({
           error={errors.order}
           disabled={mutation.pending}
         />
-        <button className="button" type="submit" disabled={mutation.pending}>
+        <Button className="button" type="submit" disabled={mutation.pending}>
           Crear nivel
-        </button>
-      </form>
+        </Button>
+      </Box>
 
-      <form onSubmit={save} className="stack-top">
+      <Box component="form" onSubmit={save} sx={{ mt: 2 }}>
         <SelectField
           label="Nivel a editar"
           value={editing}
@@ -147,48 +153,56 @@ export function BenefitLevelsPanel({
           step="1"
           disabled={mutation.pending}
         />
-        {errors.edit ? (
-          <p className="field-error" role="alert">
-            {errors.edit}
-          </p>
-        ) : null}
-        <button className="button" type="submit" disabled={mutation.pending || editing === ""}>
+        {errors.edit ? <FieldError role="alert">{errors.edit}</FieldError> : null}
+        <Button className="button" type="submit" disabled={mutation.pending || editing === ""}>
           Guardar nivel
-        </button>
-      </form>
+        </Button>
+      </Box>
 
-      <table className="data-table stack-top">
-        <caption>Niveles del tenant</caption>
-        <thead>
-          <tr>
-            <th scope="col">Nivel</th>
-            <th scope="col">Orden</th>
-            <th scope="col">Estado</th>
-            <th scope="col">Acción</th>
-          </tr>
-        </thead>
-        <tbody>
-          {levels.map((level) => (
-            <tr key={level.id}>
-              <th scope="row">{level.name}</th>
-              <td>{level.order}</td>
-              <td>{level.isActive ? "Activo" : "Inactivo"}</td>
-              <td>
-                <button
-                  className="button button-secondary"
-                  type="button"
-                  disabled={mutation.pending}
-                  onClick={() => void setActive(Number(level.id), !level.isActive)}
-                >
-                  {level.isActive ? "Desactivar" : "Reactivar"}
-                </button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <TableContainer sx={{ mb: 2 }}>
+        <Table size="small">
+          <caption>Niveles del tenant</caption>
+          <TableHead>
+            <TableRow>
+              <TableCell component="th" scope="col">
+                Nivel
+              </TableCell>
+              <TableCell component="th" scope="col">
+                Orden
+              </TableCell>
+              <TableCell component="th" scope="col">
+                Estado
+              </TableCell>
+              <TableCell component="th" scope="col">
+                Acción
+              </TableCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {levels.map((level) => (
+              <TableRow key={level.id}>
+                <TableCell component="th" scope="row">
+                  {level.name}
+                </TableCell>
+                <TableCell>{level.order}</TableCell>
+                <TableCell>{level.isActive ? "Activo" : "Inactivo"}</TableCell>
+                <TableCell>
+                  <Button
+                    className="button button-secondary"
+                    type="button"
+                    disabled={mutation.pending}
+                    onClick={() => void setActive(Number(level.id), !level.isActive)}
+                  >
+                    {level.isActive ? "Desactivar" : "Reactivar"}
+                  </Button>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </TableContainer>
       {levels.length === 0 ? (
-        <p className="field-hint">Aún no hay niveles; cree el primero para habilitar la matriz.</p>
+        <Hint>Aún no hay niveles; cree el primero para habilitar la matriz.</Hint>
       ) : null}
     </WritePanel>
   );
