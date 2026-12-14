@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 
 import { ApiError, fetchSession, signOut as apiSignOut } from "../api/session";
 import type { ApiSession } from "../api/session";
+import { PastelThemeProvider } from "../theme/PastelThemeProvider";
 
 type SessionState = {
   session: ApiSession | null;
@@ -47,7 +48,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     [session, loading, error, refresh, signOut],
   );
 
-  return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
+  return (
+    <PastelThemeProvider>
+      <SessionContext.Provider value={value}>{children}</SessionContext.Provider>
+    </PastelThemeProvider>
+  );
 }
 
 export function useSession(): SessionState {

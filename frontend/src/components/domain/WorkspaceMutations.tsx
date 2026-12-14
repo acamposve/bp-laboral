@@ -1,3 +1,6 @@
+import Box from "@mui/material/Box";
+import { FieldError, Hint, Legend } from "../ui/Text";
+import { Button } from "../ui/Button";
 import { useState } from "react";
 
 import {
@@ -106,14 +109,14 @@ function SubmitButton({
   children: ReactNode;
 }) {
   return (
-    <button
+    <Button
       className={secondary ? "button button-secondary" : "button"}
       type="submit"
       disabled={pending}
       aria-busy={pending}
     >
       {pending ? "Guardando…" : children}
-    </button>
+    </Button>
   );
 }
 
@@ -238,11 +241,11 @@ export function CompanyScalePanel({
       permission="Companies.Update"
     >
       <Feedback error={mutation.error} success={mutation.success} />
-      <p className="field-hint">
+      <Hint>
         {storedScale
           ? `Escala vigente: ${String(storedScale.bandCount)} tramo(s) de ${String(storedScale.fromPoints)} a ${String(storedScale.toPoints)} puntos.`
           : "La categoría elegida todavía no tiene una escala guardada."}
-      </p>
+      </Hint>
       <form onSubmit={(event) => void submit(event)} noValidate>
         <SelectField
           label="Categoría"
@@ -253,8 +256,8 @@ export function CompanyScalePanel({
           disabled={mutation.pending}
         />
         {bands.map((band, index) => (
-          <fieldset className="field fieldset-reset" key={index}>
-            <legend className="field-label">Banda {index + 1}</legend>
+          <Box component="fieldset" sx={{ border: 0, p: 0, m: 0, mb: 2 }} key={index}>
+            <Legend>Banda {index + 1}</Legend>
             <NumberField
               label="Desde (puntos)"
               value={band.fromPoints}
@@ -282,7 +285,7 @@ export function CompanyScalePanel({
               required
               disabled={mutation.pending}
             />
-            <button
+            <Button
               className="button button-secondary"
               type="button"
               aria-label={`Quitar banda ${index + 1}`}
@@ -292,22 +295,18 @@ export function CompanyScalePanel({
               }
             >
               Quitar
-            </button>
-          </fieldset>
+            </Button>
+          </Box>
         ))}
-        <button
+        <Button
           className="button button-secondary"
           type="button"
           disabled={mutation.pending}
           onClick={() => setBands((current) => [...current, { ...EMPTY_BAND }])}
         >
           Agregar banda
-        </button>
-        {fieldError ? (
-          <p className="field-error" role="alert">
-            {fieldError}
-          </p>
-        ) : null}
+        </Button>
+        {fieldError ? <FieldError role="alert">{fieldError}</FieldError> : null}
         <SubmitButton pending={mutation.pending}>Guardar escala salarial</SubmitButton>
       </form>
     </WritePanel>
@@ -438,13 +437,13 @@ export function UserAdminPanel({ users, onChanged }: { users: UserRow[]; onChang
 
   return (
     <WritePanel
-      title="Usuarios del tenant"
+      title="Alta y edición de usuarios"
       description="Alta, edición y desactivación de usuarios del tenant activo. Crear requiere el permiso Users.Create, editar requiere Users.Update y desactivar requiere Users.Delete; el servidor vuelve a autorizar cada acción y valida el correo y el rol. Las contraseñas nunca se muestran ni se rellenan."
       permission="Users.Create"
     >
-      <fieldset className="field fieldset-reset">
-        <legend className="field-label">Crear usuario</legend>
-        <p className="field-hint">Requiere el permiso Users.Create.</p>
+      <Box component="fieldset" sx={{ border: 0, p: 0, m: 0, mb: 2 }}>
+        <Legend>Crear usuario</Legend>
+        <Hint>Requiere el permiso Users.Create.</Hint>
         <Feedback error={createMutation.error} success={createMutation.success} />
         <form onSubmit={(event) => void submitCreate(event)} noValidate>
           <TextField
@@ -470,18 +469,14 @@ export function UserAdminPanel({ users, onChanged }: { users: UserRow[]; onChang
             onChange={setNewPassword}
             disabled={createMutation.pending}
           />
-          {createError ? (
-            <p className="field-error" role="alert">
-              {createError}
-            </p>
-          ) : null}
+          {createError ? <FieldError role="alert">{createError}</FieldError> : null}
           <SubmitButton pending={createMutation.pending}>Crear usuario</SubmitButton>
         </form>
-      </fieldset>
+      </Box>
 
-      <fieldset className="field fieldset-reset">
-        <legend className="field-label">Editar usuario</legend>
-        <p className="field-hint">Requiere el permiso Users.Update.</p>
+      <Box component="fieldset" sx={{ border: 0, p: 0, m: 0, mb: 2 }}>
+        <Legend>Editar usuario</Legend>
+        <Hint>Requiere el permiso Users.Update.</Hint>
         <Feedback error={editMutation.error} success={editMutation.success} />
         <SelectField
           label="Usuario a editar"
@@ -529,21 +524,17 @@ export function UserAdminPanel({ users, onChanged }: { users: UserRow[]; onChang
             onChange={setEditPassword}
             disabled={editMutation.pending || editId === ""}
           />
-          {editError ? (
-            <p className="field-error" role="alert">
-              {editError}
-            </p>
-          ) : null}
+          {editError ? <FieldError role="alert">{editError}</FieldError> : null}
           <SubmitButton pending={editMutation.pending}>Guardar cambios</SubmitButton>
         </form>
-      </fieldset>
+      </Box>
 
-      <fieldset className="field fieldset-reset">
-        <legend className="field-label">Desactivar usuario</legend>
-        <p className="field-hint">
+      <Box component="fieldset" sx={{ border: 0, p: 0, m: 0, mb: 2 }}>
+        <Legend>Desactivar usuario</Legend>
+        <Hint>
           Requiere el permiso Users.Delete. La desactivación retira el acceso y conserva el
           registro.
-        </p>
+        </Hint>
         <Feedback error={deactivateMutation.error} success={deactivateMutation.success} />
         <form onSubmit={(event) => void submitDeactivate(event)}>
           <SelectField
@@ -560,7 +551,7 @@ export function UserAdminPanel({ users, onChanged }: { users: UserRow[]; onChang
             Desactivar usuario
           </SubmitButton>
         </form>
-      </fieldset>
+      </Box>
     </WritePanel>
   );
 }
@@ -659,12 +650,12 @@ export function LinkPanel({
 
   return (
     <WritePanel
-      title="Enlaces de interés"
+      title="Edición de enlaces de interés"
       description="Alta, edición y desactivación de los enlaces de interés del tenant. La dirección la valida el servidor y esta pantalla no la transforma."
       permission="Links.Update"
     >
-      <fieldset className="field fieldset-reset">
-        <legend className="field-label">Crear enlace</legend>
+      <Box component="fieldset" sx={{ border: 0, p: 0, m: 0, mb: 2 }}>
+        <Legend>Crear enlace</Legend>
         <Feedback error={createMutation.error} success={createMutation.success} />
         <form onSubmit={(event) => void submitCreate(event)} noValidate>
           <TextField
@@ -683,17 +674,13 @@ export function LinkPanel({
             maxLength={500}
             disabled={createMutation.pending}
           />
-          {createError ? (
-            <p className="field-error" role="alert">
-              {createError}
-            </p>
-          ) : null}
+          {createError ? <FieldError role="alert">{createError}</FieldError> : null}
           <SubmitButton pending={createMutation.pending}>Crear enlace</SubmitButton>
         </form>
-      </fieldset>
+      </Box>
 
-      <fieldset className="field fieldset-reset">
-        <legend className="field-label">Editar enlace</legend>
+      <Box component="fieldset" sx={{ border: 0, p: 0, m: 0, mb: 2 }}>
+        <Legend>Editar enlace</Legend>
         <Feedback error={editMutation.error} success={editMutation.success} />
         <SelectField
           label="Enlace a editar"
@@ -722,17 +709,13 @@ export function LinkPanel({
             maxLength={500}
             disabled={editMutation.pending || editId === ""}
           />
-          {editError ? (
-            <p className="field-error" role="alert">
-              {editError}
-            </p>
-          ) : null}
+          {editError ? <FieldError role="alert">{editError}</FieldError> : null}
           <SubmitButton pending={editMutation.pending}>Guardar enlace</SubmitButton>
         </form>
-      </fieldset>
+      </Box>
 
-      <fieldset className="field fieldset-reset">
-        <legend className="field-label">Desactivar enlace</legend>
+      <Box component="fieldset" sx={{ border: 0, p: 0, m: 0, mb: 2 }}>
+        <Legend>Desactivar enlace</Legend>
         <Feedback error={deactivateMutation.error} success={deactivateMutation.success} />
         <form onSubmit={(event) => void submitDeactivate(event)}>
           <SelectField
@@ -749,7 +732,7 @@ export function LinkPanel({
             Desactivar enlace
           </SubmitButton>
         </form>
-      </fieldset>
+      </Box>
     </WritePanel>
   );
 }
@@ -853,8 +836,8 @@ export function GlossaryPanel({
       description="Alta, edición y desactivación de términos del glosario. El término duplicado lo rechaza el servidor; esta pantalla no compara términos."
       permission="Glossary.Update"
     >
-      <fieldset className="field fieldset-reset">
-        <legend className="field-label">Agregar término</legend>
+      <Box component="fieldset" sx={{ border: 0, p: 0, m: 0, mb: 2 }}>
+        <Legend>Agregar término</Legend>
         <Feedback error={createMutation.error} success={createMutation.success} />
         <form onSubmit={(event) => void submitCreate(event)} noValidate>
           <TextField
@@ -873,17 +856,13 @@ export function GlossaryPanel({
             maxLength={2000}
             disabled={createMutation.pending}
           />
-          {createError ? (
-            <p className="field-error" role="alert">
-              {createError}
-            </p>
-          ) : null}
+          {createError ? <FieldError role="alert">{createError}</FieldError> : null}
           <SubmitButton pending={createMutation.pending}>Agregar término</SubmitButton>
         </form>
-      </fieldset>
+      </Box>
 
-      <fieldset className="field fieldset-reset">
-        <legend className="field-label">Editar término</legend>
+      <Box component="fieldset" sx={{ border: 0, p: 0, m: 0, mb: 2 }}>
+        <Legend>Editar término</Legend>
         <Feedback error={editMutation.error} success={editMutation.success} />
         <SelectField
           label="Término a editar"
@@ -912,17 +891,13 @@ export function GlossaryPanel({
             maxLength={2000}
             disabled={editMutation.pending || editId === ""}
           />
-          {editError ? (
-            <p className="field-error" role="alert">
-              {editError}
-            </p>
-          ) : null}
+          {editError ? <FieldError role="alert">{editError}</FieldError> : null}
           <SubmitButton pending={editMutation.pending}>Guardar término</SubmitButton>
         </form>
-      </fieldset>
+      </Box>
 
-      <fieldset className="field fieldset-reset">
-        <legend className="field-label">Desactivar término</legend>
+      <Box component="fieldset" sx={{ border: 0, p: 0, m: 0, mb: 2 }}>
+        <Legend>Desactivar término</Legend>
         <Feedback error={deactivateMutation.error} success={deactivateMutation.success} />
         <form onSubmit={(event) => void submitDeactivate(event)}>
           <SelectField
@@ -939,7 +914,7 @@ export function GlossaryPanel({
             Desactivar término
           </SubmitButton>
         </form>
-      </fieldset>
+      </Box>
     </WritePanel>
   );
 }

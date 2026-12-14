@@ -1,3 +1,4 @@
+import { Button } from "../ui/Button";
 import { useState } from "react";
 
 import { downloadPayrollCsv, downloadResultsCsv } from "../../api/exports";
@@ -36,7 +37,7 @@ export function ExportCsvButton({ kind, periodId }: { kind: ExportKind; periodId
 
   return (
     <div className="export-actions">
-      <button
+      <Button
         type="button"
         className="button button-ghost button-sm"
         aria-busy={state === "busy"}
@@ -44,7 +45,7 @@ export function ExportCsvButton({ kind, periodId }: { kind: ExportKind; periodId
         onClick={() => void handleClick()}
       >
         {state === "busy" ? "Generando CSV…" : "Exportar CSV"}
-      </button>
+      </Button>
       {state === "done" ? <p role="status">CSV descargado.</p> : null}
       {state === "error" && error ? <Banner tone="error">{error}</Banner> : null}
     </div>

@@ -1,3 +1,7 @@
+import Box from "@mui/material/Box";
+import Paper from "@mui/material/Paper";
+import Typography from "@mui/material/Typography";
+
 import type { ReactNode } from "react";
 
 /**
@@ -21,20 +25,53 @@ export function AuthScreen({
   children: ReactNode;
 }) {
   return (
-    <section className="auth" aria-labelledby={titleId}>
-      <div className="auth-intro">
-        <p className="eyebrow">{eyebrow}</p>
-        <h1 id={titleId} tabIndex={-1}>
+    <Box
+      component="section"
+      aria-labelledby={titleId}
+      sx={{
+        display: "grid",
+        gridTemplateColumns: { xs: "1fr", md: "minmax(0, 1fr) minmax(0, 440px)" },
+        gap: { xs: 3, md: 5 },
+        alignItems: "center",
+        maxWidth: 1080,
+        mx: "auto",
+        py: { xs: 2, md: 5 },
+      }}
+    >
+      <Box>
+        <Typography
+          variant="overline"
+          sx={{ color: "primary.dark", fontWeight: 700, letterSpacing: "0.12em" }}
+        >
+          {eyebrow}
+        </Typography>
+        <Typography variant="h1" component="h1" id={titleId} tabIndex={-1} sx={{ mt: 1, mb: 1.5 }}>
           {title}
-        </h1>
-        <p className="lede">{lede}</p>
-        <ul className="auth-points">
+        </Typography>
+        <Typography variant="body1" color="text.secondary" sx={{ mb: 2.5, maxWidth: 560 }}>
+          {lede}
+        </Typography>
+        <Box component="ul" sx={{ m: 0, pl: 2.5, color: "text.secondary" }}>
           {points.map((point) => (
-            <li key={point}>{point}</li>
+            <Typography component="li" key={point} variant="body2" sx={{ mb: 1 }}>
+              {point}
+            </Typography>
           ))}
-        </ul>
-      </div>
-      <div className="panel auth-card">{children}</div>
-    </section>
+        </Box>
+      </Box>
+      <Paper
+        elevation={0}
+        sx={{
+          p: { xs: 2.5, sm: 4 },
+          border: 1,
+          borderColor: "divider",
+          borderRadius: 4,
+          bgcolor: "background.paper",
+          boxShadow: "0 24px 60px -44px rgb(31 42 55 / 0.45)",
+        }}
+      >
+        {children}
+      </Paper>
+    </Box>
   );
 }

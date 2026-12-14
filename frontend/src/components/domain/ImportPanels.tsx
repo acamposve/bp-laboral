@@ -1,4 +1,10 @@
+import { Hint } from "../ui/Text";
+import { PanelCard } from "../ui/PanelCard";
+import { Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from "@mui/material";
+import MuiTextField from "@mui/material/TextField";
 import { useId, useRef, useState } from "react";
+
+import { Button } from "../ui/Button";
 
 import {
   getBenefitsReport,
@@ -10,6 +16,7 @@ import type { ImportReportCommand } from "../../api/commands";
 import { useMutation } from "../../hooks/useMutation";
 import { formatCount, formatDate } from "../../lib/format";
 import { Banner } from "../Status";
+import { DetailList } from "../ui/DetailList";
 import { TextField } from "../forms/Fields";
 import { WritePanel } from "./Mutations";
 
@@ -34,9 +41,9 @@ function Feedback({ error, success }: { error: string | null; success: string | 
 
 function SubmitButton({ pending, children }: { pending: boolean; children: ReactNode }) {
   return (
-    <button className="button" type="submit" disabled={pending} aria-busy={pending}>
+    <Button className="button" type="submit" disabled={pending} aria-busy={pending}>
       {pending ? "Importando…" : children}
-    </button>
+    </Button>
   );
 }
 
@@ -63,33 +70,23 @@ export function FileField({
   disabled?: boolean;
 }) {
   const id = useId();
-  const describedBy = [hint ? `${id}-hint` : null, error ? `${id}-error` : null]
-    .filter(Boolean)
-    .join(" ");
   return (
-    <div className="field">
-      <label className="field-label" htmlFor={id}>
-        {label}
-      </label>
-      <p className="field-hint" id={`${id}-hint`}>
-        {hint}
-      </p>
-      <input
-        id={id}
-        ref={inputRef}
-        className="text-input"
-        type="file"
-        accept={accept}
-        disabled={disabled}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy === "" ? undefined : describedBy}
-      />
-      {error ? (
-        <p className="field-error" id={`${id}-error`} role="alert">
-          {error}
-        </p>
-      ) : null}
-    </div>
+    <MuiTextField
+      id={id}
+      label={label}
+      type="file"
+      fullWidth
+      margin="dense"
+      inputRef={inputRef}
+      error={Boolean(error)}
+      helperText={error ?? hint}
+      disabled={disabled}
+      slotProps={{
+        inputLabel: { shrink: true },
+        htmlInput: { accept, "aria-invalid": error ? true : undefined },
+        formHelperText: error ? { role: "alert" } : {},
+      }}
+    />
   );
 }
 
@@ -107,81 +104,89 @@ function ImportReportView({
   report: ImportReportCommand;
   showEntities: boolean;
 }) {
-  const headingId = useId();
   return (
-    <section className="panel stack-top" aria-labelledby={headingId}>
-      <h3 className="panel-title" id={headingId}>
-        {title}
-      </h3>
-      <dl>
-        <dt>Filas de entrada</dt>
-        <dd>{formatCount(report.inputRows)}</dd>
-        <dt>Filas aceptadas</dt>
-        <dd>{formatCount(report.acceptedRows)}</dd>
-        <dt>Filas en cuarentena</dt>
-        <dd>{formatCount(report.quarantinedRows)}</dd>
-        <dt>Repetición idempotente</dt>
-        <dd>{report.wasIdempotentReplay ? "sí" : "no"}</dd>
-        <dt>Lote</dt>
-        <dd>
-          <code>{report.batchId}</code>
-        </dd>
-        <dt>Huella del archivo (SHA-256)</dt>
-        <dd>
-          <code>{report.inputSha256}</code>
-        </dd>
-        <dt>Completado</dt>
-        <dd>{formatDate(report.completedAtUtc)}</dd>
-      </dl>
+    <PanelCard title={title} headingComponent="h3">
+      <DetailList
+        items={[
+          { label: "Filas de entrada", value: formatCount(report.inputRows) },
+          { label: "Filas aceptadas", value: formatCount(report.acceptedRows) },
+          { label: "Filas en cuarentena", value: formatCount(report.quarantinedRows) },
+          { label: "Repetición idempotente", value: report.wasIdempotentReplay ? "sí" : "no" },
+          { label: "Lote", value: <code>{report.batchId}</code> },
+          {
+            label: "Huella del archivo (SHA-256)",
+            value: <code>{report.inputSha256}</code>,
+          },
+          { label: "Completado", value: formatDate(report.completedAtUtc) },
+        ]}
+      />
       {report.byReason.length > 0 ? (
-        <table className="data-table">
-          <caption>
-            Filas en cuarentena por motivo; el motivo lo decide el servidor y esta pantalla no lo
-            reinterpreta.
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col">Motivo</th>
-              <th scope="col">Filas</th>
-            </tr>
-          </thead>
-          <tbody>
-            {report.byReason.map((row) => (
-              <tr key={row.reason}>
-                <th scope="row">{row.reason}</th>
-                <td>{formatCount(row.count)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <TableContainer sx={{ mb: 2 }}>
+          <Table size="small">
+            <caption>
+              Filas en cuarentena por motivo; el motivo lo decide el servidor y esta pantalla no lo
+              reinterpreta.
+            </caption>
+            <TableHead>
+              <TableRow>
+                <TableCell component="th" scope="col">
+                  Motivo
+                </TableCell>
+                <TableCell component="th" scope="col">
+                  Filas
+                </TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {report.byReason.map((row) => (
+                <TableRow key={row.reason}>
+                  <TableCell component="th" scope="row">
+                    {row.reason}
+                  </TableCell>
+                  <TableCell>{formatCount(row.count)}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </TableContainer>
       ) : (
         <p role="status">Sin filas en cuarentena.</p>
       )}
       {showEntities && report.byEntity.length > 0 ? (
-        <table className="data-table">
-          <caption>
-            Filas por entidad: las aceptadas quedan en las tablas de preparación y las demás en
-            cuarentena.
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col">Entidad</th>
-              <th scope="col">Aceptadas</th>
-              <th scope="col">En cuarentena</th>
-            </tr>
-          </thead>
-          <tbody>
-            {report.byEntity.map((row) => (
-              <tr key={row.entityType}>
-                <th scope="row">{row.entityType}</th>
-                <td>{formatCount(row.accepted)}</td>
-                <td>{formatCount(row.quarantined)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <TableContainer sx={{ mb: 2 }}>
+          <Table size="small">
+            <caption>
+              Filas por entidad: las aceptadas quedan en las tablas de preparación y las demás en
+              cuarentena.
+            </caption>
+            <TableHead>
+              <TableRow>
+                <TableCell component="th" scope="col">
+                  Entidad
+                </TableCell>
+                <TableCell component="th" scope="col">
+                  Aceptadas
+                </TableCell>
+                <TableCell component="th" scope="col">
+                  En cuarentena
+                </TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {report.byEntity.map((row) => (
+                <TableRow key={row.entityType}>
+                  <TableCell component="th" scope="row">
+                    {row.entityType}
+                  </TableCell>
+                  <TableCell>{formatCount(row.accepted)}</TableCell>
+                  <TableCell>{formatCount(row.quarantined)}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </TableContainer>
       ) : null}
-    </section>
+    </PanelCard>
   );
 }
 
@@ -204,7 +209,6 @@ function ImportReportLookup({
   showEntities: boolean;
 }) {
   const mutation = useMutation();
-  const headingId = useId();
   const [batchId, setBatchId] = useState("");
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [report, setReport] = useState<ImportReportCommand | null>(null);
@@ -232,14 +236,15 @@ function ImportReportLookup({
   }
 
   return (
-    <section className="stack-top-lg" aria-labelledby={headingId}>
-      <h3 id={headingId} className="panel-title">
-        Consultar un lote por identificador · {scope}
-      </h3>
-      <p className="field-hint">
+    <PanelCard
+      title={`Consultar un lote por identificador · ${scope}`}
+      headingComponent="h3"
+      sx={{ mt: 3 }}
+    >
+      <Hint>
         Recupera el informe de un lote ya procesado, sin volver a subir el archivo. El identificador
         es el que devolvió la importación.
-      </p>
+      </Hint>
       <form onSubmit={(event) => void submit(event)} noValidate>
         <TextField
           label="Identificador del lote (GUID)"
@@ -255,7 +260,7 @@ function ImportReportLookup({
       {report ? (
         <ImportReportView title={reportTitle} report={report} showEntities={showEntities} />
       ) : null}
-    </section>
+    </PanelCard>
   );
 }
 

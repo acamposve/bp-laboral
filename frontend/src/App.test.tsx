@@ -37,12 +37,24 @@ describe("App shell (F1)", () => {
     expect(screen.getByRole("button", { name: "Ingresar" })).toBeInTheDocument();
   });
 
-  it("renders no inline style attributes (CSP style-src 'self')", () => {
+  it("renders no inline scripts or inline event handlers (script-src 'self')", () => {
     const { container } = renderApp("/sesion");
 
-    // A-004 keeps the CSP at style-src 'self': layout must come from the stylesheet, never
-    // from a style attribute that the browser would refuse to apply in production.
-    expect(container.querySelectorAll("[style]")).toHaveLength(0);
+    // A-006 permits the runtime style injection Emotion needs, but script-src stays 'self':
+    // React/MUI must never inject a script element or an inline on* handler.
+    expect(container.querySelectorAll("script")).toHaveLength(0);
+    for (const element of Array.from(container.querySelectorAll("*"))) {
+      for (const attribute of Array.from(element.attributes)) {
+        expect(attribute.name.toLowerCase().startsWith("on")).toBe(false);
+      }
+    }
+  });
+
+  it("renders the navigation drawer and breadcrumbs", () => {
+    renderApp("/panel");
+
+    expect(screen.getByRole("navigation", { name: "Navegación principal" })).toBeInTheDocument();
+    expect(screen.getByRole("navigation", { name: "Ruta de navegación" })).toBeInTheDocument();
   });
 
   it("renders the tenant context empty state", async () => {

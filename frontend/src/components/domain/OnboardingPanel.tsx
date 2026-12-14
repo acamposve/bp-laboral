@@ -1,3 +1,5 @@
+import { Hint } from "../ui/Text";
+import { Button } from "../ui/Button";
 import { useState } from "react";
 import { Link } from "react-router";
 
@@ -34,9 +36,9 @@ function Feedback({ error, success }: { error: string | null; success: string | 
 
 function SubmitButton({ pending, children }: { pending: boolean; children: ReactNode }) {
   return (
-    <button className="button" type="submit" disabled={pending} aria-busy={pending}>
+    <Button className="button" type="submit" disabled={pending} aria-busy={pending}>
       {pending ? "Guardando…" : children}
-    </button>
+    </Button>
   );
 }
 
@@ -87,10 +89,10 @@ export function OnboardingPanel({ options }: { options: OnboardingOptions }) {
     >
       <Feedback error={mutation.error} success={mutation.success} />
       {configured ? (
-        <p className="field-hint">
+        <Hint>
           La empresa quedó configurada.{" "}
           <Link to="/empresa">Continuar en la pantalla de la empresa</Link>.
-        </p>
+        </Hint>
       ) : null}
       <form onSubmit={(event) => void submit(event)} noValidate>
         <TextField

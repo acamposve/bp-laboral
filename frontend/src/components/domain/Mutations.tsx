@@ -1,4 +1,6 @@
-import { useId, useState } from "react";
+import { Hint } from "../ui/Text";
+import { Button } from "../ui/Button";
+import { useState } from "react";
 
 import {
   assignReportingLine,
@@ -19,8 +21,20 @@ import { useMutation } from "../../hooks/useMutation";
 import { canWrite, writeBlockReason } from "../../session/access";
 import type { Permission } from "../../session/access";
 import { useSession } from "../../session/SessionContext";
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+
 import { Banner } from "../Status";
-import { NumberField, SelectField, TextField, parseIntInput } from "../forms/Fields";
+import {
+  CheckboxField,
+  NumberField,
+  SelectField,
+  TextAreaField,
+  TextField,
+  parseIntInput,
+} from "../forms/Fields";
+
+import { PanelCard } from "../ui/PanelCard";
 
 import type { ReactNode } from "react";
 
@@ -56,23 +70,12 @@ type PanelProps = {
  */
 export function WritePanel({ title, description, permission, children }: PanelProps) {
   const { session } = useSession();
-  const headingId = useId();
   const allowed = canWrite(session, permission);
 
   return (
-    <section className="panel stack-top" aria-labelledby={headingId}>
-      <h2 className="panel-title" id={headingId}>
-        {title}
-      </h2>
-      <p className="field-hint">{description}</p>
-      {allowed ? (
-        children
-      ) : (
-        <p className="field-hint" role="status">
-          {writeBlockReason(session)}
-        </p>
-      )}
-    </section>
+    <PanelCard title={title} description={description}>
+      {allowed ? children : <Hint role="status">{writeBlockReason(session)}</Hint>}
+    </PanelCard>
   );
 }
 
@@ -87,9 +90,9 @@ function Feedback({ error, success }: { error: string | null; success: string | 
 
 function SubmitButton({ pending, children }: { pending: boolean; children: ReactNode }) {
   return (
-    <button className="button" type="submit" disabled={pending} aria-busy={pending}>
+    <Button className="button" type="submit" disabled={pending} aria-busy={pending}>
       {pending ? "Guardando…" : children}
-    </button>
+    </Button>
   );
 }
 
@@ -154,7 +157,7 @@ export function DepartmentPanel({
       permission="Departments.Manage"
     >
       <Feedback error={mutation.error} success={mutation.success} />
-      <form onSubmit={submit} noValidate>
+      <Box component="form" onSubmit={submit} noValidate>
         <TextField
           label="Nombre del departamento"
           value={name}
@@ -173,13 +176,14 @@ export function DepartmentPanel({
           disabled={mutation.pending}
         />
         <SubmitButton pending={mutation.pending}>Crear departamento</SubmitButton>
-      </form>
-      <form
+      </Box>
+      <Box
+        component="form"
         onSubmit={(event) => {
           event.preventDefault();
           void deactivate();
         }}
-        className="stack-top"
+        sx={{ mt: 2 }}
       >
         <SelectField
           label="Desactivar departamento"
@@ -194,14 +198,14 @@ export function DepartmentPanel({
           ]}
           disabled={mutation.pending || departments.length === 0}
         />
-        <button
+        <Button
           className="button button-secondary"
           type="submit"
           disabled={mutation.pending || target === ""}
         >
           Desactivar
-        </button>
-      </form>
+        </Button>
+      </Box>
     </WritePanel>
   );
 }
@@ -271,7 +275,7 @@ export function JobPanel({
       permission="Jobs.Manage"
     >
       <Feedback error={mutation.error} success={mutation.success} />
-      <form onSubmit={submit} noValidate>
+      <Box component="form" onSubmit={submit} noValidate>
         <SelectField
           label="Departamento"
           value={departmentId}
@@ -315,13 +319,14 @@ export function JobPanel({
           disabled={mutation.pending}
         />
         <SubmitButton pending={mutation.pending}>Crear cargo</SubmitButton>
-      </form>
-      <form
+      </Box>
+      <Box
+        component="form"
         onSubmit={(event) => {
           event.preventDefault();
           void deactivate();
         }}
-        className="stack-top"
+        sx={{ mt: 2 }}
       >
         <SelectField
           label="Desactivar cargo"
@@ -330,14 +335,14 @@ export function JobPanel({
           options={[{ value: "", label: "Seleccione un cargo" }, ...jobOptions(departments)]}
           disabled={mutation.pending}
         />
-        <button
+        <Button
           className="button button-secondary"
           type="submit"
           disabled={mutation.pending || target === ""}
         >
           Desactivar
-        </button>
-      </form>
+        </Button>
+      </Box>
     </WritePanel>
   );
 }
@@ -403,7 +408,7 @@ export function DescriptionPanel({
       permission="Jobs.Manage"
     >
       <Feedback error={mutation.error} success={mutation.success} />
-      <form onSubmit={submit} noValidate>
+      <Box component="form" onSubmit={submit} noValidate>
         <SelectField
           label="Cargo"
           value={jobId}
@@ -420,55 +425,36 @@ export function DescriptionPanel({
           required
           disabled={mutation.pending}
         />
-        <div className="field">
-          <label className="field-label" htmlFor="descripcion-items">
-            Elementos <span aria-hidden="true">*</span>
-          </label>
-          <p className="field-hint" id="descripcion-items-hint">
-            Un elemento por línea. El texto se guarda como texto plano.
-          </p>
-          <textarea
-            id="descripcion-items"
-            className="text-input"
-            rows={5}
-            value={items}
-            required
-            aria-required
-            aria-invalid={linesError ? true : undefined}
-            aria-describedby={
-              linesError
-                ? "descripcion-items-hint descripcion-items-error"
-                : "descripcion-items-hint"
-            }
-            disabled={mutation.pending}
-            onChange={(event) => setItems(event.target.value)}
-          />
-          {linesError ? (
-            <p className="field-error" id="descripcion-items-error" role="alert">
-              {linesError}
-            </p>
-          ) : null}
-        </div>
+        <TextAreaField
+          label="Elementos"
+          hint="Un elemento por línea. El texto se guarda como texto plano."
+          rows={5}
+          value={items}
+          required
+          error={linesError ?? undefined}
+          disabled={mutation.pending}
+          onChange={setItems}
+        />
         <SubmitButton pending={mutation.pending}>Guardar sección</SubmitButton>
-      </form>
-      <div className="stack-top">
-        <button
+      </Box>
+      <Box sx={{ mt: 2 }}>
+        <Button
           className="button button-secondary"
           type="button"
           disabled={mutation.pending || jobId === ""}
           onClick={() => void setStatus("complete")}
         >
           Marcar completa
-        </button>{" "}
-        <button
+        </Button>{" "}
+        <Button
           className="button button-secondary"
           type="button"
           disabled={mutation.pending || jobId === ""}
           onClick={() => void setStatus("draft")}
         >
           Volver a borrador
-        </button>
-      </div>
+        </Button>
+      </Box>
     </WritePanel>
   );
 }
@@ -580,8 +566,10 @@ export function ValuationPanel({
     >
       <Feedback error={mutation.error} success={mutation.success} />
 
-      <h3 className="panel-title">Valoración directa</h3>
-      <form onSubmit={submitDirect} noValidate>
+      <Typography variant="h6" component="h3" sx={{ mb: 1.5 }}>
+        Valoración directa
+      </Typography>
+      <Box component="form" onSubmit={submitDirect} noValidate>
         <SelectField
           label="Cargo"
           value={jobRoleId}
@@ -612,26 +600,21 @@ export function ValuationPanel({
           error={scoreError ?? undefined}
           disabled={mutation.pending}
         />
-        <div className="field">
-          <label className="field-label" htmlFor="valoracion-acreditacion">
-            <input
-              id="valoracion-acreditacion"
-              type="checkbox"
-              checked={acreditacion}
-              disabled={mutation.pending}
-              onChange={(event) => setAcreditacion(event.target.checked)}
-            />{" "}
-            Acreditación
-          </label>
-          <p className="field-hint">Indicador booleano separado del puntaje.</p>
-        </div>
+        <CheckboxField
+          label="Acreditación"
+          checked={acreditacion}
+          onChange={setAcreditacion}
+          hint="Indicador booleano separado del puntaje."
+          disabled={mutation.pending}
+        />
         <SubmitButton pending={mutation.pending}>Guardar valoración directa</SubmitButton>
-      </form>
+      </Box>
 
-      <h3 className="panel-title stack-top-lg">
+      <Typography variant="h6" component="h3" sx={{ mt: 3, mb: 1.5 }}>
         Valoración detallada por factores
-      </h3>
-      <form
+      </Typography>
+      <Box
+        component="form"
         onSubmit={(event) => {
           event.preventDefault();
           void loadFactors();
@@ -650,21 +633,21 @@ export function ValuationPanel({
           ]}
           disabled={mutation.pending}
         />
-        <button
+        <Button
           className="button button-secondary"
           type="submit"
           disabled={mutation.pending || factorsJobId === ""}
         >
           Cargar factores
-        </button>
-      </form>
+        </Button>
+      </Box>
       {factorsError ? <Banner tone="error">{factorsError}</Banner> : null}
       {factorNames.length > 0 ? (
-        <form onSubmit={submitDetailed} noValidate className="stack-top">
-          <p className="field-hint">
+        <Box component="form" onSubmit={submitDetailed} noValidate sx={{ mt: 2 }}>
+          <Hint>
             Deje un factor vacío para no incluirlo en el puntaje. Los factores no válidos los
             rechaza el servidor.
-          </p>
+          </Hint>
           {factorNames.map((name) => (
             <NumberField
               key={name}
@@ -678,18 +661,19 @@ export function ValuationPanel({
             />
           ))}
           <SubmitButton pending={mutation.pending}>Guardar valoración detallada</SubmitButton>
-        </form>
+        </Box>
       ) : null}
 
-      <h3 className="panel-title stack-top-lg">
+      <Typography variant="h6" component="h3" sx={{ mt: 3, mb: 1.5 }}>
         Grados obsoletos
-      </h3>
-      <p className="field-hint">
+      </Typography>
+      <Hint>
         {staleRows.length === 0
           ? "No hay grados obsoletos: todas las valoraciones vigentes coinciden con la escala actual."
           : `${staleRows.length} valoración(es) con grado obsoleto. El recálculo deriva el grado de la escala vigente (D-03).`}
-      </p>
-      <form
+      </Hint>
+      <Box
+        component="form"
         onSubmit={(event) => {
           event.preventDefault();
           void recalculate();
@@ -708,14 +692,14 @@ export function ValuationPanel({
           ]}
           disabled={mutation.pending || staleRows.length === 0}
         />
-        <button
+        <Button
           className="button button-secondary"
           type="submit"
           disabled={mutation.pending || staleTarget === ""}
         >
           Recalcular grado
-        </button>
-      </form>
+        </Button>
+      </Box>
     </WritePanel>
   );
 }
@@ -784,7 +768,7 @@ export function JobUpdatePanel({
         options={[{ value: "", label: "Seleccione un cargo" }, ...jobOptions(departments)]}
         disabled={mutation.pending}
       />
-      <form onSubmit={save} noValidate>
+      <Box component="form" onSubmit={save} noValidate>
         <TextField
           label="Nuevo nombre (opcional)"
           value={name}
@@ -802,13 +786,14 @@ export function JobUpdatePanel({
           disabled={mutation.pending || jobId === ""}
         />
         <SubmitButton pending={mutation.pending}>Guardar cambios</SubmitButton>
-      </form>
-      <form
+      </Box>
+      <Box
+        component="form"
         onSubmit={(event) => {
           event.preventDefault();
           void saveParent(event);
         }}
-        className="stack-top"
+        sx={{ mt: 2 }}
       >
         <SelectField
           label="Cargo superior"
@@ -818,14 +803,14 @@ export function JobUpdatePanel({
           options={[{ value: "", label: "Sin cargo superior" }, ...jobOptions(departments)]}
           disabled={mutation.pending || jobId === ""}
         />
-        <button
+        <Button
           className="button button-secondary"
           type="submit"
           disabled={mutation.pending || jobId === ""}
         >
           Guardar línea de reporte
-        </button>
-      </form>
+        </Button>
+      </Box>
     </WritePanel>
   );
 }

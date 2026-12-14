@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from "@mui/material";
 import { getDocuments, getOnboardingOptions } from "../api/workspace";
 import { DataState, PageHeader, Section, useDomainData } from "../components/domain/DomainUI";
 import { DeactivateDocumentPanel, UploadDocumentPanel } from "../components/domain/DocumentPanels";
@@ -64,38 +65,54 @@ export function DocumentsPage() {
       ) : null}
       {rows.length > 0 ? (
         <Section title="Documentos del tenant">
-          <table className="data-table">
-            <caption>
-              Documentos del tenant activo. La descarga apunta al extremo de contenido del servidor
-              en el mismo origen, de modo que la cookie de sesión viaja con la petición.
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col">Nombre</th>
-                <th scope="col">Tipo</th>
-                <th scope="col">Tamaño</th>
-                <th scope="col">Cargado</th>
-                <th scope="col">Estado</th>
-                <th scope="col">Descarga</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={String(row.id)}>
-                  <th scope="row">{row.originalName}</th>
-                  <td>{row.contentType}</td>
-                  <td>{formatBytes(row.sizeBytes)}</td>
-                  <td>{formatDate(row.uploadedAtUtc)}</td>
-                  <td>{row.isActive ? "Activo" : "Inactivo"}</td>
-                  <td>
-                    <a href={`/api/v1/catalogs/documents/${String(row.id)}/content`}>
-                      Descargar {row.originalName}
-                    </a>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <TableContainer sx={{ mb: 2 }}>
+            <Table size="small">
+              <caption>
+                Documentos del tenant activo. La descarga apunta al extremo de contenido del
+                servidor en el mismo origen, de modo que la cookie de sesión viaja con la petición.
+              </caption>
+              <TableHead>
+                <TableRow>
+                  <TableCell component="th" scope="col">
+                    Nombre
+                  </TableCell>
+                  <TableCell component="th" scope="col">
+                    Tipo
+                  </TableCell>
+                  <TableCell component="th" scope="col">
+                    Tamaño
+                  </TableCell>
+                  <TableCell component="th" scope="col">
+                    Cargado
+                  </TableCell>
+                  <TableCell component="th" scope="col">
+                    Estado
+                  </TableCell>
+                  <TableCell component="th" scope="col">
+                    Descarga
+                  </TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {rows.map((row) => (
+                  <TableRow key={String(row.id)}>
+                    <TableCell component="th" scope="row">
+                      {row.originalName}
+                    </TableCell>
+                    <TableCell>{row.contentType}</TableCell>
+                    <TableCell>{formatBytes(row.sizeBytes)}</TableCell>
+                    <TableCell>{formatDate(row.uploadedAtUtc)}</TableCell>
+                    <TableCell>{row.isActive ? "Activo" : "Inactivo"}</TableCell>
+                    <TableCell>
+                      <a href={`/api/v1/catalogs/documents/${String(row.id)}/content`}>
+                        Descargar {row.originalName}
+                      </a>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableContainer>
         </Section>
       ) : null}
       <UploadDocumentPanel onChanged={reload} />

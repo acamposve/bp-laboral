@@ -1,3 +1,4 @@
+import { Hint } from "../components/ui/Text";
 import { Banner, Loading } from "../components/Status";
 import { PageHeader, useDomainData } from "../components/domain/DomainUI";
 import { ReferenceDataPanel } from "../components/domain/ReferenceDataPanel";
@@ -53,11 +54,11 @@ export function ReferenceDataPage() {
             Esta pantalla solo está disponible para el rol de administrador de plataforma. Su sesión
             no lo incluye, así que no se ofrece ningún control de administración de catálogos.
           </Banner>
-          <p className="field-hint">
+          <Hint>
             La política del servidor autoriza estos catálogos únicamente al administrador de
             plataforma del tenant de referencia; el resto de roles los consulta como datos de solo
             lectura desde las pantallas que los usan.
-          </p>
+          </Hint>
         </>
       ) : null}
       {isPlatformAdmin ? (

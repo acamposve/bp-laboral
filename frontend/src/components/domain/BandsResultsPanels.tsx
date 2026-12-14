@@ -1,3 +1,5 @@
+import { FieldError } from "../ui/Text";
+import { Button } from "../ui/Button";
 import { useState } from "react";
 
 import { saveResultInputs, saveSalaryBandParameters } from "../../api/commands";
@@ -173,20 +175,16 @@ export function SalaryBandParametersPanel({
             min={0}
           />
         ))}
-        {fieldError ? (
-          <p className="field-error" role="alert">
-            {fieldError}
-          </p>
-        ) : null}
+        {fieldError ? <FieldError role="alert">{fieldError}</FieldError> : null}
         <Feedback error={mutation.error} success={mutation.success} />
-        <button
+        <Button
           className="button"
           type="submit"
           disabled={mutation.pending}
           aria-busy={mutation.pending}
         >
           {mutation.pending ? "Guardando…" : "Guardar parámetros"}
-        </button>
+        </Button>
       </form>
     </WritePanel>
   );
@@ -245,20 +243,16 @@ export function ResultInputsPanel({
           required
           min={0}
         />
-        {fieldError ? (
-          <p className="field-error" role="alert">
-            {fieldError}
-          </p>
-        ) : null}
+        {fieldError ? <FieldError role="alert">{fieldError}</FieldError> : null}
         <Feedback error={mutation.error} success={mutation.success} />
-        <button
+        <Button
           className="button"
           type="submit"
           disabled={mutation.pending}
           aria-busy={mutation.pending}
         >
           {mutation.pending ? "Guardando…" : "Guardar ventas y presupuesto"}
-        </button>
+        </Button>
       </form>
     </WritePanel>
   );

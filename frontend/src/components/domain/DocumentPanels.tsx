@@ -1,3 +1,4 @@
+import { Button } from "../ui/Button";
 import { useRef, useState } from "react";
 
 import { deactivateDocument, uploadDocument } from "../../api/commands";
@@ -39,14 +40,14 @@ function SubmitButton({
   children: ReactNode;
 }) {
   return (
-    <button
+    <Button
       className={secondary ? "button button-secondary" : "button"}
       type="submit"
       disabled={pending}
       aria-busy={pending}
     >
       {pending ? busyLabel : children}
-    </button>
+    </Button>
   );
 }
 
