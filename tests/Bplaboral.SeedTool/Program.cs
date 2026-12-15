@@ -65,7 +65,9 @@ internal static class Program
 
         // Deterministic synthetic identity: the seed is idempotent for the fixed email.
         string normalizedEmail = email.ToUpperInvariant();
-        AppUser? existing = await dbContext.AppUsers.FirstOrDefaultAsync(user => user.NormalizedEmail == normalizedEmail);
+        AppUser? existing = await dbContext.AppUsers
+            .IgnoreQueryFilters()
+            .FirstOrDefaultAsync(user => user.NormalizedEmail == normalizedEmail);
         if (existing is not null)
         {
             Console.WriteLine($"a11y-seed: synthetic user already present (id={existing.Id}); nothing to do.");
@@ -79,7 +81,9 @@ internal static class Program
         // database; it is never a real customer and holds no real data (A-002/A-003).
         // Idempotent across repeated deploy runs: reuse the tenant when a prior run
         // (or a run with a different probe email) already created it.
-        Tenant? tenant = await dbContext.Tenants.FirstOrDefaultAsync(t => t.Id == 9_001);
+        Tenant? tenant = await dbContext.Tenants
+            .IgnoreQueryFilters()
+            .FirstOrDefaultAsync(t => t.Id == 9_001);
         if (tenant is null)
         {
             tenant = Tenant.CreateCustomer(9_001, SyntheticTenantName, now);
@@ -100,8 +104,10 @@ internal static class Program
         await dbContext.SaveChangesAsync();
 
         // Idempotent company seeding: skip when a prior run already created it.
-        bool companyExists = await dbContext.Companies.AnyAsync(
-            company => company.TenantId == 9_001 && company.Name == SyntheticCompanyName);
+        bool companyExists = await dbContext.Companies
+            .IgnoreQueryFilters()
+            .AnyAsync(
+                company => company.TenantId == 9_001 && company.Name == SyntheticCompanyName);
         if (!companyExists)
         {
             var company = Company.Create(9_001, user.Id, SyntheticCompanyName, now);
@@ -136,7 +142,9 @@ internal static class Program
         DateTimeOffset now)
     {
         string normalized = email.ToUpperInvariant();
-        if (await dbContext.AppUsers.AnyAsync(user => user.NormalizedEmail == normalized))
+        if (await dbContext.AppUsers
+            .IgnoreQueryFilters()
+            .AnyAsync(user => user.NormalizedEmail == normalized))
         {
             Console.WriteLine("a11y-seed: reference administrator already present; nothing to do.");
             return true;
@@ -144,7 +152,9 @@ internal static class Program
 
         var hasher = new Pbkdf2PasswordHasher();
 
-        if (!await dbContext.Tenants.AnyAsync(tenant => tenant.Id == ReferenceTenantId))
+        if (!await dbContext.Tenants
+            .IgnoreQueryFilters()
+            .AnyAsync(tenant => tenant.Id == ReferenceTenantId))
         {
             dbContext.Tenants.Add(Tenant.CreateReferenceTest(ReferenceTenantId, ReferenceTenantName, now));
             await dbContext.SaveChangesAsync();
