@@ -33,6 +33,23 @@ public sealed class StartupConfigurationValidationTests
         AssertSafeFailure(failure);
     }
 
+    [Fact]
+    public void Production_MissingKeyRingDirectory_FailsStartupWithConstantCode()
+    {
+        Dictionary<string, string?> values = CompleteProductionConfiguration();
+        values["DataProtection:KeyRingPath"] = Path.Combine(
+            Path.GetTempPath(),
+            $"bplaboral-missing-keys-{Guid.NewGuid():N}");
+
+        Exception failure = CaptureStartupFailure(values);
+
+        Assert.Contains(
+            RuntimeConfigurationValidationExtensions.DataProtectionKeyRingUnavailable,
+            failure.ToString(),
+            StringComparison.Ordinal);
+        AssertSafeFailure(failure);
+    }
+
     [Theory]
     [InlineData("Security:RequireHttps", "false", RuntimeConfigurationValidationExtensions.HttpsRequired)]
     [InlineData("Authentication:Cookie:SecurePolicy", "SameAsRequest", RuntimeConfigurationValidationExtensions.CookieSecurePolicyRequired)]
@@ -94,11 +111,19 @@ public sealed class StartupConfigurationValidationTests
 
     private static Dictionary<string, string?> CompleteProductionConfiguration()
     {
+        // The deployed validation now requires an existing, writable key ring directory, so the
+        // baseline configuration must satisfy that prerequisite for unrelated cases to fail for
+        // the setting under test rather than for a missing directory.
+        string keyRingPath = Path.Combine(Path.GetTempPath(), "bplaboral-validation-keys");
+        string documentsRoot = Path.Combine(Path.GetTempPath(), "bplaboral-validation-docs");
+        Directory.CreateDirectory(keyRingPath);
+        Directory.CreateDirectory(documentsRoot);
+
         return new Dictionary<string, string?>(StringComparer.Ordinal)
         {
             ["ConnectionStrings:Default"] = SyntheticDatabase,
-            ["DataProtection:KeyRingPath"] = Path.Combine(Path.GetTempPath(), "bplaboral-validation-keys"),
-            ["Storage:Documents:Root"] = Path.Combine(Path.GetTempPath(), "bplaboral-validation-docs"),
+            ["DataProtection:KeyRingPath"] = keyRingPath,
+            ["Storage:Documents:Root"] = documentsRoot,
             ["Audit:Sink"] = "synthetic://audit",
             ["Telemetry:OtlpEndpoint"] = "http://127.0.0.1:4317",
             ["Authentication:Cookie:SecurePolicy"] = "Always",

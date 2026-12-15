@@ -41,42 +41,16 @@ public static class SecurityServiceCollectionExtensions
 
         // H-2: the key ring must live outside the app directory at a configured absolute path.
         // Development falls back to a local folder under the content root; in deployed
-        // environments a missing or relative DataProtection:KeyRingPath is rejected at startup
-        // by the runtime configuration validation (CONFIG_DATA_PROTECTION_MISSING), which runs
-        // before any request is served, so the fallback here is never used in production.
+        // environments a missing, relative, absent or unwritable DataProtection:KeyRingPath is
+        // rejected at startup by the runtime configuration validation (CONFIG_DATA_PROTECTION_MISSING,
+        // CONFIG_DATA_PROTECTION_PATH_NOT_ABSOLUTE, CONFIG_DATA_PROTECTION_KEYRING_UNAVAILABLE),
+        // which runs before any request is served, so the fallback here is never used in production.
+        // The usability check lives in the validation pipeline, not here: this method also runs
+        // during build-time OpenAPI emission, where no deployed key ring is expected.
         string dataProtectionKeyRingPath = environment.IsDevelopment()
             ? Path.Combine(environment.ContentRootPath, "keys")
             : configuration["DataProtection:KeyRingPath"]
                 ?? Path.Combine(environment.ContentRootPath, "keys");
-
-        // Fail fast in deployed environments when the key ring directory is not usable:
-        // otherwise the first cookie/antiforgery operation (e.g. POST sign-in) fails with a
-        // generic 500 InvalidOperationException while /alive and static files keep working.
-        // The message carries only the configuration key, never the path value or any secret.
-        if (!environment.IsDevelopment())
-        {
-            string configuredKeyRingPath = configuration["DataProtection:KeyRingPath"] ?? string.Empty;
-            if (string.IsNullOrWhiteSpace(configuredKeyRingPath)
-                || !Path.IsPathRooted(configuredKeyRingPath)
-                || !Directory.Exists(configuredKeyRingPath))
-            {
-                throw new InvalidOperationException(
-                    "DataProtection:KeyRingPath must point to an existing directory in deployed environments (CONFIG_DATA_PROTECTION_KEYRING_UNAVAILABLE).");
-            }
-
-            try
-            {
-                string probe = Path.Combine(configuredKeyRingPath, $".probe-{Guid.NewGuid():N}");
-                File.WriteAllText(probe, string.Empty);
-                File.Delete(probe);
-            }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-            {
-                throw new InvalidOperationException(
-                    "DataProtection:KeyRingPath is not writable by the service account in deployed environments (CONFIG_DATA_PROTECTION_KEYRING_UNAVAILABLE).",
-                    exception);
-            }
-        }
 
         services.AddHttpContextAccessor();
         services.AddMemoryCache();

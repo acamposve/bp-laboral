@@ -17,6 +17,7 @@ public static class RuntimeConfigurationValidationExtensions
     public const string ConnectionStringMissing = "CONFIG_DATABASE_MISSING";
     public const string DataProtectionMissing = "CONFIG_DATA_PROTECTION_MISSING";
     public const string DataProtectionPathNotAbsolute = "CONFIG_DATA_PROTECTION_PATH_NOT_ABSOLUTE";
+    public const string DataProtectionKeyRingUnavailable = "CONFIG_DATA_PROTECTION_KEYRING_UNAVAILABLE";
     public const string StorageRootMissing = "CONFIG_STORAGE_ROOT_MISSING";
     public const string StorageRootNotAbsolute = "CONFIG_STORAGE_ROOT_NOT_ABSOLUTE";
     public const string AuditSinkMissing = "CONFIG_AUDIT_SINK_MISSING";
@@ -64,6 +65,22 @@ public static class RuntimeConfigurationValidationExtensions
                 options => !isDeployed || string.IsNullOrWhiteSpace(options.DataProtectionKeyRingPath)
                     || Path.IsPathRooted(options.DataProtectionKeyRingPath),
                 DataProtectionPathNotAbsolute)
+            // Without an existing, writable key ring the host can still answer /alive and serve
+            // static files, but the first cookie or antiforgery operation (e.g. POST sign-in)
+            // fails with a generic 500. Reject it at startup with a constant code instead.
+            .Validate(
+                options => !isDeployed
+                    || string.IsNullOrWhiteSpace(options.DataProtectionKeyRingPath)
+                    || !Path.IsPathRooted(options.DataProtectionKeyRingPath)
+                    || Directory.Exists(options.DataProtectionKeyRingPath),
+                DataProtectionKeyRingUnavailable)
+            .Validate(
+                options => !isDeployed
+                    || string.IsNullOrWhiteSpace(options.DataProtectionKeyRingPath)
+                    || !Path.IsPathRooted(options.DataProtectionKeyRingPath)
+                    || !Directory.Exists(options.DataProtectionKeyRingPath)
+                    || IsDirectoryWritable(options.DataProtectionKeyRingPath),
+                DataProtectionKeyRingUnavailable)
             .Validate(
                 options => !isDeployed || !string.IsNullOrWhiteSpace(options.StorageDocumentsRoot),
                 StorageRootMissing)
@@ -90,5 +107,22 @@ public static class RuntimeConfigurationValidationExtensions
             .ValidateOnStart();
 
         return services;
+    }
+
+    private static bool IsDirectoryWritable(string directoryPath)
+    {
+        try
+        {
+            string probePath = Path.Combine(directoryPath, $".probe-{Guid.NewGuid():N}");
+            using (File.Create(probePath))
+            {
+            }
+            File.Delete(probePath);
+            return true;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
     }
 }
