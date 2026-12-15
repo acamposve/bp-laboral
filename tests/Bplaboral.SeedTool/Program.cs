@@ -77,8 +77,14 @@ internal static class Program
 
         // A synthetic customer tenant (id 9001) that exists only in the ephemeral CI
         // database; it is never a real customer and holds no real data (A-002/A-003).
-        var tenant = Tenant.CreateCustomer(9_001, SyntheticTenantName, now);
-        dbContext.Tenants.Add(tenant);
+        // Idempotent across repeated deploy runs: reuse the tenant when a prior run
+        // (or a run with a different probe email) already created it.
+        Tenant? tenant = await dbContext.Tenants.FirstOrDefaultAsync(t => t.Id == 9_001);
+        if (tenant is null)
+        {
+            tenant = Tenant.CreateCustomer(9_001, SyntheticTenantName, now);
+            dbContext.Tenants.Add(tenant);
+        }
 
         var user = AppUser.Create(
             tenantId: 9_001,
@@ -93,11 +99,17 @@ internal static class Program
         dbContext.AppUsers.Add(user);
         await dbContext.SaveChangesAsync();
 
-        var company = Company.Create(9_001, user.Id, SyntheticCompanyName, now);
-        dbContext.Companies.Add(company);
-        await dbContext.SaveChangesAsync();
+        // Idempotent company seeding: skip when a prior run already created it.
+        bool companyExists = await dbContext.Companies.AnyAsync(
+            company => company.TenantId == 9_001 && company.Name == SyntheticCompanyName);
+        if (!companyExists)
+        {
+            var company = Company.Create(9_001, user.Id, SyntheticCompanyName, now);
+            dbContext.Companies.Add(company);
+            await dbContext.SaveChangesAsync();
+        }
 
-        Console.WriteLine($"a11y-seed: synthetic tenant 9001, user id={user.Id} and company seeded.");
+        Console.WriteLine($"a11y-seed: synthetic tenant 9001, user id={user.Id} and company seeded (idempotent).");
 
         string? referenceEmail = GetOption(args, "--reference-email");
         string? referenceCredential = GetOption(args, "--reference-password");
