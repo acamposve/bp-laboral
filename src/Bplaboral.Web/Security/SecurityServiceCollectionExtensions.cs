@@ -49,6 +49,35 @@ public static class SecurityServiceCollectionExtensions
             : configuration["DataProtection:KeyRingPath"]
                 ?? Path.Combine(environment.ContentRootPath, "keys");
 
+        // Fail fast in deployed environments when the key ring directory is not usable:
+        // otherwise the first cookie/antiforgery operation (e.g. POST sign-in) fails with a
+        // generic 500 InvalidOperationException while /alive and static files keep working.
+        // The message carries only the configuration key, never the path value or any secret.
+        if (!environment.IsDevelopment())
+        {
+            string configuredKeyRingPath = configuration["DataProtection:KeyRingPath"] ?? string.Empty;
+            if (string.IsNullOrWhiteSpace(configuredKeyRingPath)
+                || !Path.IsPathRooted(configuredKeyRingPath)
+                || !Directory.Exists(configuredKeyRingPath))
+            {
+                throw new InvalidOperationException(
+                    "DataProtection:KeyRingPath must point to an existing directory in deployed environments (CONFIG_DATA_PROTECTION_KEYRING_UNAVAILABLE).");
+            }
+
+            try
+            {
+                string probe = Path.Combine(configuredKeyRingPath, $".probe-{Guid.NewGuid():N}");
+                File.WriteAllText(probe, string.Empty);
+                File.Delete(probe);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                throw new InvalidOperationException(
+                    "DataProtection:KeyRingPath is not writable by the service account in deployed environments (CONFIG_DATA_PROTECTION_KEYRING_UNAVAILABLE).",
+                    exception);
+            }
+        }
+
         services.AddHttpContextAccessor();
         services.AddMemoryCache();
 

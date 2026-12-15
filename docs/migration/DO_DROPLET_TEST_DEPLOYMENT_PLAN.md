@@ -147,7 +147,7 @@ Implemented in `.github/workflows/do-droplet-test-deploy.yml`:
 - **Trigger:** `workflow_dispatch` only (no push/schedule). Inputs: `ref` (guarded to `main` / `v*` tags) and `action` (`deploy` / `rollback` / `teardown`). Concurrency group prevents parallel deployments.
 - **Environment:** `do-test` (all credentials environment-scoped).
 - **Build (deploy action only):** Vite SPA build → `dotnet publish` (the `CopySpaToWebRoot` MSBuild target copies `frontend/dist` into `wwwroot/app`; the workflow verifies `wwwroot/app/index.html` exists in the publish output) → migration drift check → SeedTool publish.
-- **Deploy:** rsync to `/opt/bplaboral/releases/<ts>` → explicit `dotnet ef database update` against the test DB → synthetic seed via `Bplaboral.SeedTool seed-a11y` (A-002) → atomic symlink flip with previous-release retention → `/alive` health check → smoke checks (SPA shell, CSP header, authenticated probe via `POST /api/v1/auth/sign-in` asserting HTTP 200).
+- **Deploy:** rsync to `/opt/bplaboral/releases/<ts>` → explicit `dotnet ef database update` against the test DB → synthetic seed via `Bplaboral.SeedTool seed-a11y` (A-002) → atomic symlink flip with previous-release retention → `/alive` health check → smoke checks (SPA shell, CSP header, authenticated probe: `GET /api/v1/auth/csrf` for the antiforgery cookie + `X-CSRF-TOKEN`, then `POST /api/v1/auth/sign-in` with the cookie jar and header over the HTTPS test endpoint, asserting HTTP 200; `CookieSecurePolicy=Always` is never weakened).
 - **Rollback:** symlink flip back to the previous release + service restart.
 - **Teardown:** stop/disable service + manual destruction checklist (Droplet destroy, key/secret revocation, DNS removal).
 
