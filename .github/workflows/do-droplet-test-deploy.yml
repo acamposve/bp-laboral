@@ -1,22 +1,22 @@
-# Linode client test publication — manual deployment workflow (A-007).
+# DigitalOcean Droplet client test publication — manual deployment workflow (A-008).
 #
 # Governance:
-#   - A-007 (2026-12-15): single disposable Linode instance, client test publication ONLY.
-#     Synthetic data only (A-002). No production load, no cutover: H-03 / G-EVID remain open.
-#   - LINODE_TEST_DEPLOYMENT_PLAN.md §4 (workflow design), §5 items 8-9 (confirmed here),
+#   - A-008 (2026-12-15): single disposable DigitalOcean Droplet, client test publication ONLY
+#     (supersedes the A-007 Linode host). Synthetic data only (A-002). No production load,
+#     no cutover: H-03 / G-EVID remain open.
+#   - DO_DROPLET_TEST_DEPLOYMENT_PLAN.md §4 (workflow design), §5 items 8-9 (confirmed),
 #     §4.6 (rollback/teardown).
 #
 # Safety rules enforced by this workflow:
 #   - workflow_dispatch ONLY; no push or schedule trigger. The ref input must be a
 #     protected ref (main or a v* tag); arbitrary branches are rejected.
-#   - All secrets are GitHub Environment secrets (environment: linode-test). Nothing is
+#   - All secrets are GitHub Environment secrets (environment: do-test). Nothing is
 #     echoed, logged, or committed. SSH uses a dedicated deploy key with pinned known_hosts.
 #   - The database is loaded ONLY with synthetic fixtures (SeedTool, A-002). No Legacy/
 #     access, no real data, ever.
-#   - Every remote command is non-interactive and fails the job on error (set -euo pipefail
-#     on the runner; ssh with BatchMode and explicit error checks on the host).
+#   - Every remote command is non-interactive and fails the job on error.
 
-name: Linode test deployment
+name: DO Droplet test deployment
 
 on:
   workflow_dispatch:
@@ -39,20 +39,20 @@ on:
 permissions:
   contents: read
 
-# One deployment at a time; a new run cancels a stale in-flight one.
+# One deployment at a time; a new run waits instead of cancelling an in-flight one.
 concurrency:
-  group: linode-test-deployment
+  group: do-droplet-test-deployment
   cancel-in-progress: false
 
 jobs:
   deploy:
-    name: Deploy to Linode test instance
+    name: Deploy to DO Droplet test instance
     runs-on: ubuntu-latest
-    # All credentials are environment-scoped: LINODE_DEPLOY_SSH_KEY (private deploy key),
-    # LINODE_DEPLOY_KNOWN_HOSTS (pinned host key), LINODE_TEST_HOST (user@host),
+    # All credentials are environment-scoped: DO_DEPLOY_SSH_KEY (private deploy key),
+    # DO_DEPLOY_KNOWN_HOSTS (pinned host key), DO_TEST_HOST (user@host),
     # BPLABORAL_TEST_DB_CONNECTION (PostgreSQL connection string for the test DB),
     # BPLABORAL_TEST_AUTH_EMAIL / BPLABORAL_TEST_AUTH_PASSWORD (synthetic probe account).
-    environment: linode-test
+    environment: do-test
     env:
       DEPLOY_REF: ${{ inputs.ref }}
       DEPLOY_ACTION: ${{ inputs.action }}
@@ -66,7 +66,7 @@ jobs:
           ref: ${{ inputs.ref }}
           persist-credentials: false
 
-      # Guard: only main or v* tags may be deployed (plan §4.1).
+      # Guard: only main or v* tags may be deployed (plan §4).
       - name: Validate ref input
         run: |
           case "$DEPLOY_REF" in
@@ -76,18 +76,18 @@ jobs:
 
       - name: Detect required environment secrets
         env:
-          SSH_KEY: ${{ secrets.LINODE_DEPLOY_SSH_KEY }}
-          KNOWN_HOSTS: ${{ secrets.LINODE_DEPLOY_KNOWN_HOSTS }}
-          TEST_HOST: ${{ secrets.LINODE_TEST_HOST }}
+          SSH_KEY: ${{ secrets.DO_DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DO_DEPLOY_KNOWN_HOSTS }}
+          TEST_HOST: ${{ secrets.DO_TEST_HOST }}
           DB_CONNECTION: ${{ secrets.BPLABORAL_TEST_DB_CONNECTION }}
         run: |
           missing=0
-          [ -z "$SSH_KEY" ] && { echo "::error::Missing environment secret: LINODE_DEPLOY_SSH_KEY"; missing=1; }
-          [ -z "$KNOWN_HOSTS" ] && { echo "::error::Missing environment secret: LINODE_DEPLOY_KNOWN_HOSTS"; missing=1; }
-          [ -z "$TEST_HOST" ] && { echo "::error::Missing environment secret: LINODE_TEST_HOST"; missing=1; }
+          [ -z "$SSH_KEY" ] && { echo "::error::Missing environment secret: DO_DEPLOY_SSH_KEY"; missing=1; }
+          [ -z "$KNOWN_HOSTS" ] && { echo "::error::Missing environment secret: DO_DEPLOY_KNOWN_HOSTS"; missing=1; }
+          [ -z "$TEST_HOST" ] && { echo "::error::Missing environment secret: DO_TEST_HOST"; missing=1; }
           [ -z "$DB_CONNECTION" ] && { echo "::error::Missing environment secret: BPLABORAL_TEST_DB_CONNECTION"; missing=1; }
           if [ "$missing" -ne 0 ]; then
-            echo "::error::Configure the missing secrets on the 'linode-test' GitHub Environment before deploying."
+            echo "::error::Configure the missing secrets on the 'do-test' GitHub Environment before deploying."
             exit 1
           fi
 
@@ -130,7 +130,7 @@ jobs:
         if: inputs.action == 'deploy'
         run: dotnet build BPlaboral.slnx --no-restore --configuration Release -warnaserror
 
-      - name: Publish self-contained bundle
+      - name: Publish app bundle (SPA included)
         if: inputs.action == 'deploy'
         run: |
           dotnet publish src/Bplaboral.Web/Bplaboral.Web.csproj \
@@ -151,9 +151,9 @@ jobs:
 
       - name: Set up SSH
         env:
-          SSH_KEY: ${{ secrets.LINODE_DEPLOY_SSH_KEY }}
-          KNOWN_HOSTS: ${{ secrets.LINODE_DEPLOY_KNOWN_HOSTS }}
-          TEST_HOST: ${{ secrets.LINODE_TEST_HOST }}
+          SSH_KEY: ${{ secrets.DO_DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DO_DEPLOY_KNOWN_HOSTS }}
+          TEST_HOST: ${{ secrets.DO_TEST_HOST }}
         run: |
           mkdir -p ~/.ssh
           chmod 700 ~/.ssh
@@ -201,12 +201,12 @@ jobs:
             sudo systemctl stop $SERVICE_NAME || true
             sudo systemctl disable $SERVICE_NAME || true
             echo 'Service stopped. Complete teardown manually per plan §4.6:'
-            echo '  - destroy the instance (or snapshot + destroy)'
+            echo '  - destroy the Droplet (or snapshot + destroy)'
             echo '  - revoke the deploy key, rotate the DB password'
             echo '  - delete the GitHub Environment secrets'
             echo '  - remove the DNS record'
           "
-          echo "Teardown steps executed on the instance; instance destruction is manual (L-5)."
+          echo "Teardown steps executed on the instance; Droplet destruction is manual (A-008)."
 
       # ---------- Deploy ----------
 
@@ -218,6 +218,7 @@ jobs:
           echo "RELEASE_ID=$timestamp" >> "$GITHUB_ENV"
           rsync -az --delete publish/bplaboral/ "bplaboral-test:$APP_DIR/releases/$timestamp/"
           rsync -az --delete publish/seedtool/ "bplaboral-test:$APP_DIR/seedtool/"
+
       - name: Run migrations on the test database
         if: inputs.action == 'deploy'
         env:
@@ -245,7 +246,7 @@ jobs:
             --email "$PROBE_EMAIL" \
             --password "$PROBE_PASSWORD"
 
-      - name: Activate release (symlink flip + restart)
+      - name: Activate release (atomic symlink flip + restart)
         if: inputs.action == 'deploy'
         run: |
           ssh bplaboral-test "
@@ -303,12 +304,12 @@ jobs:
         if: always()
         run: |
           {
-            echo "## Linode test deployment"
+            echo "## DO Droplet test deployment"
             echo ""
             echo "- Action: \`$DEPLOY_ACTION\`"
             echo "- Ref: \`$DEPLOY_REF\`"
             echo "- Release: \`${RELEASE_ID:-n/a}\`"
-            echo "- Environment: \`linode-test\` (A-007 client test publication, synthetic data only)"
+            echo "- Environment: \`do-test\` (A-008 client test publication, synthetic data only)"
             echo ""
-            echo "Rollback: re-run this workflow with \`action=rollback\`. Teardown: \`action=teardown\`, then destroy the instance manually (plan §4.6)."
+            echo "Rollback: re-run this workflow with \`action=rollback\`. Teardown: \`action=teardown\`, then destroy the Droplet manually (plan §4.6)."
           } >> "$GITHUB_STEP_SUMMARY"
