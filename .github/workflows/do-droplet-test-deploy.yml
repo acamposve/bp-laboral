@@ -133,9 +133,11 @@ jobs:
       - name: Publish app bundle (SPA included)
         if: inputs.action == 'deploy'
         run: |
+          # Portable framework-dependent publish: no -r, matching the RID-agnostic
+          # restore/build above (NETSDK1047 fix). The Droplet runs the ASP.NET Core
+          # 10.0 runtime, so no self-contained bundle is needed.
           dotnet publish src/Bplaboral.Web/Bplaboral.Web.csproj \
             --no-build --configuration Release \
-            -r linux-x64 --self-contained false \
             -o publish/bplaboral
           # The CopySpaToWebRoot target already copied frontend/dist into wwwroot/app during
           # build; verify the SPA actually landed in the publish output (plan item 8).
