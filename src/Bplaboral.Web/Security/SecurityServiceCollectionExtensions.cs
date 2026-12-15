@@ -41,9 +41,12 @@ public static class SecurityServiceCollectionExtensions
 
         // H-2: the key ring must live outside the app directory at a configured absolute path.
         // Development falls back to a local folder under the content root; in deployed
-        // environments a missing or relative DataProtection:KeyRingPath is rejected at startup
-        // by the runtime configuration validation (CONFIG_DATA_PROTECTION_MISSING), which runs
-        // before any request is served, so the fallback here is never used in production.
+        // environments a missing, relative, absent or unwritable DataProtection:KeyRingPath is
+        // rejected at startup by the runtime configuration validation (CONFIG_DATA_PROTECTION_MISSING,
+        // CONFIG_DATA_PROTECTION_PATH_NOT_ABSOLUTE, CONFIG_DATA_PROTECTION_KEYRING_UNAVAILABLE),
+        // which runs before any request is served, so the fallback here is never used in production.
+        // The usability check lives in the validation pipeline, not here: this method also runs
+        // during build-time OpenAPI emission, where no deployed key ring is expected.
         string dataProtectionKeyRingPath = environment.IsDevelopment()
             ? Path.Combine(environment.ContentRootPath, "keys")
             : configuration["DataProtection:KeyRingPath"]

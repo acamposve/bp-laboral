@@ -438,15 +438,29 @@ jobs:
           # 2. CSP header present (A-006: style-src 'unsafe-inline' for Emotion only).
           ssh bplaboral-test "curl --fail --silent -D - -o /dev/null http://127.0.0.1:5080/app" | grep -i "content-security-policy" \
             || { echo '::error::CSP header missing.'; exit 1; }
-          # 3. Authenticated API probe with the synthetic account (values are expanded
-          #    locally into the remote command line and masked by GitHub in logs; they
-          #    are never echoed or committed).
+          # 3. Authenticated API probe with the synthetic account. The endpoint requires
+          #    antiforgery: fetch CSRF (cookie + X-CSRF-TOKEN) first, keep the cookie jar,
+          #    then POST with the header. Values are expanded locally into the remote
+          #    command line and masked by GitHub in logs; never echoed or committed.
+          #    Cookies are Secure-only (CookieSecurePolicy=Always), so the probe uses the
+          #    HTTPS test endpoint; -k is required because the certificate is a staging
+          #    Let's Encrypt/self-signed cert, not because TLS is skipped for data.
           status="$(ssh bplaboral-test "
             set -euo pipefail
+            jar=\$(mktemp)
+            trap 'rm -f \"\$jar\"' EXIT
+            csrf_token=\$(curl --fail --silent --cookie-jar \"\$jar\" --cookie \"\$jar\" https://127.0.0.1:5080/api/v1/auth/csrf \
+              | sed -n 's/.*\"requestToken\":\"\([^\"]*\)\".*/\1/p')
+            if [ -z \"\$csrf_token\" ]; then
+              echo '::error::CSRF token missing from /api/v1/auth/csrf response.' >&2
+              exit 1
+            fi
             curl --silent -o /dev/null -w '%{http_code}' \
+              --cookie \"\$jar\" --cookie-jar \"\$jar\" \
               -H 'Content-Type: application/json' \
+              -H \"X-CSRF-TOKEN: \$csrf_token\" \
               -d '{\"email\":\"$PROBE_EMAIL\",\"password\":\"$PROBE_PASSWORD\"}' \
-              http://127.0.0.1:5080/api/v1/auth/sign-in || true
+              https://127.0.0.1:5080/api/v1/auth/sign-in || true
           ")"
           if [ "$status" != '200' ]; then
             echo "::error::Authenticated probe failed (status $status)."
