@@ -64,7 +64,7 @@ internal static class Program
         await using var dbContext = new BplaboralDbContext(options);
 
         // Deterministic synthetic identity: the seed is idempotent for the fixed email.
-        string normalizedEmail = email.ToUpperInvariant();
+        string normalizedEmail = email.Trim().ToLowerInvariant();
         AppUser? existing = await dbContext.AppUsers
             .IgnoreQueryFilters()
             .FirstOrDefaultAsync(user => user.NormalizedEmail == normalizedEmail);
@@ -141,7 +141,7 @@ internal static class Program
         string credential,
         DateTimeOffset now)
     {
-        string normalized = email.ToUpperInvariant();
+        string normalized = email.Trim().ToLowerInvariant();
         if (await dbContext.AppUsers
             .IgnoreQueryFilters()
             .AnyAsync(user => user.NormalizedEmail == normalized))
