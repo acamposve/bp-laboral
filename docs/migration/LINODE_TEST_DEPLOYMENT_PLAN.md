@@ -2,12 +2,13 @@
 
 | Field | Value |
 |---|---|
-| Status | **Draft — planning only. No deployment, no provisioning, no workflow code, no production action.** |
-| Date | 2026-12-15 |
+| Status | **Approved for planning alignment (A-007, 2026-12-15) — parameters L-1…L-6 owner-approved; still planning only. No deployment, no provisioning, no workflow code, no production action.** |
+| Date | 2026-12-15 (A-007 amendment recorded 2026-12-15) |
 | Scope | First client test publication of `Bplaboral.Web` (SPA + API, same-origin) on a single Linode instance, deployed from GitHub Actions |
 | Explicitly out of scope | Production load, production cutover, any access to `Legacy/`, any real client data, any PII, any secrets in repo or CI logs |
-| Governing documents | [`constitution.md`](../../constitution.md) (A-003, A-004, A-005, A-006; ADR 0003); [`MIGRATION_PLAN.md`](./MIGRATION_PLAN.md); [`TASK_BACKLOG.md`](./TASK_BACKLOG.md); [`CUTOVER_RUNBOOK.md`](./CUTOVER_RUNBOOK.md); [`ENVIRONMENT_MATRIX.md`](./ENVIRONMENT_MATRIX.md); [`BACKUP_ROLLBACK_SPEC.md`](./BACKUP_ROLLBACK_SPEC.md) |
+| Governing documents | [`constitution.md`](../../constitution.md) (A-003, A-004, A-005, A-006, **A-007**; ADR 0003); [`MIGRATION_PLAN.md`](./MIGRATION_PLAN.md); [`TASK_BACKLOG.md`](./TASK_BACKLOG.md); [`CUTOVER_RUNBOOK.md`](./CUTOVER_RUNBOOK.md); [`ENVIRONMENT_MATRIX.md`](./ENVIRONMENT_MATRIX.md); [`BACKUP_ROLLBACK_SPEC.md`](./BACKUP_ROLLBACK_SPEC.md) |
 | Related gates | **H-03 / G-EVID production-load/cutover authorization: OPEN — this plan does not close it and does not claim to** |
+| Operator | Alex Campos Velazquez (on-call/break-glass for the test window, per A-005/A-007) |
 | Authorised actions | Documentation only. No live deployment, no provisioning, no workflow/scripts written in this change. |
 
 > **No production execution.** This document plans a **client test/staging publication** using strictly synthetic data (A-002). It is not a production deployment and does not authorize production load or cutover. The production-load/cutover authorization (H-03 / G-EVID clarification, A-005 §6) remains open and is untouched by this plan.
@@ -59,29 +60,31 @@ A-005 (2026-12-13) resolved, for **production**:
 | OPS-6 RTO/SLA | 4 hours |
 | OPS-7 retention | 7-day full-backup retention, **no WAL/PITR** unless separately budgeted and contracted |
 
-### 2.2 What needs an owner decision for Linode
+### 2.2 Owner decisions for Linode (approved 2026-12-15, A-007)
 
-A-005 named **DigitalOcean** as the production host. A Linode test publication is a **different provider and a different environment class** (client test publication, not production). Under the binding rule (constitution §12 preamble: nothing `Proposed`/`Open` is binding until `Approved <date>`), the following need explicit owner decisions **before** any provisioning or workflow code is written:
+A-005 named **DigitalOcean** as the production host. A Linode test publication is a **different provider and a different environment class** (client test publication, not production). The owner approved the following parameters on 2026-12-15, recorded as amendment **A-007** in `constitution.md` §11:
 
-| # | Decision needed | Options | Default if approved as proposed |
-|---|---|---|---|
-| L-1 | **Host authorization for the test publication** | (a) Linode single instance for test publication only, production stays DigitalOcean per A-005; (b) switch the test publication to DigitalOcean to match OPS-1 exactly | (a) |
-| L-2 | **Budget treatment** | (a) Test publication inside the USD 20/month all-inclusive ceiling (shared with production droplet budget); (b) separate small ceiling for the test instance, torn down after the test window | (b) — disposable instance, torn down after the client test window |
-| L-3 | **Single-node local PostgreSQL for the test publication** | (a) Local PostgreSQL on the same Linode (matches OPS-1 shape, no managed DB); (b) external managed DB | (a) — consistent with A-005's "no managed cluster or additional infrastructure" |
-| L-4 | **OPS-2/3/4 re-decision scope** | OPS-2 (database), OPS-3 (document storage), OPS-4 (secrets/Data Protection keys) are superseded in effect and require re-decision **before production**. For the test publication only, propose: local PostgreSQL (OPS-2 stand-in), local filesystem document store (OPS-3 stand-in), environment-based secrets + protected Data Protection key file outside the app directory (OPS-4 stand-in) | As proposed; production re-decision remains open and separate |
-| L-5 | **Test window & teardown** | Fixed test window (e.g., 2 weeks), then instance destroyed; or keep-alive at reduced cost | Fixed window + teardown |
-| L-6 | **Public exposure** | (a) Public internet with app-level auth only; (b) IP allow-list / VPN-style restriction per `ENVIRONMENT_MATRIX.md` staging row | (b) — matches ENVIRONMENT_MATRIX staging row (restricted allow-list) |
+| # | Decision | Approved value (A-007, 2026-12-15) |
+|---|---|---|
+| L-1 | **Host authorization for the test publication** | Linode single instance for the client test publication only; production stays DigitalOcean per A-005 |
+| L-2 | **Budget treatment** | Disposable test instance with its own small budget ceiling, torn down after the test window; distinct from the A-005 USD 20/month production ceiling |
+| L-3 | **Database shape** | Single-node local PostgreSQL on the same Linode instance; no managed external DB |
+| L-4 | **OPS-2/3/4 test-only stand-ins** | Local PostgreSQL (OPS-2 stand-in), local filesystem document store (OPS-3 stand-in), environment-based secrets + protected Data Protection key file outside the app directory (OPS-4 stand-in). Production OPS-2/3/4 re-decisions remain open and separate |
+| L-5 | **Test window & teardown** | Fixed test window followed by teardown/cleanup (instance destroyed, keys/secrets revoked) |
+| L-6 | **Network exposure** | Restricted network access per `ENVIRONMENT_MATRIX.md` staging guidance (allow-list, not public) |
+| Operator | On-call/break-glass for the test window | Alex Campos Velazquez |
 
-### 2.3 Governance step required
+### 2.3 Governance step (completed)
 
-A short **§11 amendment (A-007)** to `constitution.md` recording the owner's approval of L-1…L-6, explicitly stating:
+Amendment **A-007** (2026-12-15) in `constitution.md` §11 records the owner's approval of L-1…L-6 and the operator, explicitly stating:
 
 1. The Linode instance is a **test publication environment**, not production.
 2. It uses **synthetic data only** (A-002) and grants no production authorization.
 3. H-03 / G-EVID production-load/cutover authorization remains open.
 4. OPS-2/3/4 re-decisions for production remain open and are not affected.
+5. T4-02 and all slice acceptances remain open and are not affected.
 
-Without that amendment, this plan stays a draft and no provisioning/workflow work proceeds (constitution §12 binding rule).
+With A-007 recorded, the plan parameters are approved; **execution (provisioning, workflow code, deployment) still requires the owner to initiate each step** and remains out of scope of documentation changes.
 
 ---
 
@@ -162,7 +165,7 @@ Without that amendment, this plan stays a draft and no provisioning/workflow wor
 - Verify the SPA loads (HTTP 200 on `/` and one SPA route), one authenticated API probe with a **synthetic** test account (credentials from GitHub Environment secrets, synthetic-only values).
 - Verify CSP headers present (per A-006: `style-src 'self' 'unsafe-inline'` for Emotion; all other directives same-origin).
 
-### 6. Rollback / cleanup steps for test sessions
+### 4.6 Rollback / cleanup steps for test sessions
 
 - **Rollback = redeploy previous release:** keep the previous release directory; symlink flip back + service restart + health check. No database rollback for additive migrations; destructive migrations would need a pre-deploy `pg_dump` (owner decision).
 - **Cleanup for test sessions:** after the test window (L-5), destroy the instance (or snapshot + destroy). Revoke the deploy key, rotate the DB password, delete the GitHub Environment secrets.
@@ -172,20 +175,20 @@ Without that amendment, this plan stays a draft and no provisioning/workflow wor
 
 ## 5. Owner Approval Checklist
 
-**Nothing in this plan is executed until every item below is answered by the owner.** Per constitution §12 binding rule, none of this is binding until approved in a §11 amendment.
+**Items 1–7 and 10 were approved by the owner on 2026-12-15 (A-007).** Items 8–9 are implementation confirmations, resolved during the implementation PR before any deployment.
 
-| # | Decision | Options / default |
+| # | Decision | Status |
 |---|---|---|
-| 1 | Approve Linode as test-publication host (L-1) | Default: yes, test publication only; production stays DigitalOcean per A-005 |
-| 2 | Budget treatment (L-2) | Default: disposable instance inside the USD 20/month ceiling, torn down after the test window |
-| 3 | Local PostgreSQL on the same node (L-3) | Default: yes — matches OPS-1 shape; no managed DB |
-| 4 | OPS-2/3/4 stand-ins for the test publication (L-4) | Default: local DB / local filesystem / env secrets + protected key file |
-| 5 | Test window & teardown (L-5) | Default: fixed window (e.g., 2 weeks), then destroy + revoke |
-| 6 | Network exposure (L-6) | Default: IP allow-list per ENVIRONMENT_MATRIX staging row |
-| 7 | Approve the A-007 amendment text | Required before any provisioning or workflow code |
-| 8 | Confirm migration entrypoint & SPA publish integration | Confirm during implementation (§4.4, §4.3) |
-| 9 | Confirm synthetic test account for the authenticated probe | Synthetic-only values, stored as Environment secrets |
-| 10 | Name the operator for the test window | Default: Alex Campos Velazquez (A-005 on-call) |
+| 1 | Approve Linode as test-publication host (L-1) | **Approved (A-007, 2026-12-15)** — test publication only; production stays DigitalOcean per A-005 |
+| 2 | Budget treatment (L-2) | **Approved (A-007)** — disposable instance with its own small ceiling, torn down after the test window; distinct from the A-005 production ceiling |
+| 3 | Local PostgreSQL on the same node (L-3) | **Approved (A-007)** — single-node local PostgreSQL; no managed DB |
+| 4 | OPS-2/3/4 stand-ins for the test publication (L-4) | **Approved (A-007)** — local DB / local filesystem / env secrets + protected key file; production re-decisions remain open |
+| 5 | Test window & teardown (L-5) | **Approved (A-007)** — fixed window, then destroy + revoke |
+| 6 | Network exposure (L-6) | **Approved (A-007)** — restricted access per ENVIRONMENT_MATRIX staging guidance |
+| 7 | Approve the A-007 amendment text | **Approved (A-007, 2026-12-15)** — recorded in `constitution.md` §11 |
+| 8 | Confirm migration entrypoint & SPA publish integration | Open — confirm during implementation (§4.4, §4.3) |
+| 9 | Confirm synthetic test account for the authenticated probe | Open — synthetic-only values, stored as Environment secrets |
+| 10 | Name the operator for the test window | **Approved (A-007)** — Alex Campos Velazquez |
 
 ---
 
@@ -193,18 +196,18 @@ Without that amendment, this plan stays a draft and no provisioning/workflow wor
 
 - Does not deploy anything, provision anything, or write any workflow/script code.
 - Does not touch production, `Legacy/`, or any real data.
-- Does not close H-03, G-EVID, OPS-2/3/4, or any slice acceptance.
-- Does not update `TASK_BACKLOG.md` or `PROGRESS_DASHBOARD.html` with any completion claim — the backlog/dashboard are updated only when the owner approves the A-007 amendment and the work is actually delivered.
+- Does not close H-03, G-EVID, production OPS-2/3/4, T4-02, or any slice acceptance.
+- Does not claim any slice acceptance or production authorization.
 
 ---
 
-## 7. Next steps (after owner approval)
+## 7. Next steps (after A-007)
 
-1. Owner approves L-1…L-6 and the A-007 amendment text.
-2. Write the GitHub Actions workflow + provisioning scripts (separate PR, reviewed).
+1. ~~Owner approves L-1…L-6 and the A-007 amendment text.~~ **Done (A-007, 2026-12-15).**
+2. Write the GitHub Actions workflow + provisioning scripts (separate PR, reviewed; owner initiates).
 3. Provision the Linode instance (owner executes or approves each step).
 4. First deployment from `workflow_dispatch`, health checks green, client test window opens.
-5. Teardown per §6 cleanup checklist at window end.
+5. Teardown per §4.6 cleanup checklist at window end.
 
 ---
 
