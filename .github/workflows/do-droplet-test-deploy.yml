@@ -439,28 +439,45 @@ jobs:
           ssh bplaboral-test "curl --fail --silent -D - -o /dev/null http://127.0.0.1:5080/app" | grep -i "content-security-policy" \
             || { echo '::error::CSP header missing.'; exit 1; }
           # 3. Authenticated API probe with the synthetic account. The endpoint requires
-          #    antiforgery: fetch CSRF (cookie + X-CSRF-TOKEN) first, keep the cookie jar,
-          #    then POST with the header. Values are expanded locally into the remote
-          #    command line and masked by GitHub in logs; never echoed or committed.
-          #    Cookies are Secure-only (CookieSecurePolicy=Always), so the probe uses the
-          #    HTTPS test endpoint; -k is required because the certificate is a staging
-          #    Let's Encrypt/self-signed cert, not because TLS is skipped for data.
+          #    antiforgery: fetch GET /api/v1/auth/csrf first, keeping its response headers
+          #    and body in temporary files, extract the antiforgery cookie name=value from
+          #    Set-Cookie and the request token from the JSON `token` field, then POST with
+          #    the explicit Cookie and X-CSRF-TOKEN headers. Values are expanded locally into
+          #    the remote command line and masked by GitHub in logs; they are never echoed or
+          #    committed.
+          #    Kestrel listens on loopback HTTP and the test Droplet has no TLS reverse proxy;
+          #    because the cookie is Secure-only (CookieSecurePolicy=Always), curl will not
+          #    resend it automatically over http://127.0.0.1:5080. The probe therefore sends
+          #    the extracted name=value in a Cookie header. Neither the app's Secure policy
+          #    nor [ValidateAntiForgeryToken] is weakened.
           status="$(ssh bplaboral-test "
             set -euo pipefail
-            jar=\$(mktemp)
-            trap 'rm -f \"\$jar\"' EXIT
-            csrf_token=\$(curl --fail --silent --cookie-jar \"\$jar\" --cookie \"\$jar\" https://127.0.0.1:5080/api/v1/auth/csrf \
-              | sed -n 's/.*\"requestToken\":\"\([^\"]*\)\".*/\1/p')
+            headers=\$(mktemp)
+            body=\$(mktemp)
+            trap 'rm -f \"\$headers\" \"\$body\"' EXIT
+            curl --fail --silent --show-error \
+              --dump-header \"\$headers\" \
+              --output \"\$body\" \
+              http://127.0.0.1:5080/api/v1/auth/csrf
+            antiforgery_cookie=\$(tr -d '\r' < \"\$headers\" \
+              | grep -i '^set-cookie:.*bplaboral\.af=' \
+              | sed -E 's/^[Ss]et-[Cc]ookie:[[:space:]]*([^;]+).*/\1/' \
+              | head -n 1 || true)
+            if [ -z \"\$antiforgery_cookie\" ]; then
+              echo '::error::Antiforgery cookie missing from /api/v1/auth/csrf response.' >&2
+              exit 1
+            fi
+            csrf_token=\$(sed -n 's/.*\"token\":[[:space:]]*\"\([^\"]*\)\".*/\1/p' \"\$body\" | head -n 1 || true)
             if [ -z \"\$csrf_token\" ]; then
               echo '::error::CSRF token missing from /api/v1/auth/csrf response.' >&2
               exit 1
             fi
-            curl --silent -o /dev/null -w '%{http_code}' \
-              --cookie \"\$jar\" --cookie-jar \"\$jar\" \
-              -H 'Content-Type: application/json' \
+            curl --silent --show-error -o /dev/null -w '%{http_code}' \
+              -H \"Cookie: \$antiforgery_cookie\" \
               -H \"X-CSRF-TOKEN: \$csrf_token\" \
+              -H 'Content-Type: application/json' \
               -d '{\"email\":\"$PROBE_EMAIL\",\"password\":\"$PROBE_PASSWORD\"}' \
-              https://127.0.0.1:5080/api/v1/auth/sign-in || true
+              http://127.0.0.1:5080/api/v1/auth/sign-in || true
           ")"
           if [ "$status" != '200' ]; then
             echo "::error::Authenticated probe failed (status $status)."
