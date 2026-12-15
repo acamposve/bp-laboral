@@ -1,8 +1,11 @@
+using System.Net;
+
 using Bplaboral.ServiceDefaults;
 using Bplaboral.Web.Configuration;
 using Bplaboral.Web.Routing;
 using Bplaboral.Web.Security;
 
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.OpenApi;
 
@@ -43,6 +46,21 @@ builder.Services.AddBplaboralIdentity(builder.Configuration);
 builder.Services.AddBplaboralSecurity(builder.Environment, builder.Configuration);
 builder.Services.AddBplaboralRuntimeValidation(builder.Configuration, builder.Environment);
 
+// The test Droplet terminates local TLS on a loopback reverse proxy. Trust X-Forwarded-*
+// only from loopback proxy addresses: clear the broader framework defaults, allow exactly
+// the two loopback addresses, and accept a single forwarding hop. X-Forwarded-Host is not
+// trusted. This lets Request.IsHttps reflect the proxy's X-Forwarded-Proto without letting
+// arbitrary clients spoof the scheme.
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.ForwardLimit = 1;
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+    options.KnownProxies.Add(IPAddress.Loopback);
+    options.KnownProxies.Add(IPAddress.IPv6Loopback);
+});
+
 var app = builder.Build();
 
 // Sanitized error handling in every environment: no exception text, SQL, or stack trace is
@@ -54,6 +72,8 @@ app.UseExceptionHandler(errorApp => errorApp.Run(async context =>
     context.Response.Headers.CacheControl = "no-store";
     await context.Response.WriteAsync("server_error");
 }));
+// Must run before the HTTPS redirection and anything else that relies on Request.IsHttps.
+app.UseForwardedHeaders();
 app.UseBplaboralSecurityHeaders();
 app.UseStatusCodePages(async statusContext =>
 {
