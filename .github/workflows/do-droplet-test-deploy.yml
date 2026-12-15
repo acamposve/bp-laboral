@@ -157,15 +157,29 @@ jobs:
           KNOWN_HOSTS: ${{ secrets.DO_DEPLOY_KNOWN_HOSTS }}
           TEST_HOST: ${{ secrets.DO_TEST_HOST }}
         run: |
+          # Fail fast with a clear, non-secret message if the key secret is empty or
+          # not a parseable private key (e.g. stored without its header/footer).
+          if [ -z "$SSH_KEY" ]; then
+            echo "::error::DO_DEPLOY_SSH_KEY is empty. Set it on the 'do-test' GitHub Environment."
+            exit 1
+          fi
           mkdir -p ~/.ssh
           chmod 700 ~/.ssh
+          # printf appends the trailing newline OpenSSH requires even if the secret
+          # was stored without one.
           printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
+          if ! ssh-keygen -y -f ~/.ssh/deploy_key > /dev/null 2>&1; then
+            echo "::error::DO_DEPLOY_SSH_KEY is not a valid OpenSSH private key (check that the full key, including BEGIN/END lines, was stored in the secret)."
+            rm -f ~/.ssh/deploy_key
+            exit 1
+          fi
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
           chmod 644 ~/.ssh/known_hosts
           cat > ~/.ssh/config <<EOF
           Host bplaboral-test
             HostName $TEST_HOST
+            User deploy
             BatchMode yes
             StrictHostKeyChecking yes
             UserKnownHostsFile ~/.ssh/known_hosts
@@ -173,6 +187,10 @@ jobs:
             IdentitiesOnly yes
           EOF
           chmod 600 ~/.ssh/config
+          # Sanity check: the alias must resolve to deploy@<host> (never the runner user).
+          ssh -G bplaboral-test | grep -qx "user deploy" || {
+            echo "::error::SSH config did not resolve user 'deploy' for host bplaboral-test."; exit 1;
+          }
 
       # ---------- Rollback: flip the symlink back and restart (plan §4.6) ----------
 
@@ -287,8 +305,9 @@ jobs:
           # 2. CSP header present (A-006: style-src 'unsafe-inline' for Emotion only).
           ssh bplaboral-test "curl --fail --silent -D - -o /dev/null http://127.0.0.1:5080/app" | grep -i "content-security-policy" \
             || { echo '::error::CSP header missing.'; exit 1; }
-          # 3. Authenticated API probe with the synthetic account (values masked by GitHub,
-          #    never printed; the request body is built on the remote host from env vars).
+          # 3. Authenticated API probe with the synthetic account (values are expanded
+          #    locally into the remote command line and masked by GitHub in logs; they
+          #    are never echoed or committed).
           status="$(ssh bplaboral-test "
             set -euo pipefail
             curl --silent -o /dev/null -w '%{http_code}' \
