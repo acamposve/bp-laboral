@@ -362,6 +362,43 @@ jobs:
             --email "$PROBE_EMAIL" \
             --password "$PROBE_PASSWORD"
 
+      # ---------- Systemd unit provisioning (idempotent, no secrets) ----------
+
+      - name: Ensure bplaboral-web systemd unit
+        if: inputs.action == 'deploy'
+        run: |
+          # Expected unit definition (no secrets: paths only; the connection string
+          # and ASPNETCORE_ENVIRONMENT come from the operator-managed environment
+          # file /etc/bplaboral/bplaboral.env, never from this repo or workflow).
+          cat > /tmp/bplaboral-web.service <<'UNIT'
+          [Unit]
+          Description=Bplaboral.Web (client test publication, A-008)
+          After=network.target
+
+          [Service]
+          User=bplaboral
+          WorkingDirectory=/opt/bplaboral/current
+          EnvironmentFile=/etc/bplaboral/bplaboral.env
+          ExecStart=/usr/bin/dotnet /opt/bplaboral/current/Bplaboral.Web.dll
+          Environment=ASPNETCORE_URLS=http://127.0.0.1:5080
+          Restart=on-failure
+          RestartSec=5
+
+          [Install]
+          WantedBy=multi-user.target
+          UNIT
+          # Re-provision only when the remote unit is missing or differs (idempotent).
+          if ! ssh bplaboral-test "cat /etc/systemd/system/$SERVICE_NAME.service 2>/dev/null" | diff -q - /tmp/bplaboral-web.service > /dev/null 2>&1; then
+            echo "Installing/updating $SERVICE_NAME.service unit on the Droplet."
+            ssh bplaboral-test "sudo tee /etc/systemd/system/$SERVICE_NAME.service > /dev/null" < /tmp/bplaboral-web.service
+            ssh bplaboral-test "sudo systemctl daemon-reload"
+          else
+            echo "$SERVICE_NAME.service unit already up to date."
+          fi
+          sudo_ssh() { ssh bplaboral-test "sudo systemctl $1 $SERVICE_NAME.service"; }
+          sudo_ssh enable
+          rm -f /tmp/bplaboral-web.service
+
       - name: Activate release (atomic symlink flip + restart)
         if: inputs.action == 'deploy'
         run: |
