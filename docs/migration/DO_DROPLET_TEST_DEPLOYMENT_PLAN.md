@@ -81,6 +81,7 @@ The test Droplet mirrors the **A-005 production shape** (single node, local Post
 | Database | PostgreSQL 18 (same major as the CI/test harness) |
 | Node.js | **Not installed** — the SPA is built in CI and served by `Bplaboral.Web` as static files (same-origin), per ADR 0003 |
 | Users | `deploy` (deployment user, key-only SSH), `bplaboral` (app service user, no login shell) |
+| Sudoers | `deploy` has a **narrow passwordless sudo rule** limited to `systemctl restart bplaboral-web`, `systemctl stop bplaboral-web` and `systemctl disable bplaboral-web` (no general sudo, no shell as root) — required by the workflow's `systemctl` calls |
 | Service | `systemd` unit `bplaboral-web.service` running the published app |
 | App directory | `/opt/bplaboral` with `releases/<ts>/` and a `current` symlink (atomic flip) |
 
@@ -95,7 +96,7 @@ The test Droplet mirrors the **A-005 production shape** (single node, local Post
 ### 3.3 Firewall / SSH hardening
 
 - **Cloud Firewall + UFW:** allow 22 (SSH) from owner IP(s) only, 80/443 public (or allow-list per L-6/A-008); **block 5432 externally** (PostgreSQL is localhost-only anyway).
-- **SSH:** key-only authentication (`PasswordAuthentication no`, `PermitRootLogin no`), owner + CI deploy key only.
+- **SSH:** key-only authentication (`PasswordAuthentication no`, `PermitRootLogin no`), owner + CI deploy key only. The CI SSH config pins `User deploy` explicitly for the `bplaboral-test` alias (never the CI runner's local username) and validates the private key format before connecting.
 - **Automatic security updates:** unattended-upgrades for security patches.
 - **fail2ban** for SSH brute-force protection.
 - **TLS:** Let's Encrypt certificate via a test subdomain, HTTP→HTTPS redirect; renewal automated (certbot timer).
