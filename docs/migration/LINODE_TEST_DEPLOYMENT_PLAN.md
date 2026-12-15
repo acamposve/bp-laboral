@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | **Approved for planning alignment (A-007, 2026-12-15) — parameters L-1…L-6 owner-approved; still planning only. No deployment, no provisioning, no workflow code, no production action.** |
+| Status | **Approved (A-007, 2026-12-15); deployment workflow implemented (2026-12-15) — code only, not executed. No deployment, no provisioning, no production action.** |
 | Date | 2026-12-15 (A-007 amendment recorded 2026-12-15) |
 | Scope | First client test publication of `Bplaboral.Web` (SPA + API, same-origin) on a single Linode instance, deployed from GitHub Actions |
 | Explicitly out of scope | Production load, production cutover, any access to `Legacy/`, any real client data, any PII, any secrets in repo or CI logs |
@@ -175,7 +175,8 @@ With A-007 recorded, the plan parameters are approved; **execution (provisioning
 
 ## 5. Owner Approval Checklist
 
-**Items 1–7 and 10 were approved by the owner on 2026-12-15 (A-007).** Items 8–9 are implementation confirmations, resolved during the implementation PR before any deployment.
+**Items 1–7 and 10 were approved by the owner on 2026-12-15 (A-007).** Items 8–9 were confirmed
+during the workflow implementation (2026-12-15, `feat/linode-test-deploy-workflow`).
 
 | # | Decision | Status |
 |---|---|---|
@@ -186,28 +187,30 @@ With A-007 recorded, the plan parameters are approved; **execution (provisioning
 | 5 | Test window & teardown (L-5) | **Approved (A-007)** — fixed window, then destroy + revoke |
 | 6 | Network exposure (L-6) | **Approved (A-007)** — restricted access per ENVIRONMENT_MATRIX staging guidance |
 | 7 | Approve the A-007 amendment text | **Approved (A-007, 2026-12-15)** — recorded in `constitution.md` §11 |
-| 8 | Confirm migration entrypoint & SPA publish integration | Open — confirm during implementation (§4.4, §4.3) |
-| 9 | Confirm synthetic test account for the authenticated probe | Open — synthetic-only values, stored as Environment secrets |
+| 8 | Confirm migration entrypoint & SPA publish integration | **Confirmed (2026-12-15)** — SPA publish: `frontend/dist` → `wwwroot/app/` via the `CopySpaToWebRoot` MSBuild target, verified in the workflow's publish step; migrations: `dotnet ef database update --project src/Bplaboral.Infrastructure --startup-project src/Bplaboral.Infrastructure --connection <cs>` (the CI pattern), run as an explicit workflow step before activation |
+| 9 | Confirm synthetic test account for the authenticated probe | **Confirmed (2026-12-15)** — `Bplaboral.SeedTool seed-a11y` seeds the synthetic account from GitHub Environment secrets `BPLABORAL_TEST_AUTH_EMAIL` / `BPLABORAL_TEST_AUTH_PASSWORD` (masked, never printed or committed); the smoke check signs in via `POST /api/v1/auth/sign-in` and asserts HTTP 200 |
 | 10 | Name the operator for the test window | **Approved (A-007)** — Alex Campos Velazquez |
 
 ---
 
 ## 6. What this plan does NOT do
 
-- Does not deploy anything, provision anything, or write any workflow/script code.
-- Does not touch production, `Legacy/`, or any real data.
+- Does not deploy anything, provision anything, or touch production, `Legacy/`, or any real data.
 - Does not close H-03, G-EVID, production OPS-2/3/4, T4-02, or any slice acceptance.
 - Does not claim any slice acceptance or production authorization.
+- The workflow (`.github/workflows/linode-test-deploy.yml`) is **code only**: it runs exclusively
+  on manual `workflow_dispatch` against the `linode-test` GitHub Environment and cannot deploy
+  anywhere until the owner provisions the instance and configures the environment secrets.
 
 ---
 
 ## 7. Next steps (after A-007)
 
 1. ~~Owner approves L-1…L-6 and the A-007 amendment text.~~ **Done (A-007, 2026-12-15).**
-2. Write the GitHub Actions workflow + provisioning scripts (separate PR, reviewed; owner initiates).
-3. Provision the Linode instance (owner executes or approves each step).
-4. First deployment from `workflow_dispatch`, health checks green, client test window opens.
-5. Teardown per §4.6 cleanup checklist at window end.
+2. ~~Write the GitHub Actions workflow.~~ **Done (2026-12-15): `.github/workflows/linode-test-deploy.yml`** — `workflow_dispatch`-only, `linode-test` environment, ref guard (main / v* tags), build + drift check + publish, SSH deploy-key transfer, explicit EF migration step, synthetic seed, health/CSP/authenticated-probe smoke checks, `rollback`/`teardown` actions, and a run summary.
+3. Owner provisions the Linode instance (Ubuntu 24.04, .NET 10 runtime, PostgreSQL 18, systemd unit, ufw/SSH hardening, `/etc/bplaboral/bplaboral.env`, Data Protection key directory) and configures the `linode-test` GitHub Environment secrets: `LINODE_DEPLOY_SSH_KEY`, `LINODE_DEPLOY_KNOWN_HOSTS`, `LINODE_TEST_HOST`, `BPLABORAL_TEST_DB_CONNECTION`, `BPLABORAL_TEST_AUTH_EMAIL`, `BPLABORAL_TEST_AUTH_PASSWORD` (all synthetic-only values).
+4. First deployment from `workflow_dispatch` (action `deploy`), health checks green, client test window opens.
+5. Teardown: `workflow_dispatch` with action `teardown`, then destroy the instance and revoke keys/secrets per §4.6.
 
 ---
 

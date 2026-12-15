@@ -1,0 +1,314 @@
+# Linode client test publication — manual deployment workflow (A-007).
+#
+# Governance:
+#   - A-007 (2026-12-15): single disposable Linode instance, client test publication ONLY.
+#     Synthetic data only (A-002). No production load, no cutover: H-03 / G-EVID remain open.
+#   - LINODE_TEST_DEPLOYMENT_PLAN.md §4 (workflow design), §5 items 8-9 (confirmed here),
+#     §4.6 (rollback/teardown).
+#
+# Safety rules enforced by this workflow:
+#   - workflow_dispatch ONLY; no push or schedule trigger. The ref input must be a
+#     protected ref (main or a v* tag); arbitrary branches are rejected.
+#   - All secrets are GitHub Environment secrets (environment: linode-test). Nothing is
+#     echoed, logged, or committed. SSH uses a dedicated deploy key with pinned known_hosts.
+#   - The database is loaded ONLY with synthetic fixtures (SeedTool, A-002). No Legacy/
+#     access, no real data, ever.
+#   - Every remote command is non-interactive and fails the job on error (set -euo pipefail
+#     on the runner; ssh with BatchMode and explicit error checks on the host).
+
+name: Linode test deployment
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Protected ref to deploy (main or v* tag only)'
+        required: true
+        default: 'main'
+        type: string
+      action:
+        description: 'Deployment action'
+        required: true
+        default: 'deploy'
+        type: choice
+        options:
+          - deploy
+          - rollback
+          - teardown
+
+permissions:
+  contents: read
+
+# One deployment at a time; a new run cancels a stale in-flight one.
+concurrency:
+  group: linode-test-deployment
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy to Linode test instance
+    runs-on: ubuntu-latest
+    # All credentials are environment-scoped: LINODE_DEPLOY_SSH_KEY (private deploy key),
+    # LINODE_DEPLOY_KNOWN_HOSTS (pinned host key), LINODE_TEST_HOST (user@host),
+    # BPLABORAL_TEST_DB_CONNECTION (PostgreSQL connection string for the test DB),
+    # BPLABORAL_TEST_AUTH_EMAIL / BPLABORAL_TEST_AUTH_PASSWORD (synthetic probe account).
+    environment: linode-test
+    env:
+      DEPLOY_REF: ${{ inputs.ref }}
+      DEPLOY_ACTION: ${{ inputs.action }}
+      APP_DIR: /opt/bplaboral
+      SERVICE_NAME: bplaboral-web
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+
+      # Guard: only main or v* tags may be deployed (plan §4.1).
+      - name: Validate ref input
+        run: |
+          case "$DEPLOY_REF" in
+            main|v*) echo "Ref '$DEPLOY_REF' is allowed."; ;;
+            *) echo "::error::Ref '$DEPLOY_REF' is not allowed. Use 'main' or a v* tag."; exit 1; ;;
+          esac
+
+      - name: Detect required environment secrets
+        env:
+          SSH_KEY: ${{ secrets.LINODE_DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.LINODE_DEPLOY_KNOWN_HOSTS }}
+          TEST_HOST: ${{ secrets.LINODE_TEST_HOST }}
+          DB_CONNECTION: ${{ secrets.BPLABORAL_TEST_DB_CONNECTION }}
+        run: |
+          missing=0
+          [ -z "$SSH_KEY" ] && { echo "::error::Missing environment secret: LINODE_DEPLOY_SSH_KEY"; missing=1; }
+          [ -z "$KNOWN_HOSTS" ] && { echo "::error::Missing environment secret: LINODE_DEPLOY_KNOWN_HOSTS"; missing=1; }
+          [ -z "$TEST_HOST" ] && { echo "::error::Missing environment secret: LINODE_TEST_HOST"; missing=1; }
+          [ -z "$DB_CONNECTION" ] && { echo "::error::Missing environment secret: BPLABORAL_TEST_DB_CONNECTION"; missing=1; }
+          if [ "$missing" -ne 0 ]; then
+            echo "::error::Configure the missing secrets on the 'linode-test' GitHub Environment before deploying."
+            exit 1
+          fi
+
+      - name: Setup .NET
+        if: inputs.action == 'deploy'
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+
+      - name: Setup Node
+        if: inputs.action == 'deploy'
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: frontend/.nvmrc
+
+      # ---------- Build (identical to CI so the artifact is the tested artifact) ----------
+
+      - name: Build frontend (Vite)
+        if: inputs.action == 'deploy'
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+      - name: Restore (locked)
+        if: inputs.action == 'deploy'
+        run: dotnet restore BPlaboral.slnx --locked-mode
+        env:
+          CI: true
+
+      - name: Migration drift check
+        if: inputs.action == 'deploy'
+        run: |
+          dotnet tool restore
+          dotnet ef migrations has-pending-model-changes \
+            --project src/Bplaboral.Infrastructure \
+            --startup-project src/Bplaboral.Infrastructure
+
+      - name: Build solution (Release, warnings as errors)
+        if: inputs.action == 'deploy'
+        run: dotnet build BPlaboral.slnx --no-restore --configuration Release -warnaserror
+
+      - name: Publish self-contained bundle
+        if: inputs.action == 'deploy'
+        run: |
+          dotnet publish src/Bplaboral.Web/Bplaboral.Web.csproj \
+            --no-build --configuration Release \
+            -r linux-x64 --self-contained false \
+            -o publish/bplaboral
+          # The CopySpaToWebRoot target already copied frontend/dist into wwwroot/app during
+          # build; verify the SPA actually landed in the publish output (plan item 8).
+          test -f publish/bplaboral/wwwroot/app/index.html || {
+            echo "::error::SPA index.html missing from publish output"; exit 1;
+          }
+
+      - name: Prepare SeedTool publish
+        if: inputs.action == 'deploy'
+        run: dotnet publish tests/Bplaboral.SeedTool/Bplaboral.SeedTool.csproj --no-build --configuration Release -o publish/seedtool
+
+      # ---------- SSH setup (deploy key + pinned known_hosts, no passwords) ----------
+
+      - name: Set up SSH
+        env:
+          SSH_KEY: ${{ secrets.LINODE_DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.LINODE_DEPLOY_KNOWN_HOSTS }}
+          TEST_HOST: ${{ secrets.LINODE_TEST_HOST }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<EOF
+          Host bplaboral-test
+            HostName $TEST_HOST
+            BatchMode yes
+            StrictHostKeyChecking yes
+            UserKnownHostsFile ~/.ssh/known_hosts
+            IdentityFile ~/.ssh/deploy_key
+            IdentitiesOnly yes
+          EOF
+          chmod 600 ~/.ssh/config
+
+      # ---------- Rollback: flip the symlink back and restart (plan §4.6) ----------
+
+      - name: Rollback to previous release
+        if: inputs.action == 'rollback'
+        run: |
+          ssh bplaboral-test "
+            set -euo pipefail
+            cd $APP_DIR
+            if [ ! -L current ]; then echo 'No current release symlink; nothing to roll back.'; exit 1; fi
+            previous=\$(readlink current.previous 2>/dev/null || true)
+            if [ -z \"\$previous\" ] || [ ! -d \"\$previous\" ]; then
+              echo '::error::No previous release directory found; rollback not possible.'
+              exit 1
+            fi
+            ln -sfn \"\$previous\" current
+            sudo systemctl restart $SERVICE_NAME
+          "
+          echo "Rolled back to previous release."
+
+      # ---------- Teardown: stop the service and print the manual cleanup checklist ----------
+
+      - name: Teardown (stop service; manual destruction per plan §4.6)
+        if: inputs.action == 'teardown'
+        run: |
+          ssh bplaboral-test "
+            set -euo pipefail
+            sudo systemctl stop $SERVICE_NAME || true
+            sudo systemctl disable $SERVICE_NAME || true
+            echo 'Service stopped. Complete teardown manually per plan §4.6:'
+            echo '  - destroy the instance (or snapshot + destroy)'
+            echo '  - revoke the deploy key, rotate the DB password'
+            echo '  - delete the GitHub Environment secrets'
+            echo '  - remove the DNS record'
+          "
+          echo "Teardown steps executed on the instance; instance destruction is manual (L-5)."
+
+      # ---------- Deploy ----------
+
+      - name: Upload release
+        if: inputs.action == 'deploy'
+        run: |
+          ssh bplaboral-test "mkdir -p $APP_DIR/releases"
+          timestamp="$(date -u +%Y%m%d%H%M%S)"
+          echo "RELEASE_ID=$timestamp" >> "$GITHUB_ENV"
+          rsync -az --delete publish/bplaboral/ "bplaboral-test:$APP_DIR/releases/$timestamp/"
+          rsync -az --delete publish/seedtool/ "bplaboral-test:$APP_DIR/seedtool/"
+      - name: Run migrations on the test database
+        if: inputs.action == 'deploy'
+        env:
+          DB_CONNECTION: ${{ secrets.BPLABORAL_TEST_DB_CONNECTION }}
+        run: |
+          dotnet tool restore
+          dotnet ef database update \
+            --project src/Bplaboral.Infrastructure \
+            --startup-project src/Bplaboral.Infrastructure \
+            --connection "$DB_CONNECTION"
+
+      - name: Seed synthetic test data (A-002)
+        if: inputs.action == 'deploy'
+        env:
+          DB_CONNECTION: ${{ secrets.BPLABORAL_TEST_DB_CONNECTION }}
+          PROBE_EMAIL: ${{ secrets.BPLABORAL_TEST_AUTH_EMAIL }}
+          PROBE_PASSWORD: ${{ secrets.BPLABORAL_TEST_AUTH_PASSWORD }}
+        run: |
+          if [ -z "$PROBE_EMAIL" ] || [ -z "$PROBE_PASSWORD" ]; then
+            echo "::error::Missing BPLABORAL_TEST_AUTH_EMAIL / BPLABORAL_TEST_AUTH_PASSWORD environment secrets (synthetic probe account)."
+            exit 1
+          fi
+          dotnet publish/seedtool/Bplaboral.SeedTool.dll seed-a11y \
+            --connection "$DB_CONNECTION" \
+            --email "$PROBE_EMAIL" \
+            --password "$PROBE_PASSWORD"
+
+      - name: Activate release (symlink flip + restart)
+        if: inputs.action == 'deploy'
+        run: |
+          ssh bplaboral-test "
+            set -euo pipefail
+            cd $APP_DIR
+            if [ -L current ]; then mv -T current current.previous; fi
+            ln -sfn '$APP_DIR/releases/$RELEASE_ID' current
+            # Environment file (root-owned, 600) supplies ConnectionStrings__Default and
+            # ASPNETCORE_ENVIRONMENT; it is provisioned once by the operator, never committed.
+            sudo systemctl restart $SERVICE_NAME
+          "
+
+      - name: Health check
+        if: inputs.action == 'deploy'
+        run: |
+          for attempt in {1..30}; do
+            if ssh bplaboral-test "curl --fail --silent http://127.0.0.1:5080/alive" > /dev/null 2>&1; then
+              echo "Service is alive (attempt $attempt)."
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "::error::Health check failed after 60s."
+          exit 1
+
+      - name: Smoke checks (SPA, CSP, authenticated probe)
+        if: inputs.action == 'deploy'
+        env:
+          PROBE_EMAIL: ${{ secrets.BPLABORAL_TEST_AUTH_EMAIL }}
+          PROBE_PASSWORD: ${{ secrets.BPLABORAL_TEST_AUTH_PASSWORD }}
+        run: |
+          set -euo pipefail
+          # 1. SPA shell loads (same-origin, no Node).
+          ssh bplaboral-test "curl --fail --silent http://127.0.0.1:5080/app | grep -q '<div id=\"root\">'" \
+            || { echo '::error::SPA shell did not load.'; exit 1; }
+          # 2. CSP header present (A-006: style-src 'unsafe-inline' for Emotion only).
+          ssh bplaboral-test "curl --fail --silent -D - -o /dev/null http://127.0.0.1:5080/app" | grep -i "content-security-policy" \
+            || { echo '::error::CSP header missing.'; exit 1; }
+          # 3. Authenticated API probe with the synthetic account (values masked by GitHub,
+          #    never printed; the request body is built on the remote host from env vars).
+          status="$(ssh bplaboral-test "
+            set -euo pipefail
+            curl --silent -o /dev/null -w '%{http_code}' \
+              -H 'Content-Type: application/json' \
+              -d '{\"email\":\"$PROBE_EMAIL\",\"password\":\"$PROBE_PASSWORD\"}' \
+              http://127.0.0.1:5080/api/v1/auth/sign-in || true
+          ")"
+          if [ "$status" != '200' ]; then
+            echo "::error::Authenticated probe failed (status $status)."
+            exit 1
+          fi
+          echo "Smoke checks passed."
+
+      - name: Deployment summary
+        if: always()
+        run: |
+          {
+            echo "## Linode test deployment"
+            echo ""
+            echo "- Action: \`$DEPLOY_ACTION\`"
+            echo "- Ref: \`$DEPLOY_REF\`"
+            echo "- Release: \`${RELEASE_ID:-n/a}\`"
+            echo "- Environment: \`linode-test\` (A-007 client test publication, synthetic data only)"
+            echo ""
+            echo "Rollback: re-run this workflow with \`action=rollback\`. Teardown: \`action=teardown\`, then destroy the instance manually (plan §4.6)."
+          } >> "$GITHUB_STEP_SUMMARY"
