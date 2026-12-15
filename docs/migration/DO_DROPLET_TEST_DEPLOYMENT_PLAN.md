@@ -81,7 +81,7 @@ The test Droplet mirrors the **A-005 production shape** (single node, local Post
 | Database | PostgreSQL 18 (same major as the CI/test harness) |
 | Node.js | **Not installed** — the SPA is built in CI and served by `Bplaboral.Web` as static files (same-origin), per ADR 0003 |
 | Users | `deploy` (deployment user, key-only SSH), `bplaboral` (app service user, no login shell) |
-| Sudoers | `deploy` has a **narrow passwordless sudo rule** limited to `systemctl restart bplaboral-web`, `systemctl stop bplaboral-web` and `systemctl disable bplaboral-web` (no general sudo, no shell as root) — required by the workflow's `systemctl` calls |
+| Sudoers | `deploy` has a **narrow passwordless sudo rule** limited to `systemctl restart bplaboral-web`, `systemctl stop bplaboral-web`, `systemctl disable bplaboral-web`, `systemctl enable bplaboral-web`, `systemctl daemon-reload`, and `tee /etc/systemd/system/bplaboral-web.service` (no general sudo, no shell as root) — required by the workflow's unit provisioning and `systemctl` calls |
 | Service | `systemd` unit `bplaboral-web.service` running the published app |
 | App directory | `/opt/bplaboral` with `releases/<ts>/` and a `current` symlink (atomic flip) |
 
@@ -108,6 +108,35 @@ The test Droplet mirrors the **A-005 production shape** (single node, local Post
   - **Server-side:** systemd environment file (`/etc/bplaboral/bplaboral.env`, root-owned, 600) sourced by the service; never committed.
 - **Data Protection keys:** persisted to `/var/lib/bplaboral/keys` (owned by the service user, 700), outside the app directory, so sessions survive restarts and keys are not readable via the app. This is the OPS-4 stand-in; the production OPS-4 re-decision remains open.
 - **Connection string:** provided via the environment file, never in committed appsettings.
+
+### 3.5 systemd unit `bplaboral-web.service`
+
+Provisioned idempotently by the workflow (deploy action): if `/etc/systemd/system/bplaboral-web.service` is missing or differs from the expected definition, it is written via `sudo tee`, followed by `sudo systemctl daemon-reload` and `sudo systemctl enable bplaboral-web`. Exact unit template (no secrets — paths only):
+
+```ini
+[Unit]
+Description=Bplaboral.Web (client test publication, A-008)
+After=network.target
+
+[Service]
+User=bplaboral
+WorkingDirectory=/opt/bplaboral/current
+EnvironmentFile=/etc/bplaboral/bplaboral.env
+ExecStart=/usr/bin/dotnet /opt/bplaboral/current/Bplaboral.Web.dll
+Environment=ASPNETCORE_URLS=http://127.0.0.1:5080
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Required keys in the operator-managed `/etc/bplaboral/bplaboral.env` (root-owned, 600; synthetic placeholders only — real values are provisioned once by the owner, never committed):
+
+- `ConnectionStrings__Default` — PostgreSQL connection string for the app user (`bplaboral_app`, DML-only per §3.2).
+- `ASPNETCORE_ENVIRONMENT` — e.g. `Staging`.
+
+The workflow's "Ensure bplaboral-web systemd unit" step writes this exact definition when missing or out of sync, then runs `daemon-reload` and `enable` before the release activation restarts the service.
 
 ---
 
