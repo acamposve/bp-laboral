@@ -125,7 +125,7 @@ Implemented in `.github/workflows/do-droplet-test-deploy.yml`:
 ### 4.1 Confirmed implementation details (plan items 8–9, carried from the A-007 workflow)
 
 - **SPA publish integration:** `frontend/dist` → `wwwroot/app/` via the `CopySpaToWebRoot` MSBuild target; verified in the workflow's publish step.
-- **Migration entrypoint:** `dotnet ef database update --project src/Bplaboral.Infrastructure --startup-project src/Bplaboral.Infrastructure --connection <cs>` (the CI pattern), run as an explicit workflow step before activation.
+- **Migration entrypoint:** `dotnet ef database update --project src/Bplaboral.Infrastructure --startup-project src/Bplaboral.Infrastructure --connection <cs>` (the CI pattern), run as an explicit workflow step before activation. Because PostgreSQL is localhost-only on the Droplet, the workflow opens a temporary SSH tunnel (`127.0.0.1:15432` → remote `127.0.0.1:5432`, `ExitOnForwardFailure=yes`) and retargets the connection string's host/port to the tunnel endpoint locally; the tunnel is torn down via a `trap` when the step ends, and the connection string (credentials included) is never echoed or logged. The SeedTool step uses the same tunnel pattern.
 - **Synthetic probe account:** `Bplaboral.SeedTool seed-a11y` seeds the synthetic account from GitHub Environment secrets `BPLABORAL_TEST_AUTH_EMAIL` / `BPLABORAL_TEST_AUTH_PASSWORD` (masked, never printed or committed); the smoke check signs in via `POST /api/v1/auth/sign-in` and asserts HTTP 200.
 
 ---

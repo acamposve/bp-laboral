@@ -244,11 +244,61 @@ jobs:
         env:
           DB_CONNECTION: ${{ secrets.BPLABORAL_TEST_DB_CONNECTION }}
         run: |
+          if [ -z "$DB_CONNECTION" ]; then
+            echo "::error::Missing BPLABORAL_TEST_DB_CONNECTION environment secret."
+            exit 1
+          fi
+          # PostgreSQL runs on the Droplet (localhost-only), so migrations must go
+          # through an SSH tunnel: local 127.0.0.1:15432 -> remote 127.0.0.1:5432.
+          # ExitOnForwardFailure makes ssh exit if the forward cannot be established.
+          ssh -N -L 15432:127.0.0.1:5432 \
+            -o ExitOnForwardFailure=yes -o ServerAliveInterval=15 \
+            bplaboral-test &
+          TUNNEL_PID=$!
+          cleanup() {
+            kill "$TUNNEL_PID" 2>/dev/null || true
+            wait "$TUNNEL_PID" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+          # Wait until the tunnel accepts connections (max ~15s) before running EF.
+          tunnel_ready=0
+          for _ in $(seq 1 15); do
+            if (exec 3<>/dev/tcp/127.0.0.1/15432) 2>/dev/null; then
+              exec 3>&- 3<&- || true
+              tunnel_ready=1
+              break
+            fi
+            sleep 1
+          done
+          if [ "$tunnel_ready" -ne 1 ]; then
+            echo "::error::SSH tunnel to the Droplet's PostgreSQL (127.0.0.1:15432) did not come up."
+            exit 1
+          fi
+          # Rewrite the connection string's host/port to the tunnel endpoint locally.
+          # The connection string (credentials included) is never echoed or logged.
+          case "$DB_CONNECTION" in
+            *[Hh][Oo][Ss][Tt]=*)
+              TUNNEL_CONNECTION="$(printf '%s' "$DB_CONNECTION" \
+                | sed -E 's/[Hh][Oo][Ss][Tt]=[^;]*/Host=127.0.0.1/; s/[Pp][Oo][Rr][Tt]=[^;]*/Port=15432/')"
+              case "$TUNNEL_CONNECTION" in
+                *[Pp][Oo][Rr][Tt]=*) : ;;
+                *) TUNNEL_CONNECTION="${TUNNEL_CONNECTION};Port=15432" ;;
+              esac
+              ;;
+            postgres://*|postgresql://*)
+              TUNNEL_CONNECTION="$(printf '%s' "$DB_CONNECTION" \
+                | sed -E 's#^((postgres(ql)?://)[^/@]+@)[^:/]+(:[0-9]+)?/#\1127.0.0.1:15432/#')"
+              ;;
+            *)
+              echo "::error::BPLABORAL_TEST_DB_CONNECTION is neither a 'Host=...' keyword string nor a postgres:// URI; cannot retarget it through the tunnel."
+              exit 1
+              ;;
+          esac
           dotnet tool restore
           dotnet ef database update \
             --project src/Bplaboral.Infrastructure \
             --startup-project src/Bplaboral.Infrastructure \
-            --connection "$DB_CONNECTION"
+            --connection "$TUNNEL_CONNECTION"
 
       - name: Seed synthetic test data (A-002)
         if: inputs.action == 'deploy'
@@ -261,8 +311,54 @@ jobs:
             echo "::error::Missing BPLABORAL_TEST_AUTH_EMAIL / BPLABORAL_TEST_AUTH_PASSWORD environment secrets (synthetic probe account)."
             exit 1
           fi
+          if [ -z "$DB_CONNECTION" ]; then
+            echo "::error::Missing BPLABORAL_TEST_DB_CONNECTION environment secret."
+            exit 1
+          fi
+          # Same SSH tunnel as the migration step: the SeedTool runs on the runner
+          # but PostgreSQL is localhost-only on the Droplet.
+          ssh -N -L 15432:127.0.0.1:5432 \
+            -o ExitOnForwardFailure=yes -o ServerAliveInterval=15 \
+            bplaboral-test &
+          TUNNEL_PID=$!
+          cleanup() {
+            kill "$TUNNEL_PID" 2>/dev/null || true
+            wait "$TUNNEL_PID" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+          tunnel_ready=0
+          for _ in $(seq 1 15); do
+            if (exec 3<>/dev/tcp/127.0.0.1/15432) 2>/dev/null; then
+              exec 3>&- 3<&- || true
+              tunnel_ready=1
+              break
+            fi
+            sleep 1
+          done
+          if [ "$tunnel_ready" -ne 1 ]; then
+            echo "::error::SSH tunnel to the Droplet's PostgreSQL (127.0.0.1:15432) did not come up."
+            exit 1
+          fi
+          case "$DB_CONNECTION" in
+            *[Hh][Oo][Ss][Tt]=*)
+              TUNNEL_CONNECTION="$(printf '%s' "$DB_CONNECTION" \
+                | sed -E 's/[Hh][Oo][Ss][Tt]=[^;]*/Host=127.0.0.1/; s/[Pp][Oo][Rr][Tt]=[^;]*/Port=15432/')"
+              case "$TUNNEL_CONNECTION" in
+                *[Pp][Oo][Rr][Tt]=*) : ;;
+                *) TUNNEL_CONNECTION="${TUNNEL_CONNECTION};Port=15432" ;;
+              esac
+              ;;
+            postgres://*|postgresql://*)
+              TUNNEL_CONNECTION="$(printf '%s' "$DB_CONNECTION" \
+                | sed -E 's#^((postgres(ql)?://)[^/@]+@)[^:/]+(:[0-9]+)?/#\1127.0.0.1:15432/#')"
+              ;;
+            *)
+              echo "::error::BPLABORAL_TEST_DB_CONNECTION is neither a 'Host=...' keyword string nor a postgres:// URI; cannot retarget it through the tunnel."
+              exit 1
+              ;;
+          esac
           dotnet publish/seedtool/Bplaboral.SeedTool.dll seed-a11y \
-            --connection "$DB_CONNECTION" \
+            --connection "$TUNNEL_CONNECTION" \
             --email "$PROBE_EMAIL" \
             --password "$PROBE_PASSWORD"
 
