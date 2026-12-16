@@ -1,8 +1,10 @@
 export { AlertBanner } from "./AlertBanner";
 export { EmptyState } from "./EmptyState";
+export { FormDrawer } from "./FormDrawer";
 export { FormGrid, FormItem } from "./FormGrid";
 export { KpiRow } from "./KpiRow";
 export type { KpiTone } from "./KpiRow";
 export { PageHeader } from "./PageHeader";
 export { SectionCard } from "./SectionCard";
 export { StatusBadge } from "./StatusBadge";
+export { SubmoduleTabPanel, SubmoduleTabs } from "./SubmoduleTabs";

@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -15,9 +16,9 @@ import { runAxe } from "../test/axe";
 import { server } from "../test/mocks/server";
 import { setSyntheticSignedIn } from "../test/mocks/handlers";
 
-function renderPage(page: React.ReactNode) {
+function renderPage(page: React.ReactNode, initialEntries?: string[]) {
   return render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={initialEntries}>
       <SessionProvider>{page}</SessionProvider>
     </MemoryRouter>,
   );
@@ -29,13 +30,25 @@ describe("F3 domain pages", () => {
   it("renders the organization tree with a semantic table", async () => {
     const { container } = renderPage(<OrganizationPage />);
 
-    expect(
-      await screen.findByText("Administración sintética · Administrativo"),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("table", { name: "Cargos de Administración sintética" }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole("table", { name: /Departamentos del tenant/ })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /Cargos/ })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /Descripciones/ })).toBeInTheDocument();
+    expect(screen.getByRole("table", { name: /Departamentos del tenant/ })).toBeInTheDocument();
+    expect(screen.getByRole("table", { name: /Cargos con línea de reporte/ })).toBeInTheDocument();
     expect(screen.getByRole("rowheader", { name: "Analista sintético" })).toBeInTheDocument();
+    expect((await runAxe(container)).violations).toEqual([]);
+  });
+
+  it("switches structure to descriptions and opens the row editor in a drawer", async () => {
+    const user = userEvent.setup();
+    const { container } = renderPage(<OrganizationPage />);
+
+    await screen.findByRole("table", { name: /Cargos con línea de reporte/ });
+    await user.click(screen.getByRole("tab", { name: /Descripciones/ }));
+    expect(await screen.findByRole("table", { name: /Seleccione un cargo para editar/ })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Editar descripción" }));
+
+    expect(await screen.findByRole("dialog", { name: "Descripción de cargo" })).toBeInTheDocument();
     expect((await runAxe(container)).violations).toEqual([]);
   });
 
@@ -141,7 +154,7 @@ describe("F3 domain pages", () => {
   });
 
   it("renders periods, payroll, benefits and performance", async () => {
-    const { container } = renderPage(<OperationsPage />);
+    const { container } = renderPage(<OperationsPage />, ["/operaciones?tab=nomina"]);
 
     expect(
       await screen.findByRole("table", { name: "Periodos de nómina del tenant" }),
@@ -149,14 +162,18 @@ describe("F3 domain pages", () => {
     expect(
       screen.getByRole("table", { name: "Entradas de nómina y factor derivado" }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("table", { name: "Matriz de beneficios con total y diferencia derivados" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("table", { name: "Evaluaciones de desempeño del tenant" }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Exportar CSV" })).toBeInTheDocument();
     expect((await runAxe(container)).violations).toEqual([]);
+    expect(screen.getByRole("button", { name: "Exportar CSV" })).toBeInTheDocument();
+
+    // The other submodules live behind URL-synced tabs.
+    await userEvent.click(screen.getByRole("tab", { name: /Beneficios/ }));
+    expect(
+      await screen.findByRole("table", { name: "Matriz de beneficios con total y diferencia derivados" }),
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("tab", { name: /Desempeño/ }));
+    expect(
+      await screen.findByRole("table", { name: "Evaluaciones de desempeño del tenant" }),
+    ).toBeInTheDocument();
   });
 
   it("announces a 403 domain error", async () => {

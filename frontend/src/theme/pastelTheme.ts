@@ -358,6 +358,9 @@ export const pastelTheme = createTheme({
       },
     },
     MuiOutlinedInput: {
+      defaultProps: {
+        size: "small",
+      },
       styleOverrides: {
         root: {
           borderRadius: 10,
@@ -376,9 +379,15 @@ export const pastelTheme = createTheme({
       },
     },
     MuiInputLabel: {
+      defaultProps: {
+        // Fixed label above the field: no floating label cutting the top border.
+        shrink: true,
+      },
       styleOverrides: {
         root: {
           color: pastelTokens.textSecondary,
+          position: "relative",
+          transform: "none",
         },
       },
     },

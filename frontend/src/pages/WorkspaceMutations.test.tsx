@@ -49,6 +49,7 @@ describe("F6 company mutations", () => {
     );
 
     const { container } = renderPage(<CompanyPage />);
+    await user.click(await screen.findByRole("button", { name: "Editar nombre" }));
     const input = await screen.findByLabelText(/Nombre de la empresa/, { selector: "input" });
     await user.clear(input);
     await user.type(input, "  Empresa sintética renombrada  ");
@@ -79,7 +80,8 @@ describe("F6 company mutations", () => {
     );
 
     const { container } = renderPage(<CompanyPage />);
-    await screen.findByLabelText(/Nombre de la empresa/, { selector: "input" });
+    await user.click(await screen.findByRole("tab", { name: /Escalas/ }));
+    await user.click(await screen.findByRole("button", { name: "Editar escala salarial" }));
 
     await user.type(screen.getByLabelText(/Desde \(puntos\)/), "0");
     await user.type(screen.getByLabelText(/Hasta \(puntos\)/), "100");
@@ -113,7 +115,8 @@ describe("F6 company mutations", () => {
     );
 
     const { container } = renderPage(<CompanyPage />);
-    await screen.findByLabelText(/Nombre de la empresa/, { selector: "input" });
+    await user.click(await screen.findByRole("tab", { name: /Escalas/ }));
+    await user.click(await screen.findByRole("button", { name: "Editar escala salarial" }));
 
     await user.type(screen.getByLabelText(/Desde \(puntos\)/), "0");
     await user.type(screen.getByLabelText(/Hasta \(puntos\)/), "100");
@@ -156,7 +159,9 @@ describe("F6 user mutations", () => {
     );
 
     const { container } = renderPage(<AdministrationPage />);
-    const group = within(await screen.findByRole("group", { name: "Crear usuario" }));
+    await screen.findByRole("table", { name: /Usuarios del tenant/ });
+    await user.click(await screen.findByRole("button", { name: "+ Nuevo usuario" }));
+    const group = within(screen.getByRole("dialog", { name: "Nuevo usuario" }));
 
     await user.type(group.getByLabelText(/Correo electrónico/), "nuevo@example.invalid");
     await user.selectOptions(group.getByLabelText(/Rol/), "2");
@@ -194,9 +199,13 @@ describe("F6 user mutations", () => {
     );
 
     const { container } = renderPage(<AdministrationPage />);
-    const group = within(await screen.findByRole("group", { name: "Editar usuario" }));
+    await screen.findByRole("table", { name: /Usuarios del tenant/ });
+    const row = screen.getByRole("rowheader", { name: "prueba@example.invalid" }).closest("tr");
+    await user.click(await within(row as HTMLElement).findByRole("button", { name: "Editar" }));
+    const group = within(
+      screen.getByRole("dialog", { name: "Editar usuario · prueba@example.invalid" }),
+    );
 
-    await user.selectOptions(group.getByLabelText(/Usuario a editar/), "2");
     const emailInput = group.getByLabelText(/Correo electrónico/);
     expect(emailInput).toHaveValue("prueba@example.invalid");
     await user.clear(emailInput);
@@ -207,7 +216,7 @@ describe("F6 user mutations", () => {
     expect(group.getByLabelText(/Nueva contraseña \(opcional\)/)).toHaveValue("");
     await user.click(group.getByRole("button", { name: "Guardar cambios" }));
 
-    expect(await screen.findByText("Usuario actualizado.")).toBeInTheDocument();
+    expect(await group.findByText("Usuario actualizado.")).toBeInTheDocument();
     expect(sent).toEqual({ email: "prueba2@example.invalid", role: 1, status: 2 });
     expect((await runAxe(container)).violations).toEqual([]);
   });
@@ -230,10 +239,9 @@ describe("F6 user mutations", () => {
     );
 
     const { container } = renderPage(<AdministrationPage />);
-    const group = within(await screen.findByRole("group", { name: "Desactivar usuario" }));
-
-    await user.selectOptions(group.getByLabelText(/Usuario a desactivar/), "1");
-    await user.click(group.getByRole("button", { name: "Desactivar usuario" }));
+    await screen.findByRole("table", { name: /Usuarios del tenant/ });
+    const row = screen.getByRole("rowheader", { name: "usuario@example.invalid" }).closest("tr");
+    await user.click(await within(row as HTMLElement).findByRole("button", { name: "Desactivar" }));
 
     expect(await screen.findByText("Usuario desactivado.")).toBeInTheDocument();
     expect(path).toBe("/api/v1/users/1/deactivate");
@@ -261,7 +269,9 @@ describe("F6 catalog mutations", () => {
     );
 
     const { container } = renderPage(<CatalogsPage />);
-    const group = within(await screen.findByRole("group", { name: "Crear enlace" }));
+    await screen.findByRole("table", { name: /Enlaces del tenant/ });
+    await user.click(await screen.findByRole("button", { name: "+ Nuevo enlace" }));
+    const group = within(screen.getByRole("dialog", { name: "Nuevo enlace de interés" }));
 
     await user.type(group.getByLabelText(/Título del enlace/), "  Enlace nuevo  ");
     await user.type(group.getByLabelText(/URL del enlace/), "https://example.invalid/nuevo");
@@ -286,10 +296,9 @@ describe("F6 catalog mutations", () => {
     );
 
     const { container } = renderPage(<CatalogsPage />);
-    const group = within(await screen.findByRole("group", { name: "Desactivar enlace" }));
-
-    await user.selectOptions(group.getByLabelText(/Enlace a desactivar/), "300");
-    await user.click(group.getByRole("button", { name: "Desactivar enlace" }));
+    await screen.findByRole("table", { name: /Enlaces del tenant/ });
+    const row = screen.getByRole("rowheader", { name: "Enlace sintético" }).closest("tr");
+    await user.click(await within(row as HTMLElement).findByRole("button", { name: "Desactivar" }));
 
     expect(await screen.findByText("Enlace desactivado.")).toBeInTheDocument();
     expect(path).toBe("/api/v1/catalogs/links/300/deactivate");
@@ -314,7 +323,10 @@ describe("F6 catalog mutations", () => {
     );
 
     const { container } = renderPage(<CatalogsPage />);
-    const group = within(await screen.findByRole("group", { name: "Agregar término" }));
+    await screen.findByRole("table", { name: /Enlaces del tenant/ });
+    await user.click(screen.getByRole("tab", { name: /Glosario/ }));
+    await user.click(await screen.findByRole("button", { name: "+ Agregar término" }));
+    const group = within(screen.getByRole("dialog", { name: "Nuevo término del glosario" }));
 
     await user.type(group.getByLabelText(/Término/), "Término nuevo");
     await user.type(group.getByLabelText(/Definición/), "Definición nueva.");
@@ -337,10 +349,10 @@ describe("F6 catalog mutations", () => {
     );
 
     const { container } = renderPage(<CatalogsPage />);
-    const group = within(await screen.findByRole("group", { name: "Desactivar término" }));
-
-    await user.selectOptions(group.getByLabelText(/Término a desactivar/), "400");
-    await user.click(group.getByRole("button", { name: "Desactivar término" }));
+    await screen.findByRole("table", { name: /Enlaces del tenant/ });
+    await user.click(screen.getByRole("tab", { name: /Glosario/ }));
+    const row = screen.getByRole("rowheader", { name: "Término sintético" }).closest("tr");
+    await user.click(await within(row as HTMLElement).findByRole("button", { name: "Desactivar" }));
 
     expect(await screen.findByText("Término desactivado.")).toBeInTheDocument();
     expect(path).toBe("/api/v1/catalogs/glossary/400/deactivate");
@@ -359,7 +371,10 @@ describe("F6 catalog mutations", () => {
     );
 
     const { container } = renderPage(<CatalogsPage />);
-    const group = within(await screen.findByRole("group", { name: "Agregar término" }));
+    await screen.findByRole("table", { name: /Enlaces del tenant/ });
+    await user.click(screen.getByRole("tab", { name: /Glosario/ }));
+    await user.click(await screen.findByRole("button", { name: "+ Agregar término" }));
+    const group = within(screen.getByRole("dialog", { name: "Nuevo término del glosario" }));
 
     await user.type(group.getByLabelText(/Término/), "Término sintético");
     await user.type(group.getByLabelText(/Definición/), "Otra definición.");
@@ -375,12 +390,14 @@ describe("F6 write authorization", () => {
   beforeEach(() => setSyntheticSignedIn(true));
 
   it("offers no submit button and explains the read-only tenant", async () => {
+    const user = userEvent.setup();
     setSyntheticSessionOverrides({ isReadOnly: true, isReference: true });
 
-    // Each page is rendered, asserted and unmounted on its own so the axe scan sees one document.
     const company = renderPage(<CompanyPage />);
-    await company.findByText(/Escalas salariales configuradas/);
+    await user.click(await company.findByRole("tab", { name: /Escalas/ }));
+    await company.findByRole("table", { name: /Escalas salariales configuradas/ });
     expect(company.queryByRole("button", { name: "Guardar nombre" })).not.toBeInTheDocument();
+    expect(company.queryByRole("button", { name: "Editar escala salarial" })).not.toBeInTheDocument();
     expect(
       company.queryByRole("button", { name: "Guardar escala salarial" }),
     ).not.toBeInTheDocument();
@@ -399,23 +416,22 @@ describe("F6 write authorization", () => {
     expect(
       administration.queryByRole("button", { name: "Desactivar usuario" }),
     ).not.toBeInTheDocument();
-    expect(
-      administration.getByText(/Las acciones de escritura están deshabilitadas/),
-    ).toBeInTheDocument();
+    expect(administration.getByText(/Contexto de referencia: solo lectura/)).toBeInTheDocument();
     expect((await runAxe(administration.container)).violations).toEqual([]);
     administration.unmount();
 
     const catalogs = renderPage(<CatalogsPage />);
-    await catalogs.findByRole("table", { name: /Términos del glosario/ });
+    await catalogs.findByRole("table", { name: /Enlaces del tenant/ });
+    await user.click(catalogs.getByRole("tab", { name: /Glosario/ }));
+    await catalogs.findByRole("table", { name: /Términos y definiciones del tenant/ });
     expect(catalogs.queryByRole("button", { name: "Crear enlace" })).not.toBeInTheDocument();
     expect(catalogs.queryByRole("button", { name: "Agregar término" })).not.toBeInTheDocument();
-    expect(
-      catalogs.getAllByText(/Las acciones de escritura están deshabilitadas/).length,
-    ).toBeGreaterThan(0);
+    expect(catalogs.getByText(/Contexto de referencia: solo lectura/)).toBeInTheDocument();
     expect((await runAxe(catalogs.container)).violations).toEqual([]);
   });
 
   it("renders no form on the panels whose permission the session lacks", async () => {
+    const user = userEvent.setup();
     setSyntheticSessionOverrides({
       permissions: [
         "Companies.Read",
@@ -428,13 +444,17 @@ describe("F6 write authorization", () => {
     });
 
     const { container } = renderPage(<CompanyPage />);
-    await screen.findByText(/Escalas salariales configuradas/);
+    await screen.findByText("Empresa sintética");
 
     expect(screen.queryByRole("button", { name: "Guardar nombre" })).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Guardar escala salarial" }),
     ).not.toBeInTheDocument();
-    expect(screen.getAllByText(/Su rol no incluye permiso de escritura/).length).toBe(2);
+    expect(screen.getAllByText(/Su rol no incluye permiso de escritura/).length).toBe(1);
+    expect((await runAxe(container)).violations).toEqual([]);
+    await user.click(screen.getByRole("tab", { name: /Escalas/ }));
+    expect(await screen.findByRole("table", { name: /Escalas salariales configuradas/ })).toBeInTheDocument();
+    expect(screen.getAllByText(/Su rol no incluye permiso de escritura/).length).toBe(1);
     expect((await runAxe(container)).violations).toEqual([]);
   });
 });

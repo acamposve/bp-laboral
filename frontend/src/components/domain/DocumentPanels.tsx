@@ -3,51 +3,23 @@ import { useRef, useState } from "react";
 import { deactivateDocument, uploadDocument } from "../../api/commands";
 import type { DocumentRow } from "../../api/workspace";
 import { useMutation } from "../../hooks/useMutation";
-import { MutationFeedback, SubmitButton as SharedSubmitButton } from "../ui/MutationFeedback";
-import { SelectField, parseIntInput } from "../forms/Fields";
+import { canWrite } from "../../session/access";
+import { useSession } from "../../session/SessionContext";
+import { Button } from "../ui/Button";
+import { Hint } from "../ui/Text";
+import { FormDrawer } from "../ui/FormDrawer";
+import { MutationFeedback } from "../ui/MutationFeedback";
 import { FileField } from "./ImportPanels";
-import { WritePanel } from "./Mutations";
-
-import type { ReactNode } from "react";
-
-/**
- * F7/T1-13 document write surfaces. The client never validates a file: the closed content-type
- * allowlist, the size limit, the content sniffing, the randomized stored name and the storage path
- * all belong to the server (`UploadPolicy` and the document store). The screen only forwards the
- * picked file and, for the download, a same-origin link to the content endpoint, so no blob URL is
- * ever built and the stored name or path is never exposed.
- */
-
-function Feedback({ error, success }: { error: string | null; success: string | null }) {
-  return <MutationFeedback error={error} success={success} />;
-}
-
-function SubmitButton({
-  pending,
-  secondary,
-  busyLabel,
-  children,
-}: {
-  pending: boolean;
-  secondary?: boolean;
-  busyLabel: string;
-  children: ReactNode;
-}) {
-  return (
-    <SharedSubmitButton pending={pending} secondary={secondary} busyLabel={busyLabel}>
-      {children}
-    </SharedSubmitButton>
-  );
-}
 
 export function UploadDocumentPanel({ onChanged }: { onChanged: () => void }) {
+  const { session } = useSession();
   const mutation = useMutation();
   const inputRef = useRef<HTMLInputElement>(null);
+  const [open, setOpen] = useState(false);
   const [fileError, setFileError] = useState<string | null>(null);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    // Presence only: the file is never opened, parsed or sniffed in the browser.
     const file = inputRef.current?.files?.[0] ?? null;
     if (file === null) {
       setFileError("Seleccione un archivo para subir.");
@@ -65,87 +37,90 @@ export function UploadDocumentPanel({ onChanged }: { onChanged: () => void }) {
   }
 
   return (
-    <WritePanel
-      title="Carga de documentos"
-      description="Carga un documento del tenant activo. Los tipos aceptados, el límite de tamaño y la comprobación del contenido los aplica el servidor, que además guarda el archivo con un nombre aleatorio: ni el nombre guardado ni la ruta de almacenamiento se muestran nunca en esta pantalla."
-      permission="Documents.Update"
-    >
-      <Feedback error={mutation.error} success={mutation.success} />
-      <form onSubmit={(event) => void submit(event)} noValidate>
+    <>
+      {canWrite(session, "Documents.Update") ? (
+        <Button className="button" type="button" onClick={() => setOpen(true)}>
+          + Subir documento
+        </Button>
+      ) : null}
+      <FormDrawer
+        open={open}
+        title="Subir documento"
+        onClose={() => setOpen(false)}
+        onSubmit={(event) => void submit(event)}
+        pending={mutation.pending}
+        saveLabel="Subir documento"
+        error={mutation.error}
+        success={mutation.success}
+      >
+        <Hint>
+          El servidor valida el tipo y el tamaño y asigna un nombre seguro. El navegador no abre ni
+          procesa el archivo.
+        </Hint>
         <FileField
           label="Archivo del documento"
-          hint="Un único archivo. El servidor aplica su lista cerrada de tipos permitidos y su límite de tamaño; el navegador no lee el contenido."
-          error={fileError ?? undefined}
+          hint="Seleccione un único archivo."
           inputRef={inputRef}
+          error={fileError ?? undefined}
           disabled={mutation.pending}
         />
-        <SubmitButton pending={mutation.pending} busyLabel="Subiendo…">
-          Subir documento
-        </SubmitButton>
-      </form>
-    </WritePanel>
+      </FormDrawer>
+    </>
   );
 }
 
-export function DeactivateDocumentPanel({
-  documents,
+export function DocumentRowActions({
+  document,
   onChanged,
 }: {
-  documents: DocumentRow[];
+  document: DocumentRow;
   onChanged: () => void;
 }) {
+  const { session } = useSession();
   const mutation = useMutation();
-  const [target, setTarget] = useState("");
-  const [targetError, setTargetError] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
 
-  const activeDocuments = documents.filter((document) => document.isActive);
+  if (!canWrite(session, "Documents.Update") || !document.isActive) return null;
 
-  async function submit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const documentId = parseIntInput(target);
-    if (documentId === null) {
-      setTargetError("Seleccione un documento activo para desactivar.");
-      return;
-    }
-    setTargetError(null);
-    // The command answers 204 with no body, so success is the absence of an error.
-    const deactivated = await mutation.run(async () => {
-      await deactivateDocument(documentId);
+  async function submit() {
+    const changed = await mutation.run(async () => {
+      await deactivateDocument(Number(document.id));
       return true;
     }, "Documento desactivado.");
-    if (deactivated) {
-      setTarget("");
+    if (changed) {
+      setOpen(false);
       onChanged();
     }
   }
 
   return (
-    <WritePanel
-      title="Desactivación de documentos"
-      description="La desactivación retira el documento de la lista activa y conserva el registro para auditoría; el archivo almacenado sigue siendo del servidor y esta pantalla no lo toca."
-      permission="Documents.Update"
-    >
-      <Feedback error={mutation.error} success={mutation.success} />
-      <form onSubmit={(event) => void submit(event)} noValidate>
-        <SelectField
-          label="Documento a desactivar"
-          hint="Solo se ofrecen los documentos activos del tenant."
-          value={target}
-          onChange={setTarget}
-          options={[
-            { value: "", label: "Seleccione un documento activo" },
-            ...activeDocuments.map((document) => ({
-              value: String(document.id),
-              label: document.originalName,
-            })),
-          ]}
-          error={targetError ?? undefined}
-          disabled={mutation.pending || activeDocuments.length === 0}
-        />
-        <SubmitButton pending={mutation.pending} secondary busyLabel="Desactivando…">
-          Desactivar documento
-        </SubmitButton>
-      </form>
-    </WritePanel>
+    <>
+      <Button
+        className="button button-secondary"
+        type="button"
+        onClick={() => setOpen(true)}
+      >
+        Desactivar
+      </Button>
+      {!open ? <MutationFeedback error={mutation.error} success={mutation.success} /> : null}
+      <FormDrawer
+        open={open}
+        title={`Desactivar documento · ${document.originalName}`}
+        onClose={() => setOpen(false)}
+        onSubmit={(event) => {
+          event.preventDefault();
+          void submit();
+        }}
+        pending={mutation.pending}
+        saveLabel="Confirmar desactivación"
+        error={mutation.error}
+        success={mutation.success}
+      >
+        <Hint>
+          El documento dejará de aparecer como activo. El registro y el archivo se conservan para
+          auditoría.
+        </Hint>
+      </FormDrawer>
+    </>
   );
 }

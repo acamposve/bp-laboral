@@ -34,20 +34,16 @@ function renderPage() {
   );
 }
 
-async function emailForm() {
-  const heading = await screen.findByRole("heading", {
-    level: 2,
-    name: "Cambio de correo electrónico",
-  });
-  return heading.closest("section") as HTMLElement;
+async function emailForm(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole("tab", { name: "Seguridad" }));
+  await user.click(screen.getByRole("button", { name: "Cambiar correo" }));
+  return screen.getByRole("dialog", { name: "Cambio de correo electrónico" });
 }
 
-async function passwordForm() {
-  const heading = await screen.findByRole("heading", {
-    level: 2,
-    name: "Cambio de contraseña",
-  });
-  return heading.closest("section") as HTMLElement;
+async function passwordForm(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole("tab", { name: "Seguridad" }));
+  await user.click(screen.getByRole("button", { name: "Cambiar contraseña" }));
+  return screen.getByRole("dialog", { name: "Cambio de contraseña" });
 }
 
 describe("R-ACC account credential forms", () => {
@@ -73,12 +69,19 @@ describe("R-ACC account credential forms", () => {
     const { container } = renderPage();
     expect(await screen.findByText("usuario@example.invalid")).toBeInTheDocument();
 
-    const form = await emailForm();
+    const form = await emailForm(user);
     await user.type(within(form).getByLabelText(/^Contraseña actual/), CURRENT_PASSWORD);
     await user.type(within(form).getByLabelText(/^Correo nuevo/), "correo-nuevo@example.invalid");
     await user.click(within(form).getByRole("button", { name: "Cambiar correo" }));
 
     expect(await screen.findByText("Correo electrónico actualizado.")).toBeInTheDocument();
+    await user.click(within(form).getByRole("button", { name: "Cerrar formulario" }));
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: "Cambio de correo electrónico" }),
+      ).not.toBeInTheDocument(),
+    );
+    await user.click(screen.getByRole("tab", { name: "Perfil" }));
     expect(await screen.findByText("correo-nuevo@example.invalid")).toBeInTheDocument();
     expect(postedBody).toEqual({
       currentPassword: CURRENT_PASSWORD,
@@ -95,7 +98,7 @@ describe("R-ACC account credential forms", () => {
     const { container } = renderPage();
     expect(await screen.findByText("usuario@example.invalid")).toBeInTheDocument();
 
-    const form = await emailForm();
+    const form = await emailForm(user);
     await user.type(within(form).getByLabelText(/^Contraseña actual/), "Otra-Pass-999!");
     await user.type(within(form).getByLabelText(/^Correo nuevo/), "correo-nuevo@example.invalid");
     await user.click(within(form).getByRole("button", { name: "Cambiar correo" }));
@@ -103,6 +106,13 @@ describe("R-ACC account credential forms", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "La contraseña actual no coincide. No se cambió nada.",
     );
+    await user.click(within(form).getByRole("button", { name: "Cerrar formulario" }));
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: "Cambio de correo electrónico" }),
+      ).not.toBeInTheDocument(),
+    );
+    await user.click(screen.getByRole("tab", { name: "Perfil" }));
     expect(screen.getByText("usuario@example.invalid")).toBeInTheDocument();
     expect(screen.queryByText("correo-nuevo@example.invalid")).not.toBeInTheDocument();
     expect((await runAxe(container)).violations).toEqual([]);
@@ -132,7 +142,7 @@ describe("R-ACC account credential forms", () => {
 
     const { container } = renderPage();
     await screen.findByText("usuario@example.invalid");
-    const form = await passwordForm();
+    const form = await passwordForm(user);
     await user.type(within(form).getByLabelText(/^Contraseña actual/), CURRENT_PASSWORD);
     await user.type(within(form).getByLabelText(/^Contraseña nueva/), "Synthetic-New-Pass-456!");
     await user.type(
@@ -164,7 +174,7 @@ describe("R-ACC account credential forms", () => {
 
     const { container } = renderPage();
     await screen.findByText("usuario@example.invalid");
-    const form = await passwordForm();
+    const form = await passwordForm(user);
     await user.type(within(form).getByLabelText(/^Contraseña actual/), CURRENT_PASSWORD);
     await user.type(within(form).getByLabelText(/^Contraseña nueva/), "Synthetic-New-Pass-456!");
     await user.type(
@@ -184,7 +194,7 @@ describe("R-ACC account credential forms", () => {
     const user = userEvent.setup();
     const { container } = renderPage();
     await screen.findByText("usuario@example.invalid");
-    const form = await passwordForm();
+    const form = await passwordForm(user);
     // The browser only compares the two values; the length policy is decided by the server.
     await user.type(within(form).getByLabelText(/^Contraseña actual/), CURRENT_PASSWORD);
     await user.type(within(form).getByLabelText(/^Contraseña nueva/), "corta");

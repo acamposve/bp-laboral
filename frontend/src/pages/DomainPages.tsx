@@ -1,5 +1,7 @@
 import { Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from "@mui/material";
 import Box from "@mui/material/Box";
+import { useState } from "react";
+import { useLocation, useSearchParams } from "react-router";
 import {
   DataState,
   PageHeader,
@@ -10,6 +12,10 @@ import {
 import { KpiRow } from "../components/ui/KpiRow";
 import { ReadOnlyBanner } from "../components/ui/ReadOnlyBanner";
 import { StatusBadge } from "../components/ui/StatusBadge";
+import { SubmoduleTabPanel, SubmoduleTabs } from "../components/ui/SubmoduleTabs";
+import { Button } from "../components/ui/Button";
+import { useSession } from "../session/SessionContext";
+import { canWrite } from "../session/access";
 import {
   ResultInputsPanel,
   SalaryBandParametersPanel,
@@ -18,19 +24,24 @@ import { ExportCsvButton } from "../components/domain/ExportCsvButton";
 import { IndicatorTable } from "../components/domain/IndicatorTable";
 import { QuartileTable } from "../components/domain/QuartileTable";
 import {
+  DepartmentRowActions,
   DepartmentPanel,
   DescriptionPanel,
+  JobRowActions,
   JobPanel,
-  JobUpdatePanel,
-  ValuationPanel,
+  ValuationRowActions,
 } from "../components/domain/Mutations";
 import {
-  BenefitPanel,
-  PayrollPanel,
-  PerformancePanel,
-  PeriodPanel,
+  BenefitDrawer,
+  BenefitLevelDrawer,
+  BenefitLevelsDrawer,
+  PayrollEntryDrawer,
+  PayrollInactiveDrawer,
+  PerformanceCreateDrawer,
+  PerformanceRateDrawer,
+  PeriodCloseDrawer,
+  PeriodCreateDrawer,
 } from "../components/domain/OperationMutations";
-import { BenefitLevelsPanel } from "../components/domain/BenefitLevelsPanel";
 import {
   getBenefitLevels,
   getBenefits,
@@ -41,6 +52,13 @@ import {
   getResults,
   getSalaryBands,
   getValuations,
+} from "../api/domain";
+import type {
+  BenefitLevelRow,
+  BenefitRow,
+  PayrollRow,
+  PerformanceRow,
+  PeriodRow,
 } from "../api/domain";
 import { getIndicators } from "../api/indicators";
 import { getQuartiles } from "../api/quartiles";
@@ -79,6 +97,14 @@ function BandBar({ row }: { row: SalaryBandRow }) {
 export function OrganizationPage() {
   const { data, loading, error, reload } = useDomainData(getOrganization);
   const allJobs = data?.flatMap((department) => department.jobs) ?? [];
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedTab = searchParams.get("tab");
+  const activeTab = requestedTab === "descripciones" ? requestedTab : "cargos";
+  const setActiveTab = (tabId: string) => {
+    const next = new URLSearchParams(searchParams);
+    next.set("tab", tabId);
+    setSearchParams(next, { replace: false });
+  };
   return (
     <section aria-labelledby="estructura-titulo">
       <PageHeader
@@ -112,70 +138,156 @@ export function OrganizationPage() {
         error={error}
         empty={!loading && !error && (data?.length ?? 0) === 0}
       />
-      {data?.map((department) => (
-        <Section
-          key={department.id}
-          title={`${department.name} · ${department.category === "Administrative" ? "Administrativo" : "Taller"}`}
-        >
-          {!department.isActive ? <p role="status">Departamento inactivo.</p> : null}
-          <TableContainer sx={{ mb: 2 }}>
-            <Table size="small">
-              <caption>Cargos de {department.name}</caption>
-              <TableHead>
-                <TableRow>
-                  <TableCell component="th" scope="col">
-                    Cargo
-                  </TableCell>
-                  <TableCell component="th" scope="col">
-                    Reporta a
-                  </TableCell>
-                  <TableCell component="th" scope="col">
-                    Puntaje
-                  </TableCell>
-                  <TableCell component="th" scope="col">
-                    Grado
-                  </TableCell>
-                  <TableCell component="th" scope="col">
-                    Estado
-                  </TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {department.jobs.map((job) => (
-                  <TableRow key={job.id}>
-                    <TableCell component="th" scope="row">
-                      {job.name}
-                    </TableCell>
-                    <TableCell>{job.parentName ?? "—"}</TableCell>
-                    <TableCell>{job.score ?? "—"}</TableCell>
-                    <TableCell>{job.grade ?? "—"}</TableCell>
-                    <TableCell>
-                      <StatusBadge
-                        tone={job.isActive ? "success" : "neutral"}
-                        label={job.isActive ? "Activo" : "Inactivo"}
-                      />
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </TableContainer>
-        </Section>
-      ))}
-      {data && data.length > 0 ? (
-        <Box
-          sx={{
-            display: "grid",
-            gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" },
-            gap: 2.5,
-            alignItems: "start",
-          }}
-        >
-          <DepartmentPanel departments={data} onChanged={reload} />
-          <JobPanel departments={data} onChanged={reload} />
-          <JobUpdatePanel departments={data} onChanged={reload} />
-          <DescriptionPanel departments={data} onChanged={reload} />
-        </Box>
+      {data ? (
+        <>
+          <SubmoduleTabs
+            id="estructura-tabs"
+            tabs={[
+              { id: "cargos", label: "Cargos", badge: allJobs.length },
+              { id: "descripciones", label: "Descripciones" },
+            ]}
+            value={activeTab}
+            onChange={setActiveTab}
+          />
+          <SubmoduleTabPanel tabsId="estructura-tabs" tabId="cargos" activeTabId={activeTab}>
+            {data.length > 0 ? (
+              <>
+                <Section title="Departamentos">
+                  <TableContainer sx={{ mb: 2 }}>
+                    <Table size="small">
+                      <caption>Departamentos del tenant y acciones disponibles por departamento.</caption>
+                      <TableHead>
+                        <TableRow>
+                          <TableCell component="th" scope="col">Departamento</TableCell>
+                          <TableCell component="th" scope="col">Categoría</TableCell>
+                          <TableCell component="th" scope="col">Cargos</TableCell>
+                          <TableCell component="th" scope="col">Estado</TableCell>
+                          <TableCell component="th" scope="col">Acciones</TableCell>
+                        </TableRow>
+                      </TableHead>
+                      <TableBody>
+                        {data.map((department) => (
+                          <TableRow key={department.id}>
+                            <TableCell component="th" scope="row">{department.name}</TableCell>
+                            <TableCell>
+                              {department.category === "Administrative" ? "Administrativo" : "Taller"}
+                            </TableCell>
+                            <TableCell>{department.jobs.length}</TableCell>
+                            <TableCell>
+                              <StatusBadge
+                                tone={department.isActive ? "success" : "neutral"}
+                                label={department.isActive ? "Activo" : "Inactivo"}
+                              />
+                            </TableCell>
+                            <TableCell>
+                              <DepartmentRowActions department={department} onChanged={reload} />
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </TableContainer>
+                </Section>
+                {allJobs.length > 0 ? (
+                  <Section title="Cargos">
+                    <TableContainer sx={{ mb: 2 }}>
+                      <Table size="small">
+                        <caption>Cargos con línea de reporte, valoración y acciones directas por fila.</caption>
+                        <TableHead>
+                          <TableRow>
+                            <TableCell component="th" scope="col">Cargo</TableCell>
+                            <TableCell component="th" scope="col">Departamento</TableCell>
+                            <TableCell component="th" scope="col">Reporta a</TableCell>
+                            <TableCell component="th" scope="col">Puntaje</TableCell>
+                            <TableCell component="th" scope="col">Grado</TableCell>
+                            <TableCell component="th" scope="col">Estado</TableCell>
+                            <TableCell component="th" scope="col">Acciones</TableCell>
+                          </TableRow>
+                        </TableHead>
+                        <TableBody>
+                          {data.flatMap((department) =>
+                            department.jobs.map((job) => (
+                              <TableRow key={job.id}>
+                                <TableCell component="th" scope="row">{job.name}</TableCell>
+                                <TableCell>{department.name}</TableCell>
+                                <TableCell>{job.parentName ?? "—"}</TableCell>
+                                <TableCell>{job.score ?? "—"}</TableCell>
+                                <TableCell>{job.grade ?? "—"}</TableCell>
+                                <TableCell>
+                                  <StatusBadge
+                                    tone={job.isActive ? "success" : "neutral"}
+                                    label={job.isActive ? "Activo" : "Inactivo"}
+                                  />
+                                </TableCell>
+                                <TableCell>
+                                  <JobRowActions
+                                    job={job}
+                                    departments={data}
+                                    onChanged={reload}
+                                  />
+                                </TableCell>
+                              </TableRow>
+                            )),
+                          )}
+                        </TableBody>
+                      </Table>
+                    </TableContainer>
+                  </Section>
+                ) : null}
+              </>
+            ) : null}
+            <Box sx={{ display: "flex", gap: 2, flexWrap: "wrap" }}>
+              <DepartmentPanel onChanged={reload} />
+              {data.length > 0 ? <JobPanel departments={data} onChanged={reload} /> : null}
+            </Box>
+          </SubmoduleTabPanel>
+          <SubmoduleTabPanel
+            tabsId="estructura-tabs"
+            tabId="descripciones"
+            activeTabId={activeTab}
+          >
+            {allJobs.length > 0 ? (
+              <Section title="Descripciones de cargos">
+                <TableContainer>
+                  <Table size="small">
+                    <caption>Seleccione un cargo para editar sus secciones de descripción.</caption>
+                    <TableHead>
+                      <TableRow>
+                        <TableCell component="th" scope="col">Cargo</TableCell>
+                        <TableCell component="th" scope="col">Departamento</TableCell>
+                        <TableCell component="th" scope="col">Estado del cargo</TableCell>
+                        <TableCell component="th" scope="col">Acciones</TableCell>
+                      </TableRow>
+                    </TableHead>
+                    <TableBody>
+                      {data.flatMap((department) =>
+                        department.jobs.map((job) => (
+                          <TableRow key={job.id}>
+                            <TableCell component="th" scope="row">{job.name}</TableCell>
+                            <TableCell>{department.name}</TableCell>
+                            <TableCell>
+                              <StatusBadge
+                                tone={job.isActive ? "success" : "neutral"}
+                                label={job.isActive ? "Activo" : "Inactivo"}
+                              />
+                            </TableCell>
+                            <TableCell>
+                              <DescriptionPanel
+                                departments={data}
+                                initialJobId={String(job.id)}
+                                onChanged={reload}
+                              />
+                            </TableCell>
+                          </TableRow>
+                        )),
+                      )}
+                    </TableBody>
+                  </Table>
+                </TableContainer>
+              </Section>
+            ) : <p role="status">No hay cargos para describir.</p>}
+          </SubmoduleTabPanel>
+        </>
       ) : null}
     </section>
   );
@@ -249,6 +361,9 @@ export function ValuationPage() {
                 <TableCell component="th" scope="col">
                   Estado
                 </TableCell>
+                <TableCell component="th" scope="col">
+                  Acciones
+                </TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -274,13 +389,15 @@ export function ValuationPage() {
                       }
                     />
                   </TableCell>
+                  <TableCell>
+                    <ValuationRowActions row={row} onChanged={reload} />
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
         </TableContainer>
       ) : null}
-      {data && data.length > 0 ? <ValuationPanel rows={data} onChanged={reload} /> : null}
     </section>
   );
 }
@@ -541,12 +658,43 @@ export function OperationsPage() {
     };
   }, []);
 
-  // UI redesign phase 1b: the write panels live below the read tables, so the empty state offers
-  // a CTA that scrolls the creation panel into view and moves focus to it (a11y: focusable target).
-  const periodsPanelId = "alta-cierre-periodos";
-  const scrollToPeriodsPanel = () => {
-    document.getElementById(periodsPanelId)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  // UI redesign v2 (Fase B): tabs + drawers. The tables are the protagonists; every create/edit
+  // form lives in a right-side FormDrawer opened by a primary button or a row action.
+  const { session } = useSession();
+  const canManagePeriods = canWrite(session, "Payroll.Manage");
+  const canManagePayroll = canWrite(session, "Payroll.Manage");
+  const canManageBenefits = canWrite(session, "Benefits.Manage");
+  const canManagePerformance = canWrite(session, "Performance.Manage");
+
+  const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
+  const routeTab =
+    location.pathname === "/beneficios"
+      ? "beneficios"
+      : location.pathname === "/desempeno"
+        ? "desempeno"
+        : null;
+  const activeTab = searchParams.get("tab") ?? routeTab ?? "nomina";
+  const setActiveTab = (tabId: string) => {
+    const next = new URLSearchParams(searchParams);
+    next.set("tab", tabId);
+    setSearchParams(next, { replace: false });
   };
+
+  const [periodCreateOpen, setPeriodCreateOpen] = useState(false);
+  const [periodToClose, setPeriodToClose] = useState<PeriodRow | null>(null);
+  const [payrollEntry, setPayrollEntry] = useState<PayrollRow | null>(null);
+  const [payrollDrawerOpen, setPayrollDrawerOpen] = useState(false);
+  const [inactiveDrawerOpen, setInactiveDrawerOpen] = useState(false);
+  const [benefitToEdit, setBenefitToEdit] = useState<BenefitRow | null>(null);
+  const [benefitDrawerOpen, setBenefitDrawerOpen] = useState(false);
+  const [levelsBenefit, setLevelsBenefit] = useState<BenefitRow | null>(null);
+  const [levelsDrawerOpen, setLevelsDrawerOpen] = useState(false);
+  const [levelToEdit, setLevelToEdit] = useState<BenefitLevelRow | null>(null);
+  const [levelDrawerOpen, setLevelDrawerOpen] = useState(false);
+  const [performanceCreateOpen, setPerformanceCreateOpen] = useState(false);
+  const [evaluationToRate, setEvaluationToRate] = useState<PerformanceRow | null>(null);
+  const [rateDrawerOpen, setRateDrawerOpen] = useState(false);
 
   return (
     <section aria-labelledby="operaciones-titulo">
@@ -594,48 +742,85 @@ export function OperationsPage() {
           data
             ? {
                 label: "Crear el primer periodo",
-                onClick: scrollToPeriodsPanel,
+                onClick: () => setPeriodCreateOpen(true),
               }
             : undefined
         }
       />
       {data ? (
         <>
-          <Section title="Periodos de nómina">
-            <TableContainer sx={{ mb: 2 }}>
-              <Table size="small">
-                <caption>Periodos de nómina del tenant</caption>
-                <TableHead>
-                  <TableRow>
-                    <TableCell component="th" scope="col">
-                      Nombre
-                    </TableCell>
-                    <TableCell component="th" scope="col">
-                      Inicio
-                    </TableCell>
-                    <TableCell component="th" scope="col">
-                      Fin
-                    </TableCell>
-                    <TableCell component="th" scope="col">
-                      Estado
-                    </TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {data.payrollPeriods.map((period) => (
-                    <TableRow key={period.id}>
-                      <TableCell component="th" scope="row">
-                        {period.name}
-                      </TableCell>
-                      <TableCell>{period.startDate}</TableCell>
-                      <TableCell>{period.endDate}</TableCell>
-                      <TableCell>
-                        <StatusBadge
-                          tone={period.status === "Open" ? "success" : "neutral"}
-                          label={period.status === "Open" ? "Abierto" : "Cerrado"}
-                        />
-                      </TableCell>
+          <SubmoduleTabs
+            id="operaciones-tabs"
+            tabs={[
+              { id: "nomina", label: "Nómina", badge: data.payroll.length },
+              { id: "beneficios", label: "Beneficios", badge: data.benefits.length },
+              { id: "desempeno", label: "Desempeño", badge: data.performance.length },
+            ]}
+            value={activeTab}
+            onChange={setActiveTab}
+          />
+          <SubmoduleTabPanel tabsId="operaciones-tabs" tabId="nomina" activeTabId={activeTab}>
+            <Section title="Periodos de nómina">
+              <Box sx={{ display: "flex", gap: 1, mb: 1, flexWrap: "wrap" }}>
+                {canManagePeriods ? (
+                  <Button
+                    className="button"
+                    type="button"
+                    onClick={() => setPeriodCreateOpen(true)}
+                  >
+                    + Nuevo periodo
+                  </Button>
+                ) : null}
+                {canManagePayroll ? (
+                  <Button
+                    className="button button-secondary"
+                    type="button"
+                    onClick={() => setInactiveDrawerOpen(true)}
+                  >
+                    Entradas inactivas
+                  </Button>
+                ) : null}
+              </Box>
+              <TableContainer sx={{ mb: 2 }}>
+                <Table size="small">
+                  <caption>Periodos de nómina del tenant</caption>
+                  <TableHead>
+                    <TableRow>
+                      <TableCell component="th" scope="col">Nombre</TableCell>
+                      <TableCell component="th" scope="col">Inicio</TableCell>
+                      <TableCell component="th" scope="col">Fin</TableCell>
+                      <TableCell component="th" scope="col">Estado</TableCell>
+                      {canManagePeriods ? (
+                        <TableCell component="th" scope="col">Acciones</TableCell>
+                      ) : null}
                     </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {data.payrollPeriods.map((period) => (
+                      <TableRow key={period.id}>
+                        <TableCell component="th" scope="row">{period.name}</TableCell>
+                        <TableCell>{period.startDate}</TableCell>
+                        <TableCell>{period.endDate}</TableCell>
+                        <TableCell>
+                          <StatusBadge
+                            tone={period.status === "Open" ? "success" : "neutral"}
+                            label={period.status === "Open" ? "Abierto" : "Cerrado"}
+                          />
+                        </TableCell>
+                        {canManagePeriods ? (
+                          <TableCell>
+                            {period.status === "Open" ? (
+                              <Button
+                                className="button button-secondary"
+                                type="button"
+                                onClick={() => setPeriodToClose(period)}
+                              >
+                                Cerrar periodo
+                              </Button>
+                            ) : null}
+                          </TableCell>
+                        ) : null}
+                      </TableRow>
                   ))}
                 </TableBody>
               </Table>
@@ -647,35 +832,22 @@ export function OperationsPage() {
                 <caption>Entradas de nómina y factor derivado</caption>
                 <TableHead>
                   <TableRow>
-                    <TableCell component="th" scope="col">
-                      Cargo
-                    </TableCell>
-                    <TableCell component="th" scope="col">
-                      Departamento
-                    </TableCell>
-                    <TableCell component="th" scope="col">
-                      Sueldo base
-                    </TableCell>
-                    <TableCell component="th" scope="col">
-                      Salario mensual
-                    </TableCell>
-                    <TableCell component="th" scope="col">
-                      Paquete anual
-                    </TableCell>
-                    <TableCell component="th" scope="col">
-                      Factor
-                    </TableCell>
-                    <TableCell component="th" scope="col">
-                      Antigüedad
-                    </TableCell>
+                    <TableCell component="th" scope="col">Cargo</TableCell>
+                    <TableCell component="th" scope="col">Departamento</TableCell>
+                    <TableCell component="th" scope="col">Sueldo base</TableCell>
+                    <TableCell component="th" scope="col">Salario mensual</TableCell>
+                    <TableCell component="th" scope="col">Paquete anual</TableCell>
+                    <TableCell component="th" scope="col">Factor</TableCell>
+                    <TableCell component="th" scope="col">Antigüedad</TableCell>
+                    {canManagePayroll ? (
+                      <TableCell component="th" scope="col">Acciones</TableCell>
+                    ) : null}
                   </TableRow>
                 </TableHead>
                 <TableBody>
                   {data.payroll.map((entry) => (
                     <TableRow key={entry.id}>
-                      <TableCell component="th" scope="row">
-                        {entry.jobName}
-                      </TableCell>
+                      <TableCell component="th" scope="row">{entry.jobName}</TableCell>
                       <TableCell>{entry.departmentName}</TableCell>
                       <TableCell>{money(entry.baseSalary)}</TableCell>
                       <TableCell>{money(entry.monthlySalary)}</TableCell>
@@ -684,127 +856,291 @@ export function OperationsPage() {
                         {entry.factorOutOfRange ? `${entry.factor} (fuera de rango)` : entry.factor}
                       </TableCell>
                       <TableCell>{entry.tenureYears ?? "—"}</TableCell>
+                      {canManagePayroll ? (
+                        <TableCell>
+                          <Button
+                            className="button button-secondary"
+                            type="button"
+                            onClick={() => {
+                              setPayrollEntry(entry);
+                              setPayrollDrawerOpen(true);
+                            }}
+                          >
+                            Editar
+                          </Button>
+                        </TableCell>
+                      ) : null}
                     </TableRow>
                   ))}
                 </TableBody>
               </Table>
             </TableContainer>
+            {canManagePayroll ? (
+              <Button
+                className="button"
+                type="button"
+                onClick={() => {
+                  setPayrollEntry(null);
+                  setPayrollDrawerOpen(true);
+                }}
+              >
+                + Nueva entrada
+              </Button>
+            ) : null}
             {data.payrollPeriods[0] ? (
               <ExportCsvButton kind="payroll" periodId={Number(data.payrollPeriods[0].id)} />
             ) : null}
           </Section>
-          <Section title="Beneficios">
-            <TableContainer sx={{ mb: 2 }}>
-              <Table size="small">
-                <caption>Matriz de beneficios con total y diferencia derivados</caption>
-                <TableHead>
-                  <TableRow>
-                    <TableCell component="th" scope="col">
-                      Beneficio
-                    </TableCell>
-                    <TableCell component="th" scope="col">
-                      Monto
-                    </TableCell>
-                    <TableCell component="th" scope="col">
-                      Personas
-                    </TableCell>
-                    <TableCell component="th" scope="col">
-                      Frecuencia
-                    </TableCell>
-                    <TableCell component="th" scope="col">
-                      Tipo
-                    </TableCell>
-                    <TableCell component="th" scope="col">
-                      Niveles
-                    </TableCell>
-                    <TableCell component="th" scope="col">
-                      Total
-                    </TableCell>
-                    <TableCell component="th" scope="col">
-                      Diferencia
-                    </TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {data.benefits.map((benefit) => (
-                    <TableRow key={benefit.id}>
-                      <TableCell component="th" scope="row">
-                        {benefit.name}
-                      </TableCell>
-                      <TableCell>{money(benefit.amount)}</TableCell>
-                      <TableCell>{benefit.headcount}</TableCell>
-                      <TableCell>{benefit.frequency}</TableCell>
-                      <TableCell>{benefit.kind === "Fixed" ? "Fijo" : "Ocasional"}</TableCell>
-                      <TableCell>
-                        {benefit.levels.length > 0
-                          ? benefit.levels.map((level) => level.name).join(", ")
-                          : "—"}
-                      </TableCell>
-                      <TableCell>{money(benefit.total)}</TableCell>
-                      <TableCell>{money(benefit.difference)}</TableCell>
+          </SubmoduleTabPanel>
+          <SubmoduleTabPanel tabsId="operaciones-tabs" tabId="beneficios" activeTabId={activeTab}>
+            <Section title="Beneficios">
+              <TableContainer sx={{ mb: 2 }}>
+                <Table size="small">
+                  <caption>Matriz de beneficios con total y diferencia derivados</caption>
+                  <TableHead>
+                    <TableRow>
+                      <TableCell component="th" scope="col">Beneficio</TableCell>
+                      <TableCell component="th" scope="col">Monto</TableCell>
+                      <TableCell component="th" scope="col">Personas</TableCell>
+                      <TableCell component="th" scope="col">Frecuencia</TableCell>
+                      <TableCell component="th" scope="col">Tipo</TableCell>
+                      <TableCell component="th" scope="col">Niveles</TableCell>
+                      <TableCell component="th" scope="col">Total</TableCell>
+                      <TableCell component="th" scope="col">Diferencia</TableCell>
+                      {canManageBenefits ? (
+                        <TableCell component="th" scope="col">Acciones</TableCell>
+                      ) : null}
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </TableContainer>
-          </Section>
-          <Section title="Desempeño">
-            <TableContainer sx={{ mb: 2 }}>
-              <Table size="small">
-                <caption>Evaluaciones de desempeño del tenant</caption>
-                <TableHead>
-                  <TableRow>
-                    <TableCell component="th" scope="col">
-                      Periodo
-                    </TableCell>
-                    <TableCell component="th" scope="col">
-                      Estado
-                    </TableCell>
-                    <TableCell component="th" scope="col">
-                      Objetivos
-                    </TableCell>
-                    <TableCell component="th" scope="col">
-                      Competencias
-                    </TableCell>
-                    <TableCell component="th" scope="col">
-                      Finalizada
-                    </TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {data.performance.map((evaluation) => (
-                    <TableRow key={evaluation.id}>
-                      <TableCell component="th" scope="row">
-                        {evaluation.periodName}
-                      </TableCell>
-                      <TableCell>{evaluation.status}</TableCell>
-                      <TableCell>{evaluation.objectiveScore ?? "—"}</TableCell>
-                      <TableCell>{evaluation.competencyScore ?? "—"}</TableCell>
-                      <TableCell>{evaluation.finalizedAtUtc ? "Sí" : "No"}</TableCell>
+                  </TableHead>
+                  <TableBody>
+                    {data.benefits.map((benefit) => (
+                      <TableRow key={benefit.id}>
+                        <TableCell component="th" scope="row">{benefit.name}</TableCell>
+                        <TableCell>{money(benefit.amount)}</TableCell>
+                        <TableCell>{benefit.headcount}</TableCell>
+                        <TableCell>{benefit.frequency}</TableCell>
+                        <TableCell>{benefit.kind === "Fixed" ? "Fijo" : "Ocasional"}</TableCell>
+                        <TableCell>
+                          {benefit.levels.length > 0
+                            ? benefit.levels.map((level) => level.name).join(", ")
+                            : "—"}
+                        </TableCell>
+                        <TableCell>{money(benefit.total)}</TableCell>
+                        <TableCell>{money(benefit.difference)}</TableCell>
+                        {canManageBenefits ? (
+                          <TableCell>
+                            <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
+                              <Button
+                                className="button button-secondary"
+                                type="button"
+                                onClick={() => {
+                                  setBenefitToEdit(benefit);
+                                  setBenefitDrawerOpen(true);
+                                }}
+                              >
+                                Editar
+                              </Button>
+                              <Button
+                                className="button button-secondary"
+                                type="button"
+                                onClick={() => {
+                                  setLevelsBenefit(benefit);
+                                  setLevelsDrawerOpen(true);
+                                }}
+                              >
+                                Niveles
+                              </Button>
+                            </Box>
+                          </TableCell>
+                        ) : null}
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </TableContainer>
+              {canManageBenefits ? (
+                <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
+                  <Button
+                    className="button"
+                    type="button"
+                    onClick={() => {
+                      setBenefitToEdit(null);
+                      setBenefitDrawerOpen(true);
+                    }}
+                  >
+                    + Nuevo beneficio
+                  </Button>
+                  <Button
+                    className="button button-secondary"
+                    type="button"
+                    onClick={() => {
+                      setLevelToEdit(null);
+                      setLevelDrawerOpen(true);
+                    }}
+                  >
+                    + Nuevo nivel
+                  </Button>
+                </Box>
+              ) : null}
+            </Section>
+            <Section title="Niveles organizativos">
+              <TableContainer sx={{ mb: 2 }}>
+                <Table size="small">
+                  <caption>Niveles organizativos del tenant</caption>
+                  <TableHead>
+                    <TableRow>
+                      <TableCell component="th" scope="col">Nivel</TableCell>
+                      <TableCell component="th" scope="col">Orden</TableCell>
+                      <TableCell component="th" scope="col">Estado</TableCell>
+                      {canManageBenefits ? (
+                        <TableCell component="th" scope="col">Acciones</TableCell>
+                      ) : null}
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </TableContainer>
-          </Section>
-          <PeriodPanel periods={data.allPeriods} onChanged={reload} />
-          <PayrollPanel
+                  </TableHead>
+                  <TableBody>
+                    {data.levels.map((level) => (
+                      <TableRow key={level.id}>
+                        <TableCell component="th" scope="row">{level.name}</TableCell>
+                        <TableCell>{String(level.order)}</TableCell>
+                        <TableCell>
+                          <StatusBadge
+                            tone={level.isActive ? "success" : "neutral"}
+                            label={level.isActive ? "Activo" : "Inactivo"}
+                          />
+                        </TableCell>
+                        {canManageBenefits ? (
+                          <TableCell>
+                            <Button
+                              className="button button-secondary"
+                              type="button"
+                              onClick={() => {
+                                setLevelToEdit(level);
+                                setLevelDrawerOpen(true);
+                              }}
+                            >
+                              Editar
+                            </Button>
+                          </TableCell>
+                        ) : null}
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </TableContainer>
+            </Section>
+          </SubmoduleTabPanel>
+          <SubmoduleTabPanel tabsId="operaciones-tabs" tabId="desempeno" activeTabId={activeTab}>
+            <Section title="Desempeño">
+              <TableContainer sx={{ mb: 2 }}>
+                <Table size="small">
+                  <caption>Evaluaciones de desempeño del tenant</caption>
+                  <TableHead>
+                    <TableRow>
+                      <TableCell component="th" scope="col">Periodo</TableCell>
+                      <TableCell component="th" scope="col">Estado</TableCell>
+                      <TableCell component="th" scope="col">Objetivos</TableCell>
+                      <TableCell component="th" scope="col">Competencias</TableCell>
+                      <TableCell component="th" scope="col">Finalizada</TableCell>
+                      {canManagePerformance ? (
+                        <TableCell component="th" scope="col">Acciones</TableCell>
+                      ) : null}
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {data.performance.map((evaluation) => (
+                      <TableRow key={evaluation.id}>
+                        <TableCell component="th" scope="row">{evaluation.periodName}</TableCell>
+                        <TableCell>{evaluation.status}</TableCell>
+                        <TableCell>{evaluation.objectiveScore ?? "—"}</TableCell>
+                        <TableCell>{evaluation.competencyScore ?? "—"}</TableCell>
+                        <TableCell>{evaluation.finalizedAtUtc ? "Sí" : "No"}</TableCell>
+                        {canManagePerformance ? (
+                          <TableCell>
+                            <Button
+                              className="button button-secondary"
+                              type="button"
+                              onClick={() => {
+                                setEvaluationToRate(evaluation);
+                                setRateDrawerOpen(true);
+                              }}
+                            >
+                              Valorar
+                            </Button>
+                          </TableCell>
+                        ) : null}
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </TableContainer>
+              {canManagePerformance ? (
+                <Button
+                  className="button"
+                  type="button"
+                  onClick={() => setPerformanceCreateOpen(true)}
+                >
+                  + Nueva evaluación
+                </Button>
+              ) : null}
+            </Section>
+          </SubmoduleTabPanel>
+
+          <PeriodCreateDrawer
+            open={periodCreateOpen}
+            onClose={() => setPeriodCreateOpen(false)}
+            onChanged={reload}
+          />
+          <PeriodCloseDrawer
+            open={periodToClose !== null}
+            period={periodToClose}
+            onClose={() => setPeriodToClose(null)}
+            onChanged={reload}
+          />
+          <PayrollEntryDrawer
+            open={payrollDrawerOpen}
+            entry={payrollEntry}
             periods={data.payrollPeriods}
             jobOptions={data.jobs}
-            entries={data.payroll}
+            onClose={() => setPayrollDrawerOpen(false)}
             onChanged={reload}
           />
-          <BenefitPanel
+          <PayrollInactiveDrawer
+            open={inactiveDrawerOpen}
+            periods={data.payrollPeriods}
+            onClose={() => setInactiveDrawerOpen(false)}
+            onChanged={reload}
+          />
+          <BenefitDrawer
+            open={benefitDrawerOpen}
+            benefit={benefitToEdit}
             periods={data.allPeriods}
-            benefits={data.benefits}
-            levels={data.levels}
+            onClose={() => setBenefitDrawerOpen(false)}
             onChanged={reload}
           />
-          <BenefitLevelsPanel levels={data.levels} onChanged={reload} />
-          <PerformancePanel
-            evaluations={data.performance}
+          <BenefitLevelsDrawer
+            open={levelsDrawerOpen}
+            benefit={levelsBenefit}
+            levels={data.levels}
+            onClose={() => setLevelsDrawerOpen(false)}
+            onChanged={reload}
+          />
+          <BenefitLevelDrawer
+            open={levelDrawerOpen}
+            benefitLevel={levelToEdit}
+            onClose={() => setLevelDrawerOpen(false)}
+            onChanged={reload}
+          />
+          <PerformanceCreateDrawer
+            open={performanceCreateOpen}
             payrollEntries={data.payroll}
             periods={data.allPeriods}
+            onClose={() => setPerformanceCreateOpen(false)}
+            onChanged={reload}
+          />
+          <PerformanceRateDrawer
+            open={rateDrawerOpen}
+            evaluation={evaluationToRate}
+            onClose={() => setRateDrawerOpen(false)}
             onChanged={reload}
           />
         </>

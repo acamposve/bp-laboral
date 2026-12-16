@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { MemoryRouter } from "react-router";
@@ -45,8 +45,10 @@ describe("F4 authorized mutations", () => {
     );
 
     const { container } = renderPage(<OrganizationPage />);
-    await screen.findByText("Administración sintética · Administrativo");
+    await screen.findByRole("table", { name: /Departamentos del tenant/ });
 
+    await user.click(screen.getByRole("button", { name: "+ Nuevo departamento" }));
+    await screen.findByRole("dialog", { name: "Nuevo departamento" });
     await user.type(screen.getByLabelText(/Nombre del departamento/), "Nómina sintética");
     await user.selectOptions(screen.getByLabelText(/Categoría/), "2");
     await user.click(screen.getByRole("button", { name: "Crear departamento" }));
@@ -68,8 +70,10 @@ describe("F4 authorized mutations", () => {
     );
 
     renderPage(<OrganizationPage />);
-    await screen.findByText("Administración sintética · Administrativo");
+    await screen.findByRole("table", { name: /Departamentos del tenant/ });
 
+    await user.click(screen.getByRole("button", { name: "+ Nuevo departamento" }));
+    await screen.findByRole("dialog", { name: "Nuevo departamento" });
     await user.click(screen.getByRole("button", { name: "Crear departamento" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
@@ -94,8 +98,10 @@ describe("F4 authorized mutations", () => {
     );
 
     renderPage(<OrganizationPage />);
-    await screen.findByText("Administración sintética · Administrativo");
+    await screen.findByRole("table", { name: /Departamentos del tenant/ });
 
+    await user.click(screen.getByRole("button", { name: "+ Nuevo departamento" }));
+    await screen.findByRole("dialog", { name: "Nuevo departamento" });
     await user.type(screen.getByLabelText(/Nombre del departamento/), "Duplicado sintético");
     await user.click(screen.getByRole("button", { name: "Crear departamento" }));
 
@@ -108,7 +114,7 @@ describe("F4 authorized mutations", () => {
     setSyntheticSessionOverrides({ isReadOnly: true, isReference: true });
 
     renderPage(<OrganizationPage />);
-    await screen.findByText("Administración sintética · Administrativo");
+    await screen.findByRole("table", { name: /Departamentos del tenant/ });
 
     expect(
       screen.getAllByText(/Las acciones de escritura están deshabilitadas/).length,
@@ -124,7 +130,7 @@ describe("F4 authorized mutations", () => {
     });
 
     renderPage(<OrganizationPage />);
-    await screen.findByText("Administración sintética · Administrativo");
+    await screen.findByRole("table", { name: /Departamentos del tenant/ });
 
     expect(screen.getAllByText(/Su rol no incluye permiso de escritura/).length).toBeGreaterThan(0);
     expect(screen.queryByRole("button", { name: "Crear departamento" })).not.toBeInTheDocument();
@@ -156,13 +162,73 @@ describe("F4 authorized mutations", () => {
     const { container } = renderPage(<ValuationPage />);
     await screen.findByText("Grado obsoleto");
 
-    await user.selectOptions(screen.getByLabelText(/Valoración obsoleta/), "201");
     await user.click(screen.getByRole("button", { name: "Recalcular grado" }));
+    const drawer = await screen.findByRole("dialog", { name: /Recalcular grado · Operario sintético/ });
+    await user.click(within(drawer).getByRole("button", { name: "Recalcular grado" }));
 
     expect(
       await screen.findByText("Grado recalculado contra la escala vigente."),
     ).toBeInTheDocument();
     expect((await runAxe(container)).violations).toEqual([]);
+  });
+
+  it("opens the direct valuation form from its row action", async () => {
+    const user = userEvent.setup();
+    let sent: unknown = null;
+    server.use(
+      http.post(`${base}/api/v1/valuations/:jobRoleId/direct`, async ({ request }) => {
+        sent = await request.json();
+        return HttpResponse.json({
+          valuationId: 202,
+          jobRoleId: 10,
+          score: 650,
+          grade: "G6",
+          provenance: "Direct",
+          gradeStatus: "Derived",
+          isStale: false,
+        });
+      }),
+    );
+
+    renderPage(<ValuationPage />);
+    await screen.findByRole("table", { name: /Valoración más reciente por cargo/ });
+    await user.click(screen.getByRole("button", { name: "Valorar" }));
+    await screen.findByRole("dialog", { name: /Valorar cargo · Analista sintético/ });
+    await user.clear(screen.getByLabelText(/Puntaje directo/));
+    await user.type(screen.getByLabelText(/Puntaje directo/), "650");
+    await user.click(screen.getByRole("button", { name: "Guardar valoración" }));
+
+    expect(await screen.findByText(/Valoración directa guardada/)).toBeInTheDocument();
+    expect(sent).toEqual({ score: 650, acreditacion: false });
+  });
+
+  it("opens job edit from its table row in a drawer", async () => {
+    const user = userEvent.setup();
+    let sent: unknown = null;
+    server.use(
+      http.patch(`${base}/api/v1/jobs/:jobId`, async ({ request }) => {
+        sent = await request.json();
+        return HttpResponse.json({
+          id: 10,
+          name: "Analista actualizado",
+          score: 500,
+          grade: "G5",
+          isActive: true,
+        });
+      }),
+    );
+
+    renderPage(<OrganizationPage />);
+    await screen.findByRole("table", { name: /Cargos con línea de reporte/ });
+    await user.click(screen.getByRole("button", { name: "Editar" }));
+    await screen.findByRole("dialog", { name: /Editar cargo · Analista sintético/ });
+    const name = screen.getByLabelText("Nombre del cargo");
+    await user.clear(name);
+    await user.type(name, "Analista actualizado");
+    await user.click(screen.getByRole("button", { name: "Guardar" }));
+
+    expect(await screen.findByText("Cargo actualizado.")).toBeInTheDocument();
+    expect(sent).toEqual({ name: "Analista actualizado", score: 500 });
   });
 
   it("creates a payroll entry without ever sending a client-side factor", async () => {
@@ -191,12 +257,16 @@ describe("F4 authorized mutations", () => {
     renderPage(<OperationsPage />);
     await screen.findByRole("table", { name: "Entradas de nómina y factor derivado" });
 
+    // The create form lives in a drawer opened by the primary action.
+    await user.click(screen.getByRole("button", { name: "+ Nueva entrada" }));
+    await screen.findByRole("dialog", { name: "Nueva entrada de nómina" });
+
     await user.selectOptions(screen.getByLabelText(/^Periodo de nómina/), "1");
     await user.selectOptions(screen.getByLabelText(/^Cargo/), "10");
     await user.type(screen.getByLabelText(/Sueldo base mensual/), "1000");
     await user.type(screen.getByLabelText(/Salario mensual/), "1200");
     await user.type(screen.getByLabelText(/Paquete anual/), "14400");
-    await user.click(screen.getByRole("button", { name: "Crear entrada de nómina" }));
+    await user.click(screen.getByRole("button", { name: "Guardar" }));
 
     expect(
       await screen.findByText(
@@ -244,7 +314,10 @@ describe("F4 authorized mutations", () => {
 
     renderPage(<OperationsPage />);
     await screen.findByRole("table", { name: "Entradas de nómina y factor derivado" });
-    await user.selectOptions(screen.getByLabelText(/Entrada existente a editar/), "1");
+
+    // Row action opens the edit drawer, which carries the deactivate action.
+    await user.click(screen.getAllByRole("button", { name: "Editar" })[0]);
+    await screen.findByRole("dialog", { name: /Editar entrada/ });
     await user.click(screen.getByRole("button", { name: "Desactivar entrada" }));
 
     expect(
@@ -302,8 +375,13 @@ describe("F4 authorized mutations", () => {
     );
 
     const { container } = renderPage(<OperationsPage />);
-    await screen.findByRole("table", { name: "Entradas de nómina y factor derivado" });
-    await user.selectOptions(screen.getByLabelText(/^Evaluación$/), "1");
+    await screen.findByRole("table", { name: "Periodos de nómina del tenant" });
+
+    // The task editor lives inside the rate drawer, opened from the performance tab.
+    await user.click(screen.getByRole("tab", { name: /Desempeño/ }));
+    await screen.findByRole("table", { name: "Evaluaciones de desempeño del tenant" });
+    await user.click(screen.getAllByRole("button", { name: "Valorar" })[0]);
+    await screen.findByRole("dialog", { name: /Valorar evaluación/ });
     await screen.findByLabelText(/Tarea a editar/);
     await user.selectOptions(screen.getByLabelText(/Tarea a editar/), "30");
     await user.clear(screen.getByLabelText(/Porcentaje logrado/));
@@ -340,11 +418,18 @@ describe("F4 authorized mutations", () => {
     );
 
     const { container } = renderPage(<OperationsPage />);
-    await screen.findByRole("table", { name: "Niveles del tenant" });
-    await user.type(screen.getByLabelText(/Nivel nuevo/), "Nivel sintético");
-    await user.clear(screen.getByLabelText(/Orden del nivel nuevo/));
-    await user.type(screen.getByLabelText(/Orden del nivel nuevo/), "3");
-    await user.click(screen.getByRole("button", { name: "Crear nivel" }));
+    await screen.findByRole("table", { name: "Periodos de nómina del tenant" });
+
+    // The level form lives in a drawer opened from the benefits tab.
+    await user.click(screen.getByRole("tab", { name: /Beneficios/ }));
+    await screen.findByRole("table", { name: "Niveles organizativos del tenant" });
+    await user.click(screen.getByRole("button", { name: "+ Nuevo nivel" }));
+    await screen.findByRole("dialog", { name: "Nuevo nivel organizativo" });
+
+    await user.type(screen.getByLabelText(/Nombre del nivel/), "Nivel sintético");
+    await user.clear(screen.getByLabelText(/Orden del nivel/));
+    await user.type(screen.getByLabelText(/Orden del nivel/), "3");
+    await user.click(screen.getByRole("button", { name: "Guardar" }));
 
     expect(await screen.findByText("Nivel creado.")).toBeInTheDocument();
     expect(body).toMatchObject({ name: "Nivel sintético", order: 3 });
@@ -375,15 +460,20 @@ describe("F4 authorized mutations", () => {
     );
 
     const { container } = renderPage(<OperationsPage />);
+    await screen.findByRole("table", { name: "Periodos de nómina del tenant" });
+
+    // The assignment drawer opens from the benefit's row action on the benefits tab.
+    await user.click(screen.getByRole("tab", { name: /Beneficios/ }));
     await screen.findByRole("table", {
       name: "Matriz de beneficios con total y diferencia derivados",
     });
-    await user.selectOptions(screen.getByLabelText(/Beneficio para asignar niveles/), "1");
+    await user.click(screen.getAllByRole("button", { name: "Niveles" })[0]);
+    await screen.findByRole("dialog", { name: /Niveles de:/ });
     await user.click(screen.getByLabelText("Operativo"));
     await user.click(screen.getByRole("button", { name: "Guardar niveles" }));
 
-    expect(await screen.findByText("Niveles del beneficio actualizados.")).toBeInTheDocument();
-    expect(body).toEqual({ levelIds: [1] });
+    // The drawer closes on success; the PUT body is the observable outcome.
+    await waitFor(() => expect(body).toEqual({ levelIds: [1] }));
     expect((await runAxe(container)).violations).toEqual([]);
   });
 
@@ -410,16 +500,22 @@ describe("F4 authorized mutations", () => {
     );
 
     renderPage(<OperationsPage />);
+    await screen.findByRole("table", { name: "Periodos de nómina del tenant" });
+
+    // The benefit form lives in a drawer opened from the benefits tab.
+    await user.click(screen.getByRole("tab", { name: /Beneficios/ }));
     await screen.findByRole("table", {
       name: "Matriz de beneficios con total y diferencia derivados",
     });
+    await user.click(screen.getByRole("button", { name: "+ Nuevo beneficio" }));
+    await screen.findByRole("dialog", { name: "Nuevo beneficio" });
 
     await user.selectOptions(screen.getByLabelText(/^Periodo$/), "2");
     await user.type(screen.getByLabelText(/Nombre del beneficio/), "Beneficio sintético");
     await user.type(screen.getByLabelText(/Monto por persona/), "100");
     await user.type(screen.getByLabelText(/^Personas/), "2");
     await user.type(screen.getByLabelText(/^Presupuesto/), "3000");
-    await user.click(screen.getByRole("button", { name: "Crear beneficio" }));
+    await user.click(screen.getByRole("button", { name: "Guardar" }));
 
     expect(
       await screen.findByText(
@@ -433,9 +529,13 @@ describe("F4 authorized mutations", () => {
   it("finalizes an evaluation and announces that the server locked it", async () => {
     const user = userEvent.setup();
     renderPage(<OperationsPage />);
-    await screen.findByRole("table", { name: "Evaluaciones de desempeño del tenant" });
+    await screen.findByRole("table", { name: "Periodos de nómina del tenant" });
 
-    await user.selectOptions(screen.getByLabelText(/^Evaluación$/), "1");
+    // The rate drawer opens from the evaluation's row action on the performance tab.
+    await user.click(screen.getByRole("tab", { name: /Desempeño/ }));
+    await screen.findByRole("table", { name: "Evaluaciones de desempeño del tenant" });
+    await user.click(screen.getAllByRole("button", { name: "Valorar" })[0]);
+    await screen.findByRole("dialog", { name: /Valorar evaluación/ });
     await screen.findByRole("table", { name: "Tareas del objetivo Objetivo sintético" });
     await user.click(screen.getByRole("button", { name: "Finalizar evaluación" }));
 

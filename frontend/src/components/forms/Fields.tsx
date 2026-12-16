@@ -50,6 +50,7 @@ function useCommonProps({
       name,
       label,
       fullWidth: true,
+      size: "small" as const,
       margin: "dense" as const,
       error: Boolean(error),
       helperText: error ?? hint,
@@ -106,7 +107,7 @@ export function TextField({
           maxLength,
           autoComplete,
         },
-        inputLabel: type === "date" ? { shrink: true } : undefined,
+        inputLabel: { shrink: true },
       }}
       onChange={(event) => onChange(event.target.value)}
     />
@@ -151,6 +152,7 @@ export function PasswordField({
       slotProps={{
         ...slotProps,
         htmlInput: { ...slotProps.htmlInput, autoComplete },
+        inputLabel: { shrink: true },
       }}
       onChange={(event) => onChange(event.target.value)}
     />
