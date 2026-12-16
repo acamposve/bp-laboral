@@ -81,7 +81,7 @@ describe("F6 company mutations", () => {
 
     const { container } = renderPage(<CompanyPage />);
     await user.click(await screen.findByRole("tab", { name: /Escalas/ }));
-    await user.click(screen.getByRole("button", { name: "Editar escala salarial" }));
+    await user.click(await screen.findByRole("button", { name: "Editar escala salarial" }));
 
     await user.type(screen.getByLabelText(/Desde \(puntos\)/), "0");
     await user.type(screen.getByLabelText(/Hasta \(puntos\)/), "100");
@@ -116,7 +116,7 @@ describe("F6 company mutations", () => {
 
     const { container } = renderPage(<CompanyPage />);
     await user.click(await screen.findByRole("tab", { name: /Escalas/ }));
-    await user.click(screen.getByRole("button", { name: "Editar escala salarial" }));
+    await user.click(await screen.findByRole("button", { name: "Editar escala salarial" }));
 
     await user.type(screen.getByLabelText(/Desde \(puntos\)/), "0");
     await user.type(screen.getByLabelText(/Hasta \(puntos\)/), "100");
@@ -160,7 +160,7 @@ describe("F6 user mutations", () => {
 
     const { container } = renderPage(<AdministrationPage />);
     await screen.findByRole("table", { name: /Usuarios del tenant/ });
-    await user.click(screen.getByRole("button", { name: "+ Nuevo usuario" }));
+    await user.click(await screen.findByRole("button", { name: "+ Nuevo usuario" }));
     const group = within(screen.getByRole("dialog", { name: "Nuevo usuario" }));
 
     await user.type(group.getByLabelText(/Correo electrónico/), "nuevo@example.invalid");
@@ -201,7 +201,7 @@ describe("F6 user mutations", () => {
     const { container } = renderPage(<AdministrationPage />);
     await screen.findByRole("table", { name: /Usuarios del tenant/ });
     const row = screen.getByRole("rowheader", { name: "prueba@example.invalid" }).closest("tr");
-    await user.click(within(row as HTMLElement).getByRole("button", { name: "Editar" }));
+    await user.click(await within(row as HTMLElement).findByRole("button", { name: "Editar" }));
     const group = within(
       screen.getByRole("dialog", { name: "Editar usuario · prueba@example.invalid" }),
     );
@@ -241,7 +241,7 @@ describe("F6 user mutations", () => {
     const { container } = renderPage(<AdministrationPage />);
     await screen.findByRole("table", { name: /Usuarios del tenant/ });
     const row = screen.getByRole("rowheader", { name: "usuario@example.invalid" }).closest("tr");
-    await user.click(within(row as HTMLElement).getByRole("button", { name: "Desactivar" }));
+    await user.click(await within(row as HTMLElement).findByRole("button", { name: "Desactivar" }));
 
     expect(await screen.findByText("Usuario desactivado.")).toBeInTheDocument();
     expect(path).toBe("/api/v1/users/1/deactivate");
@@ -270,7 +270,7 @@ describe("F6 catalog mutations", () => {
 
     const { container } = renderPage(<CatalogsPage />);
     await screen.findByRole("table", { name: /Enlaces del tenant/ });
-    await user.click(screen.getByRole("button", { name: "+ Nuevo enlace" }));
+    await user.click(await screen.findByRole("button", { name: "+ Nuevo enlace" }));
     const group = within(screen.getByRole("dialog", { name: "Nuevo enlace de interés" }));
 
     await user.type(group.getByLabelText(/Título del enlace/), "  Enlace nuevo  ");
@@ -298,7 +298,7 @@ describe("F6 catalog mutations", () => {
     const { container } = renderPage(<CatalogsPage />);
     await screen.findByRole("table", { name: /Enlaces del tenant/ });
     const row = screen.getByRole("rowheader", { name: "Enlace sintético" }).closest("tr");
-    await user.click(within(row as HTMLElement).getByRole("button", { name: "Desactivar" }));
+    await user.click(await within(row as HTMLElement).findByRole("button", { name: "Desactivar" }));
 
     expect(await screen.findByText("Enlace desactivado.")).toBeInTheDocument();
     expect(path).toBe("/api/v1/catalogs/links/300/deactivate");
@@ -325,7 +325,7 @@ describe("F6 catalog mutations", () => {
     const { container } = renderPage(<CatalogsPage />);
     await screen.findByRole("table", { name: /Enlaces del tenant/ });
     await user.click(screen.getByRole("tab", { name: /Glosario/ }));
-    await user.click(screen.getByRole("button", { name: "+ Agregar término" }));
+    await user.click(await screen.findByRole("button", { name: "+ Agregar término" }));
     const group = within(screen.getByRole("dialog", { name: "Nuevo término del glosario" }));
 
     await user.type(group.getByLabelText(/Término/), "Término nuevo");
@@ -352,7 +352,7 @@ describe("F6 catalog mutations", () => {
     await screen.findByRole("table", { name: /Enlaces del tenant/ });
     await user.click(screen.getByRole("tab", { name: /Glosario/ }));
     const row = screen.getByRole("rowheader", { name: "Término sintético" }).closest("tr");
-    await user.click(within(row as HTMLElement).getByRole("button", { name: "Desactivar" }));
+    await user.click(await within(row as HTMLElement).findByRole("button", { name: "Desactivar" }));
 
     expect(await screen.findByText("Término desactivado.")).toBeInTheDocument();
     expect(path).toBe("/api/v1/catalogs/glossary/400/deactivate");
@@ -373,7 +373,7 @@ describe("F6 catalog mutations", () => {
     const { container } = renderPage(<CatalogsPage />);
     await screen.findByRole("table", { name: /Enlaces del tenant/ });
     await user.click(screen.getByRole("tab", { name: /Glosario/ }));
-    await user.click(screen.getByRole("button", { name: "+ Agregar término" }));
+    await user.click(await screen.findByRole("button", { name: "+ Agregar término" }));
     const group = within(screen.getByRole("dialog", { name: "Nuevo término del glosario" }));
 
     await user.type(group.getByLabelText(/Término/), "Término sintético");
