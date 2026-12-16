@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guía de uso — Operaciones (BPlaboral)</title>
+<style>
+  :root {
+    --primary: #4a7fb5;
+    --primary-strong: #35618c;
+    --surface: #f4f7fa;
+    --border: #d9e2ec;
+    --text: #243b53;
+    --muted: #627d98;
+    --warn-bg: #fff8e1;
+    --warn-border: #f0c674;
+    --ok-bg: #e8f5e9;
+    --ok-border: #81c784;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Segoe UI", Arial, sans-serif;
+    color: var(--text);
+    margin: 0;
+    background: #fff;
+    line-height: 1.55;
+  }
+  .page { max-width: 860px; margin: 0 auto; padding: 32px 40px 64px; }
+  h1 { font-size: 26px; color: var(--primary-strong); margin: 0 0 4px; }
+  .subtitle { color: var(--muted); margin: 0 0 24px; }
+  h2 {
+    font-size: 19px; color: var(--primary-strong);
+    border-bottom: 2px solid var(--border); padding-bottom: 6px; margin-top: 36px;
+  }
+  h3 { font-size: 16px; margin: 24px 0 8px; color: var(--text); }
+  .banner {
+    border-left: 4px solid var(--warn-border); background: var(--warn-bg);
+    padding: 10px 14px; border-radius: 6px; margin: 14px 0; font-size: 14px;
+  }
+  .banner.ok { border-left-color: var(--ok-border); background: var(--ok-bg); }
+  ol.steps { padding-left: 22px; }
+  ol.steps li { margin-bottom: 6px; }
+  table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: 14px; }
+  th, td { border: 1px solid var(--border); padding: 7px 10px; text-align: left; vertical-align: top; }
+  th { background: var(--surface); }
+  .note { font-size: 13px; color: var(--muted); }
+  code { background: var(--surface); padding: 1px 5px; border-radius: 4px; font-size: 13px; }
+  .toc { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 14px 22px; }
+  .toc ul { margin: 6px 0; padding-left: 20px; }
+  @media print { .page { padding: 0; } }
+</style>
+</head>
+<body>
+<div class="page">
+
+<h1>Guía de uso — Página de Operaciones</h1>
+<p class="subtitle">BPlaboral · Periodos, nómina, beneficios y desempeño · Versión 1.0 · Diciembre 2026</p>
+
+<div class="toc">
+<strong>Contenido</strong>
+<ul>
+  <li><a href="#intro">1. Qué es esta página</a></li>
+  <li><a href="#requisitos">2. Requisitos para usar los formularios</a></li>
+  <li><a href="#periodo">3. Crear y cerrar un periodo</a></li>
+  <li><a href="#nomina">4. Registrar entradas de nómina</a></li>
+  <li><a href="#beneficios">5. Gestionar beneficios y sus niveles</a></li>
+  <li><a href="#desempeno">6. Evaluaciones de desempeño</a></li>
+  <li><a href="#problemas">7. Problemas frecuentes</a></li>
+</ul>
+</div>
+
+<h2 id="intro">1. Qué es esta página</h2>
+<p>La página <strong>Operaciones</strong> (menú <em>Trabajo → Operaciones</em>) reúne los módulos operativos de su empresa: periodos de nómina, entradas de nómina, beneficios y evaluaciones de desempeño. La parte superior muestra el estado actual en tablas de solo lectura; los formularios para crear y modificar registros están <strong>más abajo, en paneles con título propio</strong>, y solo aparecen si su usuario tiene permiso de escritura.</p>
+
+<div class="banner">⚠️ <strong>Importante:</strong> si las tablas aparecen vacías con el mensaje “Sin datos todavía”, es normal al comenzar. Debe <strong>bajar hasta el panel “Alta y cierre de periodos”</strong> y crear primero un periodo; después de crearlo, las tablas se llenan automáticamente.</div>
+
+<h2 id="requisitos">2. Requisitos para usar los formularios</h2>
+<p>Los paneles de escritura solo se muestran cuando se cumplen dos condiciones:</p>
+<table>
+  <tr><th>Condición</th><th>Detalle</th></tr>
+  <tr><td>Permiso del módulo</td><td>Su rol debe incluir el permiso de gestión del módulo (por ejemplo, <code>Payroll.Manage</code> para periodos y nómina). Los usuarios administradores del tenant lo tienen; los usuarios de prueba solo pueden gestionar su perfil.</td></tr>
+  <tr><td>Tenant escribible</td><td>Los tenants de referencia (83, 0 y 1) son de solo lectura: el sistema no ofrece los formularios y el servidor rechazaría cualquier escritura.</td></tr>
+</table>
+<p class="note">Si en lugar del formulario ve el mensaje <em>“Su rol no incluye permiso de escritura sobre este módulo”</em>, solicite al administrador de su empresa una cuenta con permisos de gestión.</p>
+
+<h2 id="periodo">3. Crear y cerrar un periodo</h2>
+<p><strong>Ubicación:</strong> panel <em>“Alta y cierre de periodos”</em>, debajo de la tabla de Desempeño.</p>
+
+<h3>3.1 Crear un periodo (paso a paso)</h3>
+<ol class="steps">
+  <li>Vaya al menú <strong>Trabajo → Operaciones</strong>.</li>
+  <li>Desplácese hacia abajo hasta el panel <strong>“Alta y cierre de periodos”</strong>.</li>
+  <li>En <strong>Tipo de periodo</strong> elija: <em>Nómina</em>, <em>Beneficios</em> o <em>Evaluación</em>.</li>
+  <li>En <strong>Nombre del periodo</strong> escriba un nombre claro, por ejemplo <code>2026-01</code> o <code>Nómina Enero 2026</code>.</li>
+  <li>En <strong>Fecha inicial</strong> y <strong>Fecha final</strong> use el selector de fecha. La fecha final debe ser posterior a la inicial.</li>
+  <li>Pulse <strong>Crear periodo</strong>. Verá el mensaje <em>“Periodo creado.”</em> y la tabla “Periodos de nómina” de arriba se actualizará.</li>
+</ol>
+
+<h3>3.2 Cerrar un periodo</h3>
+<ol class="steps">
+  <li>En el mismo panel, localice el segundo formulario <strong>“Cerrar periodo”</strong>.</li>
+  <li>Seleccione el periodo abierto que desea cerrar.</li>
+  <li>Pulse <strong>Cerrar periodo</strong>. La nómina queda como instantánea y la reapertura es administrativa (no puede reabrirlo desde la página).</li>
+</ol>
+<p class="note">El servidor rechaza periodos con fechas solapadas o nombres duplicados; si ocurre, el mensaje de error aparece en la parte superior del panel.</p>
+
+<h2 id="nomina">4. Registrar entradas de nómina</h2>
+<p><strong>Ubicación:</strong> panel <em>“Gestión de entradas de nómina”</em>. Requiere permiso <code>Payroll.Manage</code> y un periodo de nómina abierto.</p>
+<ol class="steps">
+  <li>En <strong>Periodo de nómina</strong> seleccione un periodo abierto.</li>
+  <li>En <strong>Cargo</strong> seleccione el cargo (viene de la estructura organizacional).</li>
+  <li>En <strong>Entrada existente a editar</strong> deje <em>“Nueva entrada”</em> para crear; para modificar una existente, selecciónela y el formulario se llena con sus datos.</li>
+  <li>Complete: <strong>Sueldo base mensual</strong> (no puede superar el salario mensual), <strong>Salario mensual</strong>, <strong>Paquete anual</strong> (debe ser mayor o igual al salario mensual), <strong>Monto en moneda extranjera</strong> (opcional, 0 si no aplica) y <strong>Antigüedad en años</strong> (opcional).</li>
+  <li>Pulse <strong>Crear entrada de nómina</strong>. El <strong>factor</strong> (paquete anual ÷ salario mensual) lo calcula el servidor; usted nunca lo ingresa.</li>
+</ol>
+<p class="note">Para desactivar una entrada: selecciónela en “Entrada existente a editar” y pulse <strong>Desactivar entrada</strong>. Se conserva para conciliación y puede reactivarse desde la sección “Entradas inactivas” (botón <em>Cargar inactivas</em> → <em>Reactivar</em>).</p>
+
+<h2 id="beneficios">5. Gestionar beneficios y sus niveles</h2>
+<p><strong>Ubicación:</strong> panel <em>“Gestión de beneficios”</em>. Requiere permiso <code>Benefits.Manage</code>.</p>
+
+<h3>5.1 Crear o editar un beneficio</h3>
+<ol class="steps">
+  <li>En <strong>Beneficio existente a editar</strong> deje <em>“Nuevo beneficio”</em> para crear; para editar, seleccione uno y el formulario se llena con sus datos.</li>
+  <li>En <strong>Periodo</strong> seleccione un periodo abierto (de nómina o de beneficios).</li>
+  <li>Escriba el <strong>Nombre del beneficio</strong>.</li>
+  <li>Complete <strong>Monto por persona</strong>, <strong>Personas</strong>, <strong>Frecuencia (veces al año)</strong> — Anual, Semestral, Cuatrimestral, Trimestral, Bimestral, Mensual, Quincenal o Diario —, <strong>Tipo</strong> (Fijo u Ocasional) y <strong>Presupuesto</strong>.</li>
+  <li>Pulse <strong>Crear beneficio</strong>. El <strong>Total anual</strong> (monto × personas × frecuencia) y la <strong>Diferencia</strong> con el presupuesto los calcula el servidor.</li>
+</ol>
+
+<h3>5.2 Asignar niveles organizativos a un beneficio</h3>
+<ol class="steps">
+  <li>En la sección <strong>“Asignación por nivel”</strong> del mismo panel, seleccione el beneficio.</li>
+  <li>Marque los <strong>niveles organizativos activos</strong> que aplican (si no hay niveles, créelos primero en el panel “Niveles organizativos”).</li>
+  <li>Pulse <strong>Guardar niveles</strong>. Guardar reemplaza el conjunto anterior y el periodo debe estar abierto.</li>
+</ol>
+<p class="note">Los niveles se administran en el panel <em>“Niveles organizativos”</em> (crear, renombrar, activar/desactivar).</p>
+
+<h2 id="desempeno">6. Evaluaciones de desempeño</h2>
+<p><strong>Ubicación:</strong> panel <em>“Gestión de evaluaciones de desempeño”</em>. Requiere permiso <code>Performance.Manage</code>, un periodo de evaluación y una entrada de nómina.</p>
+
+<h3>6.1 Crear una evaluación</h3>
+<ol class="steps">
+  <li>En <strong>Periodo de evaluación</strong> seleccione un periodo de tipo <em>Evaluación</em>.</li>
+  <li>En <strong>Entrada de nómina evaluada</strong> seleccione la entrada de nómina del trabajador a evaluar.</li>
+  <li>En <strong>Objetivos</strong>: escriba el nombre, el peso (los pesos de todos los objetivos deben sumar 200) y las tareas — <em>una tarea por línea</em> en el cuadro de texto. Use <em>Añadir objetivo</em> para agregar más.</li>
+  <li>En <strong>Competencias</strong>: nombre y peso de cada una (también suman 200). Use <em>Añadir competencia</em>.</li>
+  <li>Pulse <strong>Crear evaluación</strong>. Queda <em>en borrador</em>.</li>
+</ol>
+
+<h3>6.2 Valorar y finalizar</h3>
+<ol class="steps">
+  <li>En la sección <strong>“Valorar y finalizar”</strong>, seleccione la evaluación en borrador.</li>
+  <li>Para cada tarea elija la <strong>Calidad</strong> (1 · Muy bajo … 5 · Muy alto) y para cada competencia su <strong>rango</strong> (1–5).</li>
+  <li>Pulse <strong>Guardar valoraciones</strong>. Puede editar tareas y pesos antes de finalizar.</li>
+  <li>Pulse <strong>Finalizar evaluación</strong>: el servidor recalcula los puntajes de objetivos y competencias por separado (sin total combinado) y la evaluación queda <strong>bloqueada</strong>.</li>
+</ol>
+<p class="note">Los pesos deben sumar 200 en objetivos y en competencias; el puntaje se calcula en el servidor y la escala es 0–1000.</p>
+
+<h2 id="problemas">7. Problemas frecuentes</h2>
+<table>
+  <tr><th>Síntoma</th><th>Causa y solución</th></tr>
+  <tr><td>No veo ningún formulario, solo tablas vacías</td><td>Los paneles de escritura están más abajo de las tablas: desplácese hacia abajo. Si ve el mensaje de permisos, su rol no tiene permiso de gestión.</td></tr>
+  <tr><td>“Sin datos todavía”</td><td>Estado normal al comenzar. Cree primero un periodo (sección 3).</td></tr>
+  <tr><td>El botón “Cerrar periodo” está deshabilitado</td><td>No hay periodos abiertos, o no seleccionó ninguno.</td></tr>
+  <tr><td>“Seleccione un periodo de nómina abierto”</td><td>El periodo elegido está cerrado; cree uno nuevo o use otro abierto.</td></tr>
+  <tr><td>“El sueldo base no puede superar el salario mensual”</td><td>Corrija el sueldo base: debe ser menor o igual al salario mensual.</td></tr>
+  <tr><td>“La fecha final debe ser posterior a la inicial”</td><td>Revise las fechas del periodo.</td></tr>
+  <tr><td>No puedo crear una evaluación</td><td>Necesita un periodo de tipo <em>Evaluación</em> y al menos una entrada de nómina (la evaluación se asocia a una entrada de nómina).</td></tr>
+  <tr><td>“Su rol no incluye permiso de escritura…”</td><td>Su usuario no tiene el permiso del módulo; contacte al administrador de su empresa.</td></tr>
+  <tr><td>“Tenant de referencia de solo lectura…”</td><td>Está en un tenant de referencia (83/0/1); las escrituras están deshabilitadas por diseño.</td></tr>
+</table>
+
+</div>
+</body>
+</html>

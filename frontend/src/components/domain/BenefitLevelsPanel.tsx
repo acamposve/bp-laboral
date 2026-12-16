@@ -13,6 +13,8 @@ import {
 import type { BenefitLevelRow } from "../../api/domain";
 import { useMutation } from "../../hooks/useMutation";
 import { Banner } from "../Status";
+import { FormGrid, FormItem } from "../ui/FormGrid";
+import { StatusBadge } from "../ui/StatusBadge";
 import { NumberField, SelectField, TextField, parseIntInput } from "../forms/Fields";
 import { WritePanel } from "./Mutations";
 
@@ -98,61 +100,75 @@ export function BenefitLevelsPanel({
       {mutation.success ? <Banner tone="info">{mutation.success}</Banner> : null}
 
       <Box component="form" onSubmit={create} noValidate>
-        <TextField
-          label="Nivel nuevo"
-          value={name}
-          onChange={setName}
-          required
-          maxLength={200}
-          error={errors.name}
-          disabled={mutation.pending}
-        />
-        <NumberField
-          label="Orden del nivel nuevo"
-          hint="Orden de presentación dentro del tenant (0–999)."
-          value={order}
-          onChange={setOrder}
-          min={0}
-          max={999}
-          step="1"
-          error={errors.order}
-          disabled={mutation.pending}
-        />
+        <FormGrid columns={2}>
+          <FormItem>
+            <TextField
+              label="Nivel nuevo"
+              value={name}
+              onChange={setName}
+              required
+              maxLength={200}
+              error={errors.name}
+              disabled={mutation.pending}
+            />
+          </FormItem>
+          <FormItem>
+            <NumberField
+              label="Orden del nivel nuevo"
+              hint="Orden de presentación dentro del tenant (0–999)."
+              value={order}
+              onChange={setOrder}
+              min={0}
+              max={999}
+              step="1"
+              error={errors.order}
+              disabled={mutation.pending}
+            />
+          </FormItem>
+        </FormGrid>
         <Button className="button" type="submit" disabled={mutation.pending}>
           Crear nivel
         </Button>
       </Box>
 
       <Box component="form" onSubmit={save} sx={{ mt: 2 }}>
-        <SelectField
-          label="Nivel a editar"
-          value={editing}
-          onChange={loadForEdit}
-          options={[
-            { value: "", label: "Seleccione un nivel" },
-            ...levels.map((level) => ({
-              value: String(level.id),
-              label: `${level.name} · orden ${level.order}`,
-            })),
-          ]}
-          disabled={mutation.pending}
-        />
-        <TextField
-          label="Nombre del nivel"
-          value={editName}
-          onChange={setEditName}
-          maxLength={200}
-          disabled={mutation.pending}
-        />
-        <NumberField
-          label="Orden del nivel"
-          value={editOrder}
-          onChange={setEditOrder}
-          min={0}
-          max={999}
-          step="1"
-          disabled={mutation.pending}
-        />
+        <FormGrid columns={2}>
+          <FormItem>
+            <SelectField
+              label="Nivel a editar"
+              value={editing}
+              onChange={loadForEdit}
+              options={[
+                { value: "", label: "Seleccione un nivel" },
+                ...levels.map((level) => ({
+                  value: String(level.id),
+                  label: `${level.name} · orden ${level.order}`,
+                })),
+              ]}
+              disabled={mutation.pending}
+            />
+          </FormItem>
+          <FormItem>
+            <TextField
+              label="Nombre del nivel"
+              value={editName}
+              onChange={setEditName}
+              maxLength={200}
+              disabled={mutation.pending}
+            />
+          </FormItem>
+          <FormItem>
+            <NumberField
+              label="Orden del nivel"
+              value={editOrder}
+              onChange={setEditOrder}
+              min={0}
+              max={999}
+              step="1"
+              disabled={mutation.pending}
+            />
+          </FormItem>
+        </FormGrid>
         {errors.edit ? <FieldError role="alert">{errors.edit}</FieldError> : null}
         <Button className="button" type="submit" disabled={mutation.pending || editing === ""}>
           Guardar nivel
@@ -185,7 +201,12 @@ export function BenefitLevelsPanel({
                   {level.name}
                 </TableCell>
                 <TableCell>{level.order}</TableCell>
-                <TableCell>{level.isActive ? "Activo" : "Inactivo"}</TableCell>
+                <TableCell>
+                  <StatusBadge
+                    tone={level.isActive ? "success" : "neutral"}
+                    label={level.isActive ? "Activo" : "Inactivo"}
+                  />
+                </TableCell>
                 <TableCell>
                   <Button
                     className="button button-secondary"

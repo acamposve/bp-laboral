@@ -1,10 +1,9 @@
-import { Button } from "../ui/Button";
 import { useRef, useState } from "react";
 
 import { deactivateDocument, uploadDocument } from "../../api/commands";
 import type { DocumentRow } from "../../api/workspace";
 import { useMutation } from "../../hooks/useMutation";
-import { Banner } from "../Status";
+import { MutationFeedback, SubmitButton as SharedSubmitButton } from "../ui/MutationFeedback";
 import { SelectField, parseIntInput } from "../forms/Fields";
 import { FileField } from "./ImportPanels";
 import { WritePanel } from "./Mutations";
@@ -20,12 +19,7 @@ import type { ReactNode } from "react";
  */
 
 function Feedback({ error, success }: { error: string | null; success: string | null }) {
-  return (
-    <>
-      {error ? <Banner tone="error">{error}</Banner> : null}
-      {success ? <Banner tone="info">{success}</Banner> : null}
-    </>
-  );
+  return <MutationFeedback error={error} success={success} />;
 }
 
 function SubmitButton({
@@ -40,14 +34,9 @@ function SubmitButton({
   children: ReactNode;
 }) {
   return (
-    <Button
-      className={secondary ? "button button-secondary" : "button"}
-      type="submit"
-      disabled={pending}
-      aria-busy={pending}
-    >
-      {pending ? busyLabel : children}
-    </Button>
+    <SharedSubmitButton pending={pending} secondary={secondary} busyLabel={busyLabel}>
+      {children}
+    </SharedSubmitButton>
   );
 }
 

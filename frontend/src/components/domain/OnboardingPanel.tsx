@@ -1,12 +1,11 @@
 import { Hint } from "../ui/Text";
-import { Button } from "../ui/Button";
 import { useState } from "react";
 import { Link } from "react-router";
 
 import { onboardCompany } from "../../api/commands";
 import type { OnboardingOptions } from "../../api/workspace";
 import { useMutation } from "../../hooks/useMutation";
-import { Banner } from "../Status";
+import { MutationFeedback, SubmitButton as SharedSubmitButton } from "../ui/MutationFeedback";
 import { SelectField, TextField, parseIntInput } from "../forms/Fields";
 import { WritePanel } from "./Mutations";
 
@@ -26,20 +25,11 @@ type FormErrors = {
 };
 
 function Feedback({ error, success }: { error: string | null; success: string | null }) {
-  return (
-    <>
-      {error ? <Banner tone="error">{error}</Banner> : null}
-      {success ? <Banner tone="info">{success}</Banner> : null}
-    </>
-  );
+  return <MutationFeedback error={error} success={success} />;
 }
 
 function SubmitButton({ pending, children }: { pending: boolean; children: ReactNode }) {
-  return (
-    <Button className="button" type="submit" disabled={pending} aria-busy={pending}>
-      {pending ? "Guardando…" : children}
-    </Button>
-  );
+  return <SharedSubmitButton pending={pending}>{children}</SharedSubmitButton>;
 }
 
 export function OnboardingPanel({ options }: { options: OnboardingOptions }) {

@@ -4,7 +4,6 @@ import { Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from
 import MuiTextField from "@mui/material/TextField";
 import { useId, useRef, useState } from "react";
 
-import { Button } from "../ui/Button";
 
 import {
   getBenefitsReport,
@@ -15,7 +14,7 @@ import {
 import type { ImportReportCommand } from "../../api/commands";
 import { useMutation } from "../../hooks/useMutation";
 import { formatCount, formatDate } from "../../lib/format";
-import { Banner } from "../Status";
+import { MutationFeedback, SubmitButton as SharedSubmitButton } from "../ui/MutationFeedback";
 import { DetailList } from "../ui/DetailList";
 import { TextField } from "../forms/Fields";
 import { WritePanel } from "./Mutations";
@@ -31,20 +30,11 @@ import type { ReactNode, RefObject } from "react";
  */
 
 function Feedback({ error, success }: { error: string | null; success: string | null }) {
-  return (
-    <>
-      {error ? <Banner tone="error">{error}</Banner> : null}
-      {success ? <Banner tone="info">{success}</Banner> : null}
-    </>
-  );
+  return <MutationFeedback error={error} success={success} />;
 }
 
 function SubmitButton({ pending, children }: { pending: boolean; children: ReactNode }) {
-  return (
-    <Button className="button" type="submit" disabled={pending} aria-busy={pending}>
-      {pending ? "Importando…" : children}
-    </Button>
-  );
+  return <SharedSubmitButton pending={pending} busyLabel="Importando…">{children}</SharedSubmitButton>;
 }
 
 /**

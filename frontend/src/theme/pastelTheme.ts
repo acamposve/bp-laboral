@@ -8,7 +8,7 @@ import { createTheme } from "@mui/material/styles";
  * token. The contrast pairs are asserted in `pastelTheme.test.ts` against WCAG 2.2 AA.
  */
 export const pastelTokens = {
-  background: "#f5f8fc",
+  background: "#f8fafc",
   paper: "#ffffff",
   surfaceTint: "#eef4fb",
   surfaceTintStrong: "#e3edf8",
@@ -48,6 +48,14 @@ export const pastelTokens = {
   infoContrast: "#ffffff",
   divider: "#dfe7f0",
   focus: "#2f6fb3",
+
+  // Layout tokens (UI redesign phase 1): shared card/control geometry so every screen composes
+  // the same SaaS look. Pure presentation values; no colour contrast depends on them.
+  radiusCard: 14,
+  radiusControl: 10,
+  shadowCard: "0 1px 2px rgb(31 42 55 / 0.06), 0 8px 24px -20px rgb(31 42 55 / 0.25)",
+  tableHeaderBg: "#eef4fb",
+  pageMaxWidth: 1180,
 } as const;
 
 const bodyFont =
@@ -165,9 +173,9 @@ export const pastelTheme = createTheme({
     MuiCard: {
       styleOverrides: {
         root: {
-          borderRadius: 16,
+          borderRadius: pastelTokens.radiusCard,
           border: `1px solid ${pastelTokens.borderSoft}`,
-          boxShadow: "0 12px 32px -28px rgb(31 42 55 / 0.38)",
+          boxShadow: pastelTokens.shadowCard,
         },
       },
     },
@@ -271,7 +279,7 @@ export const pastelTheme = createTheme({
           borderBottom: `1px solid ${pastelTokens.divider}`,
         },
         head: {
-          backgroundColor: pastelTokens.surfaceTint,
+          backgroundColor: pastelTokens.tableHeaderBg,
           color: pastelTokens.textPrimary,
           fontWeight: 600,
           fontSize: "0.8rem",

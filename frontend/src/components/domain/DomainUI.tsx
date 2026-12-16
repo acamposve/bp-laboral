@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { ReactNode } from "react";
 
 import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
 import Typography from "@mui/material/Typography";
 
 import { pastelTokens } from "../../theme/pastelTheme";
@@ -58,18 +59,7 @@ export function useDomainData<T>(loader: () => Promise<T>, deps: unknown[] = [])
   return { data: state.data, loading: state.status === "loading", error: state.error, reload };
 }
 
-export function PageHeader({ title, description }: { title: string; description: string }) {
-  return (
-    <Box component="header" sx={{ mb: 2.5 }}>
-      <Typography variant="h1" component="h1" tabIndex={-1} sx={{ mb: 0.75 }}>
-        {title}
-      </Typography>
-      <Typography variant="body1" color="text.secondary">
-        {description}
-      </Typography>
-    </Box>
-  );
-}
+export { PageHeader } from "../ui/PageHeader";
 
 export function ErrorAlert({ message }: { message: string }) {
   return <Banner tone="error">{message}</Banner>;
@@ -79,10 +69,13 @@ export function DataState({
   loading,
   error,
   empty,
+  emptyAction,
 }: {
   loading: boolean;
   error: string | null;
   empty: boolean;
+  /** Optional call-to-action shown inside the empty state (e.g. scroll to the creation panel). */
+  emptyAction?: { label: string; onClick: () => void };
 }) {
   if (loading) return <Loading label="Cargando datos…" />;
   if (error) return <ErrorAlert message={error} />;
@@ -95,6 +88,16 @@ export function DataState({
         <Typography variant="body2" color="text.secondary">
           Cree un periodo, registre una entrada o importe datos para este tenant.
         </Typography>
+        {emptyAction ? (
+          <Button
+            variant="contained"
+            size="small"
+            sx={{ mt: 2 }}
+            onClick={emptyAction.onClick}
+          >
+            {emptyAction.label}
+          </Button>
+        ) : null}
       </Box>
     );
   }

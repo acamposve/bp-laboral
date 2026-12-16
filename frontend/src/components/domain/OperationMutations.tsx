@@ -30,6 +30,9 @@ import type {
   PeriodRow,
 } from "../../api/domain";
 import { useMutation } from "../../hooks/useMutation";
+import { AlertBanner } from "../ui/AlertBanner";
+import { FormGrid, FormItem } from "../ui/FormGrid";
+import { MutationFeedback, SubmitButton as SharedSubmitButton } from "../ui/MutationFeedback";
 import { Banner } from "../Status";
 import {
   CheckboxField,
@@ -90,12 +93,7 @@ const RATING_OPTIONS = [
 ];
 
 function Feedback({ error, success }: { error: string | null; success: string | null }) {
-  return (
-    <>
-      {error ? <Banner tone="error">{error}</Banner> : null}
-      {success ? <Banner tone="info">{success}</Banner> : null}
-    </>
-  );
+  return <MutationFeedback error={error} success={success} />;
 }
 
 function SubmitButton({
@@ -110,14 +108,9 @@ function SubmitButton({
   disabled?: boolean;
 }) {
   return (
-    <Button
-      className={secondary ? "button button-secondary" : "button"}
-      type="submit"
-      disabled={pending || disabled}
-      aria-busy={pending}
-    >
-      {pending ? "Guardando…" : children}
-    </Button>
+    <SharedSubmitButton pending={pending} secondary={secondary} disabled={disabled}>
+      {children}
+    </SharedSubmitButton>
   );
 }
 
@@ -181,68 +174,89 @@ export function PeriodPanel({
       title="Alta y cierre de periodos"
       description="Alta y cierre explícito de periodos (PER-1…PER-4). Los solapamientos y los nombres duplicados los rechaza el servidor."
       permission="Payroll.Manage"
+      id="alta-cierre-periodos"
     >
       <Feedback error={mutation.error} success={mutation.success} />
-      <Box component="form" onSubmit={submit} noValidate>
-        <SelectField
-          label="Tipo de periodo"
-          value={kind}
-          onChange={setKind}
-          options={PERIOD_KINDS}
-          required
-          disabled={mutation.pending}
-        />
-        <TextField
-          label="Nombre del periodo"
-          value={name}
-          onChange={setName}
-          required
-          maxLength={200}
-          error={errors.name}
-          disabled={mutation.pending}
-        />
-        <TextField
-          label="Fecha inicial"
-          type="date"
-          value={startDate}
-          onChange={setStartDate}
-          required
-          error={errors.start}
-          disabled={mutation.pending}
-        />
-        <TextField
-          label="Fecha final"
-          type="date"
-          value={endDate}
-          onChange={setEndDate}
-          required
-          error={errors.end}
-          disabled={mutation.pending}
-        />
-        <SubmitButton pending={mutation.pending}>Crear periodo</SubmitButton>
-      </Box>
       <Box
-        component="form"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void close();
+        sx={{
+          display: "grid",
+          gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" },
+          gap: 3,
+          alignItems: "start",
         }}
-        sx={{ mt: 2 }}
       >
-        <SelectField
-          label="Cerrar periodo"
-          hint="Cerrar es irreversible desde la API del SPA: la reapertura es administrativa (PER-2)."
-          value={closing}
-          onChange={setClosing}
-          options={[
-            { value: "", label: "Seleccione un periodo abierto" },
-            ...openPeriods.map((period) => ({ value: String(period.id), label: period.name })),
-          ]}
-          disabled={mutation.pending || openPeriods.length === 0}
-        />
-        <SubmitButton pending={mutation.pending} secondary disabled={closing === ""}>
-          Cerrar periodo
-        </SubmitButton>
+        <Box component="form" onSubmit={submit} noValidate>
+          <FormGrid columns={2}>
+            <FormItem span={2}>
+              <SelectField
+                label="Tipo de periodo"
+                value={kind}
+                onChange={setKind}
+                options={PERIOD_KINDS}
+                required
+                disabled={mutation.pending}
+              />
+            </FormItem>
+            <FormItem span={2}>
+              <TextField
+                label="Nombre del periodo"
+                value={name}
+                onChange={setName}
+                required
+                maxLength={200}
+                error={errors.name}
+                disabled={mutation.pending}
+              />
+            </FormItem>
+            <FormItem>
+              <TextField
+                label="Fecha inicial"
+                type="date"
+                value={startDate}
+                onChange={setStartDate}
+                required
+                error={errors.start}
+                disabled={mutation.pending}
+              />
+            </FormItem>
+            <FormItem>
+              <TextField
+                label="Fecha final"
+                type="date"
+                value={endDate}
+                onChange={setEndDate}
+                required
+                error={errors.end}
+                disabled={mutation.pending}
+              />
+            </FormItem>
+          </FormGrid>
+          <SubmitButton pending={mutation.pending}>Crear periodo</SubmitButton>
+        </Box>
+        <Box
+          component="form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void close();
+          }}
+        >
+          <AlertBanner tone="warn">
+            Cerrar es irreversible desde la API del SPA: la reapertura es administrativa (PER-2).
+          </AlertBanner>
+          <SelectField
+            label="Cerrar periodo"
+            value={closing}
+            onChange={setClosing}
+            options={[
+              { value: "", label: "Seleccione un periodo abierto" },
+              ...openPeriods.map((period) => ({ value: String(period.id), label: period.name })),
+            ]}
+            disabled={mutation.pending || openPeriods.length === 0}
+          />
+          <SubmitButton pending={mutation.pending} secondary disabled={closing === ""}>
+            Cerrar periodo
+          </SubmitButton>
+        </Box>
       </Box>
     </WritePanel>
   );
@@ -422,94 +436,114 @@ export function PayrollPanel({
     >
       <Feedback error={mutation.error} success={mutation.success} />
       <Box component="form" onSubmit={submit} noValidate>
-        <SelectField
-          label="Periodo de nómina"
-          value={periodId}
-          onChange={setPeriodId}
-          options={[
-            { value: "", label: "Seleccione un periodo" },
-            ...payrollPeriods.map((period) => ({ value: String(period.id), label: period.name })),
-          ]}
-          error={errors.periodId}
-          disabled={mutation.pending || editing !== ""}
-        />
-        <SelectField
-          label="Cargo"
-          value={jobRoleId}
-          onChange={setJobRoleId}
-          options={[{ value: "", label: "Seleccione un cargo" }, ...jobOptions]}
-          error={errors.jobRoleId}
-          disabled={mutation.pending || editing !== ""}
-        />
-        <SelectField
-          label="Entrada existente a editar"
-          hint="Deje «Nueva entrada» para crear una entrada nueva en el periodo elegido."
-          value={editing}
-          onChange={loadForEdit}
-          options={[
-            { value: "", label: "Nueva entrada" },
-            ...entries.map((entry) => ({
-              value: String(entry.id),
-              label: `${entry.jobName} · ${entry.periodName}`,
-            })),
-          ]}
-          disabled={mutation.pending}
-        />
-        <NumberField
-          label="Sueldo base mensual"
-          hint="Porción del salario que sirve de base para los aumentos por mérito; no puede superar el salario mensual (NOM-4)."
-          value={baseSalary}
-          onChange={setBaseSalary}
-          required
-          error={errors.baseSalary}
-          disabled={mutation.pending}
-        />
-        <NumberField
-          label="Salario mensual"
-          value={monthlySalary}
-          onChange={setMonthlySalary}
-          required
-          error={errors.monthlySalary}
-          disabled={mutation.pending}
-        />
-        <NumberField
-          label="Paquete anual"
-          hint="Debe ser mayor o igual al salario mensual (FRE-3)."
-          value={annualPackage}
-          onChange={setAnnualPackage}
-          required
-          error={errors.annualPackage}
-          disabled={mutation.pending}
-        />
-        <NumberField
-          label="Monto en moneda extranjera (mensual)"
-          value={foreignCurrency}
-          onChange={setForeignCurrency}
-          disabled={mutation.pending}
-        />
-        <NumberField
-          label="Antigüedad en años (opcional)"
-          value={tenureYears}
-          onChange={setTenureYears}
-          min={0}
-          max={100}
-          step="1"
-          error={errors.tenureYears}
-          disabled={mutation.pending}
-        />
-        <SubmitButton pending={mutation.pending}>
-          {editing === "" ? "Crear entrada de nómina" : "Guardar entrada de nómina"}
-        </SubmitButton>
-        {editing !== "" ? (
-          <Button
-            className="button button-secondary"
-            type="button"
-            disabled={mutation.pending}
-            onClick={() => void deactivate()}
-          >
-            Desactivar entrada
-          </Button>
-        ) : null}
+        <FormGrid columns={2}>
+          <FormItem>
+            <SelectField
+              label="Periodo de nómina"
+              value={periodId}
+              onChange={setPeriodId}
+              options={[
+                { value: "", label: "Seleccione un periodo" },
+                ...payrollPeriods.map((period) => ({ value: String(period.id), label: period.name })),
+              ]}
+              error={errors.periodId}
+              disabled={mutation.pending || editing !== ""}
+            />
+          </FormItem>
+          <FormItem>
+            <SelectField
+              label="Cargo"
+              value={jobRoleId}
+              onChange={setJobRoleId}
+              options={[{ value: "", label: "Seleccione un cargo" }, ...jobOptions]}
+              error={errors.jobRoleId}
+              disabled={mutation.pending || editing !== ""}
+            />
+          </FormItem>
+          <FormItem span={2}>
+            <SelectField
+              label="Entrada existente a editar"
+              hint="Deje «Nueva entrada» para crear una entrada nueva en el periodo elegido."
+              value={editing}
+              onChange={loadForEdit}
+              options={[
+                { value: "", label: "Nueva entrada" },
+                ...entries.map((entry) => ({
+                  value: String(entry.id),
+                  label: `${entry.jobName} · ${entry.periodName}`,
+                })),
+              ]}
+              disabled={mutation.pending}
+            />
+          </FormItem>
+          <FormItem>
+            <NumberField
+              label="Sueldo base mensual"
+              hint="Porción del salario que sirve de base para los aumentos por mérito; no puede superar el salario mensual (NOM-4)."
+              value={baseSalary}
+              onChange={setBaseSalary}
+              required
+              error={errors.baseSalary}
+              disabled={mutation.pending}
+            />
+          </FormItem>
+          <FormItem>
+            <NumberField
+              label="Salario mensual"
+              value={monthlySalary}
+              onChange={setMonthlySalary}
+              required
+              error={errors.monthlySalary}
+              disabled={mutation.pending}
+            />
+          </FormItem>
+          <FormItem>
+            <NumberField
+              label="Paquete anual"
+              hint="Debe ser mayor o igual al salario mensual (FRE-3)."
+              value={annualPackage}
+              onChange={setAnnualPackage}
+              required
+              error={errors.annualPackage}
+              disabled={mutation.pending}
+            />
+          </FormItem>
+          <FormItem>
+            <NumberField
+              label="Monto en moneda extranjera (mensual)"
+              value={foreignCurrency}
+              onChange={setForeignCurrency}
+              disabled={mutation.pending}
+            />
+          </FormItem>
+          <FormItem>
+            <NumberField
+              label="Antigüedad en años (opcional)"
+              value={tenureYears}
+              onChange={setTenureYears}
+              min={0}
+              max={100}
+              step="1"
+              error={errors.tenureYears}
+              disabled={mutation.pending}
+            />
+          </FormItem>
+        </FormGrid>
+        <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
+          <SubmitButton pending={mutation.pending}>
+            {editing === "" ? "Crear entrada de nómina" : "Guardar entrada de nómina"}
+          </SubmitButton>
+          {editing !== "" ? (
+            <Button
+              className="button button-secondary"
+              type="button"
+              disabled={mutation.pending}
+              onClick={() => void deactivate()}
+            >
+              Desactivar entrada
+            </Button>
+          ) : null}
+        </Box>
       </Box>
 
       <Box component="fieldset" sx={{ border: 0, p: 0, m: 0, mb: 2 }}>
@@ -738,68 +772,84 @@ export function BenefitPanel({
         disabled={mutation.pending}
       />
       <Box component="form" onSubmit={submit} noValidate>
-        <SelectField
-          label="Periodo"
-          value={periodId}
-          onChange={setPeriodId}
-          options={[
-            { value: "", label: "Seleccione un periodo" },
-            ...benefitPeriods.map((period) => ({ value: String(period.id), label: period.name })),
-          ]}
-          error={errors.periodId}
-          disabled={mutation.pending || editing !== ""}
-        />
-        <TextField
-          label="Nombre del beneficio"
-          value={name}
-          onChange={setName}
-          required
-          maxLength={200}
-          error={errors.name}
-          disabled={mutation.pending}
-        />
-        <NumberField
-          label="Monto por persona"
-          value={amount}
-          onChange={setAmount}
-          required
-          error={errors.amount}
-          disabled={mutation.pending}
-        />
-        <NumberField
-          label="Personas"
-          value={headcount}
-          onChange={setHeadcount}
-          required
-          min={0}
-          step="1"
-          error={errors.headcount}
-          disabled={mutation.pending}
-        />
-        <SelectField
-          label="Frecuencia (veces al año)"
-          value={frequency}
-          onChange={setFrequency}
-          options={BENEFIT_FREQUENCIES}
-          required
-          disabled={mutation.pending}
-        />
-        <SelectField
-          label="Tipo"
-          value={kind}
-          onChange={setKind}
-          options={BENEFIT_KINDS}
-          required
-          disabled={mutation.pending}
-        />
-        <NumberField
-          label="Presupuesto"
-          value={budget}
-          onChange={setBudget}
-          required
-          error={errors.budget}
-          disabled={mutation.pending}
-        />
+        <FormGrid columns={2}>
+          <FormItem>
+            <SelectField
+              label="Periodo"
+              value={periodId}
+              onChange={setPeriodId}
+              options={[
+                { value: "", label: "Seleccione un periodo" },
+                ...benefitPeriods.map((period) => ({ value: String(period.id), label: period.name })),
+              ]}
+              error={errors.periodId}
+              disabled={mutation.pending || editing !== ""}
+            />
+          </FormItem>
+          <FormItem>
+            <TextField
+              label="Nombre del beneficio"
+              value={name}
+              onChange={setName}
+              required
+              maxLength={200}
+              error={errors.name}
+              disabled={mutation.pending}
+            />
+          </FormItem>
+          <FormItem>
+            <NumberField
+              label="Monto por persona"
+              value={amount}
+              onChange={setAmount}
+              required
+              error={errors.amount}
+              disabled={mutation.pending}
+            />
+          </FormItem>
+          <FormItem>
+            <NumberField
+              label="Personas"
+              value={headcount}
+              onChange={setHeadcount}
+              required
+              min={0}
+              step="1"
+              error={errors.headcount}
+              disabled={mutation.pending}
+            />
+          </FormItem>
+          <FormItem>
+            <SelectField
+              label="Frecuencia (veces al año)"
+              value={frequency}
+              onChange={setFrequency}
+              options={BENEFIT_FREQUENCIES}
+              required
+              disabled={mutation.pending}
+            />
+          </FormItem>
+          <FormItem>
+            <SelectField
+              label="Tipo"
+              value={kind}
+              onChange={setKind}
+              options={BENEFIT_KINDS}
+              required
+              disabled={mutation.pending}
+            />
+          </FormItem>
+          <FormItem>
+            <NumberField
+              label="Presupuesto"
+              value={budget}
+              onChange={setBudget}
+              required
+              error={errors.budget}
+              disabled={mutation.pending}
+            />
+          </FormItem>
+        </FormGrid>
         <SubmitButton pending={mutation.pending}>
           {editing === "" ? "Crear beneficio" : "Guardar beneficio"}
         </SubmitButton>
@@ -1057,34 +1107,40 @@ export function PerformancePanel({
     >
       <Feedback error={mutation.error} success={mutation.success} />
       <Box component="form" onSubmit={submitCreate} noValidate>
-        <SelectField
-          label="Periodo de evaluación"
-          value={periodId}
-          onChange={setPeriodId}
-          options={[
-            { value: "", label: "Seleccione un periodo" },
-            ...evaluationPeriods.map((period) => ({
-              value: String(period.id),
-              label: period.name,
-            })),
-          ]}
-          error={createErrors.periodId}
-          disabled={mutation.pending}
-        />
-        <SelectField
-          label="Entrada de nómina evaluada"
-          value={payrollEntryId}
-          onChange={setPayrollEntryId}
-          options={[
-            { value: "", label: "Seleccione una entrada" },
-            ...payrollEntries.map((entry) => ({
-              value: String(entry.id),
-              label: `${entry.jobName} · ${entry.periodName}`,
-            })),
-          ]}
-          error={createErrors.payrollEntryId}
-          disabled={mutation.pending}
-        />
+        <FormGrid columns={2}>
+          <FormItem>
+            <SelectField
+              label="Periodo de evaluación"
+              value={periodId}
+              onChange={setPeriodId}
+              options={[
+                { value: "", label: "Seleccione un periodo" },
+                ...evaluationPeriods.map((period) => ({
+                  value: String(period.id),
+                  label: period.name,
+                })),
+              ]}
+              error={createErrors.periodId}
+              disabled={mutation.pending}
+            />
+          </FormItem>
+          <FormItem>
+            <SelectField
+              label="Entrada de nómina evaluada"
+              value={payrollEntryId}
+              onChange={setPayrollEntryId}
+              options={[
+                { value: "", label: "Seleccione una entrada" },
+                ...payrollEntries.map((entry) => ({
+                  value: String(entry.id),
+                  label: `${entry.jobName} · ${entry.periodName}`,
+                })),
+              ]}
+              error={createErrors.payrollEntryId}
+              disabled={mutation.pending}
+            />
+          </FormItem>
+        </FormGrid>
         <Box component="fieldset" sx={{ border: 0, p: 0, m: 0, mb: 2 }}>
           <Legend>Objetivos</Legend>
           {createErrors.objectives ? (
