@@ -24,7 +24,8 @@ import type {
   UserRow,
 } from "../../api/workspace";
 import { useMutation } from "../../hooks/useMutation";
-import { Banner } from "../Status";
+import { FormGrid, FormItem } from "../ui/FormGrid";
+import { MutationFeedback, SubmitButton as SharedSubmitButton } from "../ui/MutationFeedback";
 import {
   NumberField,
   PasswordField,
@@ -91,12 +92,7 @@ const USER_STATUS_VALUES: Record<string, string> = {
 };
 
 function Feedback({ error, success }: { error: string | null; success: string | null }) {
-  return (
-    <>
-      {error ? <Banner tone="error">{error}</Banner> : null}
-      {success ? <Banner tone="info">{success}</Banner> : null}
-    </>
-  );
+  return <MutationFeedback error={error} success={success} />;
 }
 
 function SubmitButton({
@@ -109,14 +105,9 @@ function SubmitButton({
   children: ReactNode;
 }) {
   return (
-    <Button
-      className={secondary ? "button button-secondary" : "button"}
-      type="submit"
-      disabled={pending}
-      aria-busy={pending}
-    >
-      {pending ? "Guardando…" : children}
-    </Button>
+    <SharedSubmitButton pending={pending} secondary={secondary}>
+      {children}
+    </SharedSubmitButton>
   );
 }
 
@@ -258,33 +249,41 @@ export function CompanyScalePanel({
         {bands.map((band, index) => (
           <Box component="fieldset" sx={{ border: 0, p: 0, m: 0, mb: 2 }} key={index}>
             <Legend>Banda {index + 1}</Legend>
-            <NumberField
-              label="Desde (puntos)"
-              value={band.fromPoints}
-              onChange={(value) => updateBand(index, "fromPoints", value)}
-              min={0}
-              step="1"
-              required
-              disabled={mutation.pending}
-            />
-            <NumberField
-              label="Hasta (puntos)"
-              value={band.toPoints}
-              onChange={(value) => updateBand(index, "toPoints", value)}
-              min={0}
-              step="1"
-              required
-              disabled={mutation.pending}
-            />
-            <NumberField
-              label="Salario mensual"
-              hint="Importe decimal; se envía tal cual, sin convertirlo a número en el navegador."
-              value={band.monthlySalary}
-              onChange={(value) => updateBand(index, "monthlySalary", value)}
-              min={0}
-              required
-              disabled={mutation.pending}
-            />
+            <FormGrid columns={3}>
+              <FormItem>
+                <NumberField
+                  label="Desde (puntos)"
+                  value={band.fromPoints}
+                  onChange={(value) => updateBand(index, "fromPoints", value)}
+                  min={0}
+                  step="1"
+                  required
+                  disabled={mutation.pending}
+                />
+              </FormItem>
+              <FormItem>
+                <NumberField
+                  label="Hasta (puntos)"
+                  value={band.toPoints}
+                  onChange={(value) => updateBand(index, "toPoints", value)}
+                  min={0}
+                  step="1"
+                  required
+                  disabled={mutation.pending}
+                />
+              </FormItem>
+              <FormItem>
+                <NumberField
+                  label="Salario mensual"
+                  hint="Importe decimal; se envía tal cual, sin convertirlo a número en el navegador."
+                  value={band.monthlySalary}
+                  onChange={(value) => updateBand(index, "monthlySalary", value)}
+                  min={0}
+                  required
+                  disabled={mutation.pending}
+                />
+              </FormItem>
+            </FormGrid>
             <Button
               className="button button-secondary"
               type="button"
@@ -441,92 +440,111 @@ export function UserAdminPanel({ users, onChanged }: { users: UserRow[]; onChang
       description="Alta, edición y desactivación de usuarios del tenant activo. Crear requiere el permiso Users.Create, editar requiere Users.Update y desactivar requiere Users.Delete; el servidor vuelve a autorizar cada acción y valida el correo y el rol. Las contraseñas nunca se muestran ni se rellenan."
       permission="Users.Create"
     >
-      <Box component="fieldset" sx={{ border: 0, p: 0, m: 0, mb: 2 }}>
-        <Legend>Crear usuario</Legend>
-        <Hint>Requiere el permiso Users.Create.</Hint>
-        <Feedback error={createMutation.error} success={createMutation.success} />
-        <form onSubmit={(event) => void submitCreate(event)} noValidate>
-          <TextField
-            label="Correo electrónico del usuario nuevo"
-            value={newEmail}
-            onChange={setNewEmail}
-            required
-            maxLength={200}
-            disabled={createMutation.pending}
-          />
-          <SelectField
-            label="Rol del usuario nuevo"
-            value={newRole}
-            onChange={setNewRole}
-            options={USER_ROLE_OPTIONS}
-            required
-            disabled={createMutation.pending}
-          />
-          <PasswordField
-            label="Contraseña inicial"
-            hint="Se envía al servidor y no se vuelve a mostrar."
-            value={newPassword}
-            onChange={setNewPassword}
-            disabled={createMutation.pending}
-          />
-          {createError ? <FieldError role="alert">{createError}</FieldError> : null}
-          <SubmitButton pending={createMutation.pending}>Crear usuario</SubmitButton>
-        </form>
-      </Box>
+      <Box
+        sx={{
+          display: "grid",
+          gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" },
+          gap: 3,
+          alignItems: "start",
+        }}
+      >
+        <Box component="fieldset" sx={{ border: 0, p: 0, m: 0 }}>
+          <Legend>Crear usuario</Legend>
+          <Hint>Requiere el permiso Users.Create.</Hint>
+          <Feedback error={createMutation.error} success={createMutation.success} />
+          <form onSubmit={(event) => void submitCreate(event)} noValidate>
+            <TextField
+              label="Correo electrónico del usuario nuevo"
+              value={newEmail}
+              onChange={setNewEmail}
+              required
+              maxLength={200}
+              disabled={createMutation.pending}
+            />
+            <SelectField
+              label="Rol del usuario nuevo"
+              value={newRole}
+              onChange={setNewRole}
+              options={USER_ROLE_OPTIONS}
+              required
+              disabled={createMutation.pending}
+            />
+            <PasswordField
+              label="Contraseña inicial"
+              hint="Se envía al servidor y no se vuelve a mostrar."
+              value={newPassword}
+              onChange={setNewPassword}
+              disabled={createMutation.pending}
+            />
+            {createError ? <FieldError role="alert">{createError}</FieldError> : null}
+            <SubmitButton pending={createMutation.pending}>Crear usuario</SubmitButton>
+          </form>
+        </Box>
 
-      <Box component="fieldset" sx={{ border: 0, p: 0, m: 0, mb: 2 }}>
-        <Legend>Editar usuario</Legend>
-        <Hint>Requiere el permiso Users.Update.</Hint>
-        <Feedback error={editMutation.error} success={editMutation.success} />
-        <SelectField
-          label="Usuario a editar"
-          value={editId}
-          onChange={loadForEdit}
-          options={[
-            { value: "", label: "Seleccione un usuario" },
-            ...users.map((user) => ({ value: String(user.id), label: user.email })),
-          ]}
-          disabled={editMutation.pending || users.length === 0}
-        />
-        <form onSubmit={(event) => void submitEdit(event)} noValidate>
-          <TextField
-            label="Correo electrónico"
-            value={editEmail}
-            onChange={setEditEmail}
-            required
-            maxLength={200}
-            disabled={editMutation.pending || editId === ""}
-          />
+        <Box component="fieldset" sx={{ border: 0, p: 0, m: 0 }}>
+          <Legend>Editar usuario</Legend>
+          <Hint>Requiere el permiso Users.Update.</Hint>
+          <Feedback error={editMutation.error} success={editMutation.success} />
           <SelectField
-            label="Rol"
-            hint={
-              editedRoleOffered
-                ? undefined
-                : "El rol de plataforma de este usuario no se gestiona aquí; se conserva sin cambios."
-            }
-            value={editRole}
-            onChange={setEditRole}
-            options={USER_ROLE_OPTIONS}
-            disabled={editMutation.pending || editId === "" || !editedRoleOffered}
+            label="Usuario a editar"
+            value={editId}
+            onChange={loadForEdit}
+            options={[
+              { value: "", label: "Seleccione un usuario" },
+              ...users.map((user) => ({ value: String(user.id), label: user.email })),
+            ]}
+            disabled={editMutation.pending || users.length === 0}
           />
-          <SelectField
-            label="Estado"
-            value={editStatus}
-            onChange={setEditStatus}
-            options={USER_STATUS_OPTIONS}
-            required
-            disabled={editMutation.pending || editId === ""}
-          />
-          <PasswordField
-            label="Nueva contraseña (opcional)"
-            hint="Déjela vacía para conservar la contraseña actual; una contraseña escrita aquí no se vuelve a mostrar."
-            value={editPassword}
-            onChange={setEditPassword}
-            disabled={editMutation.pending || editId === ""}
-          />
-          {editError ? <FieldError role="alert">{editError}</FieldError> : null}
-          <SubmitButton pending={editMutation.pending}>Guardar cambios</SubmitButton>
-        </form>
+          <form onSubmit={(event) => void submitEdit(event)} noValidate>
+            <FormGrid columns={2}>
+              <FormItem>
+                <TextField
+                  label="Correo electrónico"
+                  value={editEmail}
+                  onChange={setEditEmail}
+                  required
+                  maxLength={200}
+                  disabled={editMutation.pending || editId === ""}
+                />
+              </FormItem>
+              <FormItem>
+                <SelectField
+                  label="Rol"
+                  hint={
+                    editedRoleOffered
+                      ? undefined
+                      : "El rol de plataforma de este usuario no se gestiona aquí; se conserva sin cambios."
+                  }
+                  value={editRole}
+                  onChange={setEditRole}
+                  options={USER_ROLE_OPTIONS}
+                  disabled={editMutation.pending || editId === "" || !editedRoleOffered}
+                />
+              </FormItem>
+              <FormItem>
+                <SelectField
+                  label="Estado"
+                  value={editStatus}
+                  onChange={setEditStatus}
+                  options={USER_STATUS_OPTIONS}
+                  required
+                  disabled={editMutation.pending || editId === ""}
+                />
+              </FormItem>
+              <FormItem>
+                <PasswordField
+                  label="Nueva contraseña (opcional)"
+                  hint="Déjela vacía para conservar la contraseña actual; una contraseña escrita aquí no se vuelve a mostrar."
+                  value={editPassword}
+                  onChange={setEditPassword}
+                  disabled={editMutation.pending || editId === ""}
+                />
+              </FormItem>
+            </FormGrid>
+            {editError ? <FieldError role="alert">{editError}</FieldError> : null}
+            <SubmitButton pending={editMutation.pending}>Guardar cambios</SubmitButton>
+          </form>
+        </Box>
       </Box>
 
       <Box component="fieldset" sx={{ border: 0, p: 0, m: 0, mb: 2 }}>

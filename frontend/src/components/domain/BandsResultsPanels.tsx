@@ -5,7 +5,8 @@ import { useState } from "react";
 import { saveResultInputs, saveSalaryBandParameters } from "../../api/commands";
 import type { CompensationResult, SalaryBand } from "../../api/domain";
 import { useMutation } from "../../hooks/useMutation";
-import { Banner } from "../Status";
+import { FormGrid, FormItem } from "../ui/FormGrid";
+import { MutationFeedback } from "../ui/MutationFeedback";
 import { NumberField, parseDecimalInput } from "../forms/Fields";
 
 import { WritePanel } from "./Mutations";
@@ -71,12 +72,7 @@ export function percentInputToFraction(value: string): string | null {
 }
 
 function Feedback({ error, success }: { error: string | null; success: string | null }) {
-  return (
-    <>
-      {error ? <Banner tone="error">{error}</Banner> : null}
-      {success ? <Banner tone="info">{success}</Banner> : null}
-    </>
-  );
+  return <MutationFeedback error={error} success={success} />;
 }
 
 export function SalaryBandParametersPanel({
@@ -147,34 +143,41 @@ export function SalaryBandParametersPanel({
       permission="SalaryBands.Manage"
     >
       <form onSubmit={(event) => void submit(event)}>
-        <NumberField
-          label="Salario mínimo mensual"
-          value={amounts.minimumSalary}
-          onChange={(value) => setAmounts((current) => ({ ...current, minimumSalary: value }))}
-          required
-          min={0}
-          hint="Mínimo del primer grado de la escala de la categoría."
-        />
-        <NumberField
-          label="Salario mínimo anual"
-          value={amounts.annualMinimumSalary}
-          onChange={(value) =>
-            setAmounts((current) => ({ ...current, annualMinimumSalary: value }))
-          }
-          required
-          min={0}
-          hint="BAN-6: los parámetros anuales son independientes de los mensuales."
-        />
-        {RATE_FIELDS.map((field) => (
-          <NumberField
-            key={field.key}
-            label={`${field.label} (%)`}
-            value={rates[field.key]}
-            onChange={(value) => setRates((current) => ({ ...current, [field.key]: value }))}
-            required
-            min={0}
-          />
-        ))}
+        <FormGrid columns={2}>
+          <FormItem>
+            <NumberField
+              label="Salario mínimo mensual"
+              value={amounts.minimumSalary}
+              onChange={(value) => setAmounts((current) => ({ ...current, minimumSalary: value }))}
+              required
+              min={0}
+              hint="Mínimo del primer grado de la escala de la categoría."
+            />
+          </FormItem>
+          <FormItem>
+            <NumberField
+              label="Salario mínimo anual"
+              value={amounts.annualMinimumSalary}
+              onChange={(value) =>
+                setAmounts((current) => ({ ...current, annualMinimumSalary: value }))
+              }
+              required
+              min={0}
+              hint="BAN-6: los parámetros anuales son independientes de los mensuales."
+            />
+          </FormItem>
+          {RATE_FIELDS.map((field) => (
+            <FormItem key={field.key}>
+              <NumberField
+                label={`${field.label} (%)`}
+                value={rates[field.key]}
+                onChange={(value) => setRates((current) => ({ ...current, [field.key]: value }))}
+                required
+                min={0}
+              />
+            </FormItem>
+          ))}
+        </FormGrid>
         {fieldError ? <FieldError role="alert">{fieldError}</FieldError> : null}
         <Feedback error={mutation.error} success={mutation.success} />
         <Button
@@ -228,21 +231,27 @@ export function ResultInputsPanel({
       permission="Results.Manage"
     >
       <form onSubmit={(event) => void submit(event)}>
-        <NumberField
-          label="Ventas del periodo"
-          value={sales}
-          onChange={setSales}
-          required
-          min={0}
-          hint="Un periodo sin ventas se informa como n/d en los resultados (RES-7)."
-        />
-        <NumberField
-          label="Presupuesto de nómina"
-          value={budget}
-          onChange={setBudget}
-          required
-          min={0}
-        />
+        <FormGrid columns={2}>
+          <FormItem>
+            <NumberField
+              label="Ventas del periodo"
+              value={sales}
+              onChange={setSales}
+              required
+              min={0}
+              hint="Un periodo sin ventas se informa como n/d en los resultados (RES-7)."
+            />
+          </FormItem>
+          <FormItem>
+            <NumberField
+              label="Presupuesto de nómina"
+              value={budget}
+              onChange={setBudget}
+              required
+              min={0}
+            />
+          </FormItem>
+        </FormGrid>
         {fieldError ? <FieldError role="alert">{fieldError}</FieldError> : null}
         <Feedback error={mutation.error} success={mutation.success} />
         <Button

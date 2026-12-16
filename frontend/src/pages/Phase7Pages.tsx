@@ -1,6 +1,8 @@
 import { Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from "@mui/material";
+import Box from "@mui/material/Box";
 import { getDocuments, getOnboardingOptions } from "../api/workspace";
 import { DataState, PageHeader, Section, useDomainData } from "../components/domain/DomainUI";
+import { StatusBadge } from "../components/ui/StatusBadge";
 import { DeactivateDocumentPanel, UploadDocumentPanel } from "../components/domain/DocumentPanels";
 import { BenefitsImportPanel, Slice2ImportPanel } from "../components/domain/ImportPanels";
 import { OnboardingPanel } from "../components/domain/OnboardingPanel";
@@ -43,8 +45,17 @@ export function ImportsPage() {
         title="Importaciones"
         description="Carga de archivos a las tablas de preparación de cada tubería. Ninguna importación escribe las tablas vivas ni lee datos de producción o archivos de Legacy/."
       />
-      <Slice2ImportPanel />
-      <BenefitsImportPanel />
+      <Box
+        sx={{
+          display: "grid",
+          gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" },
+          gap: 2.5,
+          alignItems: "start",
+        }}
+      >
+        <Slice2ImportPanel />
+        <BenefitsImportPanel />
+      </Box>
     </>
   );
 }
@@ -102,7 +113,12 @@ export function DocumentsPage() {
                     <TableCell>{row.contentType}</TableCell>
                     <TableCell>{formatBytes(row.sizeBytes)}</TableCell>
                     <TableCell>{formatDate(row.uploadedAtUtc)}</TableCell>
-                    <TableCell>{row.isActive ? "Activo" : "Inactivo"}</TableCell>
+                    <TableCell>
+                      <StatusBadge
+                        tone={row.isActive ? "success" : "neutral"}
+                        label={row.isActive ? "Activo" : "Inactivo"}
+                      />
+                    </TableCell>
                     <TableCell>
                       <a href={`/api/v1/catalogs/documents/${String(row.id)}/content`}>
                         Descargar {row.originalName}
@@ -115,8 +131,17 @@ export function DocumentsPage() {
           </TableContainer>
         </Section>
       ) : null}
-      <UploadDocumentPanel onChanged={reload} />
-      <DeactivateDocumentPanel documents={rows} onChanged={reload} />
+      <Box
+        sx={{
+          display: "grid",
+          gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" },
+          gap: 2.5,
+          alignItems: "start",
+        }}
+      >
+        <UploadDocumentPanel onChanged={reload} />
+        <DeactivateDocumentPanel documents={rows} onChanged={reload} />
+      </Box>
     </>
   );
 }

@@ -1,9 +1,8 @@
 import Button from "@mui/material/Button";
-import Card from "@mui/material/Card";
-import CardContent from "@mui/material/CardContent";
 import Typography from "@mui/material/Typography";
-import { Link as RouterLink, useNavigate } from "react-router";
+import { Link as RouterLink } from "react-router";
 
+import { EmptyState } from "../components/ui/EmptyState";
 import { useSession } from "../session/SessionContext";
 
 /**
@@ -13,11 +12,10 @@ import { useSession } from "../session/SessionContext";
  */
 export function AccessDeniedPage() {
   const { signOut } = useSession();
-  const navigate = useNavigate();
 
   async function leave() {
     await signOut();
-    navigate("/sesion", { replace: true });
+    window.location.assign("/sesion");
   }
 
   return (
@@ -31,25 +29,14 @@ export function AccessDeniedPage() {
       >
         Acceso denegado
       </Typography>
-      <Card>
-        <CardContent>
-          <Typography variant="body1" sx={{ mb: 1.5 }}>
-            Su sesión no tiene permisos para la sección solicitada. El servidor autoriza cada
-            operación con las políticas del rol y del tenant activos; esta pantalla no las
-            interpreta.
-          </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-            Si necesita esa sección, pida a un administrador del tenant que revise su rol. Si cree
-            que se trata de un error, cierre la sesión y vuelva a iniciarla.
-          </Typography>
-          <Button variant="outlined" component={RouterLink} to="/panel" sx={{ mr: 1.5, mb: 1 }}>
-            Volver al panel principal
-          </Button>
-          <Button variant="contained" onClick={() => void leave()} sx={{ mb: 1 }}>
-            Cerrar sesión
-          </Button>
-        </CardContent>
-      </Card>
+      <EmptyState
+        title="Acceso denegado"
+        hint="Su sesión no tiene permisos para la sección solicitada. El servidor autoriza cada operación con las políticas del rol y del tenant activos; esta pantalla no las interpreta. Si necesita esa sección, pida a un administrador del tenant que revise su rol."
+        action={{ label: "Cerrar sesión", onClick: () => void leave() }}
+      />
+      <Button variant="outlined" component={RouterLink} to="/panel" sx={{ mt: 1 }}>
+        Volver al panel principal
+      </Button>
     </section>
   );
 }

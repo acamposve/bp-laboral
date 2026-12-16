@@ -1,5 +1,5 @@
 import { Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from "@mui/material";
-import { Banner } from "../components/Status";
+import Box from "@mui/material/Box";
 import {
   DataState,
   PageHeader,
@@ -7,6 +7,9 @@ import {
   Section,
   useDomainData,
 } from "../components/domain/DomainUI";
+import { KpiRow } from "../components/ui/KpiRow";
+import { ReadOnlyBanner } from "../components/ui/ReadOnlyBanner";
+import { StatusBadge } from "../components/ui/StatusBadge";
 import {
   ResultInputsPanel,
   SalaryBandParametersPanel,
@@ -42,17 +45,8 @@ import {
 import { getIndicators } from "../api/indicators";
 import { getQuartiles } from "../api/quartiles";
 import type { SalaryBandRow } from "../api/domain";
-import { useSession } from "../session/SessionContext";
 import { money } from "../lib/format";
 import { pastelTokens } from "../theme/pastelTheme";
-
-function ReadOnlyBanner() {
-  const { session } = useSession();
-  if (!session?.tenant.isReadOnly) return null;
-  return (
-    <Banner tone="warn">Contexto de referencia: solo lectura. No se ofrecen mutaciones.</Banner>
-  );
-}
 
 function BandBar({ row }: { row: SalaryBandRow }) {
   const min = Number(row.monthlyMinimum);
@@ -84,12 +78,34 @@ function BandBar({ row }: { row: SalaryBandRow }) {
 
 export function OrganizationPage() {
   const { data, loading, error, reload } = useDomainData(getOrganization);
+  const allJobs = data?.flatMap((department) => department.jobs) ?? [];
   return (
     <section aria-labelledby="estructura-titulo">
       <PageHeader
         title="Estructura organizacional"
         description="Departamentos, cargos y línea de reporte del tenant activo."
       />
+      {data && data.length > 0 ? (
+        <KpiRow
+          items={[
+            {
+              label: "Departamentos",
+              value: data.length,
+              detail: `${data.filter((department) => department.isActive).length} activos`,
+            },
+            {
+              label: "Cargos",
+              value: allJobs.length,
+              detail: `${allJobs.filter((job) => job.isActive).length} activos`,
+            },
+            {
+              label: "Cargos valorados",
+              value: allJobs.filter((job) => job.score !== null && job.score !== undefined).length,
+              detail: "Con puntaje asignado",
+            },
+          ]}
+        />
+      ) : null}
       <ReadOnlyBanner />
       <DataState
         loading={loading}
@@ -133,7 +149,12 @@ export function OrganizationPage() {
                     <TableCell>{job.parentName ?? "—"}</TableCell>
                     <TableCell>{job.score ?? "—"}</TableCell>
                     <TableCell>{job.grade ?? "—"}</TableCell>
-                    <TableCell>{job.isActive ? "Activo" : "Inactivo"}</TableCell>
+                    <TableCell>
+                      <StatusBadge
+                        tone={job.isActive ? "success" : "neutral"}
+                        label={job.isActive ? "Activo" : "Inactivo"}
+                      />
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -142,12 +163,19 @@ export function OrganizationPage() {
         </Section>
       ))}
       {data && data.length > 0 ? (
-        <>
+        <Box
+          sx={{
+            display: "grid",
+            gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" },
+            gap: 2.5,
+            alignItems: "start",
+          }}
+        >
           <DepartmentPanel departments={data} onChanged={reload} />
           <JobPanel departments={data} onChanged={reload} />
           <JobUpdatePanel departments={data} onChanged={reload} />
           <DescriptionPanel departments={data} onChanged={reload} />
-        </>
+        </Box>
       ) : null}
     </section>
   );
@@ -155,12 +183,37 @@ export function OrganizationPage() {
 
 export function ValuationPage() {
   const { data, loading, error, reload } = useDomainData(getValuations);
+  const valued = data?.filter((row) => row.hasValuation) ?? [];
+  const stale = data?.filter((row) => row.isStale) ?? [];
   return (
     <section aria-labelledby="valoracion-titulo">
       <PageHeader
         title="Cargos y valoración"
         description="Puntaje canónico o directo, grado derivado, procedencia y marca de grado obsoleto."
       />
+      {data && data.length > 0 ? (
+        <KpiRow
+          items={[
+            {
+              label: "Cargos valorados",
+              value: valued.length,
+              detail: `${data.length} cargos en total`,
+            },
+            {
+              label: "Pendientes",
+              value: data.length - valued.length,
+              detail: "Sin valoración registrada",
+              tone: valued.length === data.length ? "neutral" : "warning",
+            },
+            {
+              label: "Grados obsoletos",
+              value: stale.length,
+              detail: "Recalculables contra la escala vigente",
+              tone: stale.length > 0 ? "error" : "neutral",
+            },
+          ]}
+        />
+      ) : null}
       <ReadOnlyBanner />
       <DataState
         loading={loading}
@@ -214,7 +267,12 @@ export function ValuationPage() {
                   <TableCell>{row.grade ?? "—"}</TableCell>
                   <TableCell>{row.provenance ?? "Sin valoración"}</TableCell>
                   <TableCell>
-                    {row.isStale ? "Grado obsoleto" : row.hasValuation ? "Vigente" : "Pendiente"}
+                    <StatusBadge
+                      tone={row.isStale ? "error" : row.hasValuation ? "success" : "warning"}
+                      label={
+                        row.isStale ? "Grado obsoleto" : row.hasValuation ? "Vigente" : "Pendiente"
+                      }
+                    />
                   </TableCell>
                 </TableRow>
               ))}
@@ -241,6 +299,15 @@ export function BandsPage() {
         title="Bandas salariales"
         description="Bandas BAN-1…BAN-7 por categoría, con mínimo, medio y máximo mensual/anual."
       />
+      {bands.length > 0 ? (
+        <KpiRow
+          items={bands.map((band) => ({
+            label: `Bandas · ${band.category === "Administrative" ? "administrativa" : "taller"}`,
+            value: band.rows.length,
+            detail: `Población ${band.population}`,
+          }))}
+        />
+      ) : null}
       <ReadOnlyBanner />
       <DataState loading={loading} error={error} empty={!loading && !error && bands.length === 0} />
       {bands.map((band) => (
@@ -293,9 +360,20 @@ export function BandsPage() {
           </TableContainer>
         </Section>
       ))}
-      {bands.map((band) => (
-        <SalaryBandParametersPanel key={band.category} band={band} onSaved={reload} />
-      ))}
+      {bands.length > 0 ? (
+        <Box
+          sx={{
+            display: "grid",
+            gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" },
+            gap: 2.5,
+            alignItems: "start",
+          }}
+        >
+          {bands.map((band) => (
+            <SalaryBandParametersPanel key={band.category} band={band} onSaved={reload} />
+          ))}
+        </Box>
+      ) : null}
     </section>
   );
 }
@@ -320,6 +398,9 @@ export function ResultsPage() {
       <PageHeader
         title="Resultados de compensación"
         description="Costo, diferencia y compa-ratio del periodo de nómina más reciente."
+        actions={
+          periodId ? <ExportCsvButton kind="results" periodId={periodId} /> : undefined
+        }
       />
       <ReadOnlyBanner />
       <DataState
@@ -329,10 +410,30 @@ export function ResultsPage() {
       />
       {result.data ? (
         <>
-          <p>
-            Periodo: <strong>{result.data.periodName}</strong> · costo total:{" "}
-            {money(result.data.totalCost)} · presupuesto: {money(result.data.budget)}
-          </p>
+          <KpiRow
+            items={[
+              {
+                label: "Periodo",
+                value: result.data.periodName,
+                detail: "Nómina más reciente",
+              },
+              {
+                label: "Costo total",
+                value: money(result.data.totalCost),
+                detail: "Costo anual del periodo",
+              },
+              {
+                label: "Presupuesto",
+                value: money(result.data.budget),
+                detail: "Presupuesto de nómina",
+              },
+              {
+                label: "Cargos en resultados",
+                value: result.data.rows.length,
+                detail: "Filas del periodo",
+              },
+            ]}
+          />
           <TableContainer sx={{ mb: 2 }}>
             <Table size="small">
               <caption>Resultados por cargo; diferencias y ratios se calculan en servidor.</caption>
@@ -388,7 +489,6 @@ export function ResultsPage() {
           </TableContainer>
           {indicators.data ? <IndicatorTable view={indicators.data} /> : null}
           {quartiles.data ? <QuartileTable view={quartiles.data} /> : null}
-          {periodId ? <ExportCsvButton kind="results" periodId={periodId} /> : null}
           {periodId ? (
             <ResultInputsPanel
               key={periodId}
@@ -440,12 +540,46 @@ export function OperationsPage() {
       })),
     };
   }, []);
+
+  // UI redesign phase 1b: the write panels live below the read tables, so the empty state offers
+  // a CTA that scrolls the creation panel into view and moves focus to it (a11y: focusable target).
+  const periodsPanelId = "alta-cierre-periodos";
+  const scrollToPeriodsPanel = () => {
+    document.getElementById(periodsPanelId)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
   return (
     <section aria-labelledby="operaciones-titulo">
       <PageHeader
         title="Periodos, nómina, beneficios y desempeño"
         description="Estado de los módulos operativos; todas las cifras y decisiones provienen del backend."
       />
+      {data ? (
+        <KpiRow
+          items={[
+            {
+              label: "Periodos abiertos",
+              value: data.allPeriods.filter((period) => period.status === "Open").length,
+              detail: `${data.allPeriods.length} periodos en total`,
+            },
+            {
+              label: "Entradas de nómina",
+              value: data.payroll.length,
+              detail: "Periodo más reciente",
+            },
+            {
+              label: "Beneficios",
+              value: data.benefits.length,
+              detail: `${data.levels.filter((level) => level.isActive).length} niveles activos`,
+            },
+            {
+              label: "Evaluaciones",
+              value: data.performance.length,
+              detail: `${data.evaluationPeriods.length} periodos de evaluación`,
+            },
+          ]}
+        />
+      ) : null}
       <ReadOnlyBanner />
       <DataState
         loading={loading}
@@ -455,6 +589,14 @@ export function OperationsPage() {
           !error &&
           (data?.payrollPeriods.length ?? 0) === 0 &&
           (data?.allPeriods.length ?? 0) === 0
+        }
+        emptyAction={
+          data
+            ? {
+                label: "Crear el primer periodo",
+                onClick: scrollToPeriodsPanel,
+              }
+            : undefined
         }
       />
       {data ? (
@@ -487,7 +629,12 @@ export function OperationsPage() {
                       </TableCell>
                       <TableCell>{period.startDate}</TableCell>
                       <TableCell>{period.endDate}</TableCell>
-                      <TableCell>{period.status === "Open" ? "Abierto" : "Cerrado"}</TableCell>
+                      <TableCell>
+                        <StatusBadge
+                          tone={period.status === "Open" ? "success" : "neutral"}
+                          label={period.status === "Open" ? "Abierto" : "Cerrado"}
+                        />
+                      </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>

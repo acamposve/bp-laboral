@@ -1,9 +1,13 @@
 import { Hint } from "../components/ui/Text";
 import { Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from "@mui/material";
+import Box from "@mui/material/Box";
 import { useState } from "react";
 
 import { Banner, Loading } from "../components/Status";
 import { DetailList } from "../components/ui/DetailList";
+import { KpiRow } from "../components/ui/KpiRow";
+import { ReadOnlyBanner } from "../components/ui/ReadOnlyBanner";
+import { StatusBadge } from "../components/ui/StatusBadge";
 import { DataState, PageHeader, Section, useDomainData } from "../components/domain/DomainUI";
 import { EmailChangePanel, PasswordChangePanel } from "../components/domain/AccountPanels";
 import {
@@ -113,16 +117,6 @@ function describePermission(permission: string): string {
   if (!verb || !subject)
     return "Permiso del catálogo del servidor; esta pantalla no lo interpreta.";
   return `${verb} ${subject}.`;
-}
-
-function ReadOnlyBanner() {
-  const { session } = useSession();
-  if (!isReadOnly(session)) return null;
-  return (
-    <Banner tone="warn">
-      Contexto de referencia: solo lectura. No se ofrecen mutaciones sobre esta sección.
-    </Banner>
-  );
 }
 
 function AccountSummary({ session }: { session: ApiSession }) {
@@ -264,8 +258,17 @@ export function AccountPage() {
           {profileLoading ? <Loading label="Cargando el perfil…" /> : null}
           {!profileLoading && profileError ? <Banner tone="error">{profileError}</Banner> : null}
           {profile ? <ProfileSummary profile={profile} /> : null}
-          <EmailChangePanel onChanged={handleProfileChanged} />
-          <PasswordChangePanel />
+          <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" },
+              gap: 2.5,
+              alignItems: "start",
+            }}
+          >
+            <EmailChangePanel onChanged={handleProfileChanged} />
+            <PasswordChangePanel />
+          </Box>
         </>
       ) : null}
     </>
@@ -282,6 +285,22 @@ export function CompanyPage() {
         title="Empresa"
         description="Datos de la empresa del tenant activo y sus escalas salariales; los valores provienen del servidor."
       />
+      {data ? (
+        <KpiRow
+          items={[
+            {
+              label: "Escalas salariales",
+              value: scales.length,
+              detail: "Categorías configuradas",
+            },
+            {
+              label: "Tramos totales",
+              value: scales.reduce((sum, scale) => sum + Number(scale.bandCount), 0),
+              detail: "Suma de bandas por categoría",
+            },
+          ]}
+        />
+      ) : null}
       <ReadOnlyBanner />
       <DataState loading={loading} error={error} empty={empty} />
       {empty ? <Hint>La empresa de este tenant todavía no está configurada.</Hint> : null}
@@ -347,10 +366,17 @@ export function CompanyPage() {
         </Section>
       ) : null}
       {data ? (
-        <>
+        <Box
+          sx={{
+            display: "grid",
+            gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" },
+            gap: 2.5,
+            alignItems: "start",
+          }}
+        >
           <CompanyNamePanel profile={data} onChanged={reload} />
           <CompanyScalePanel profile={data} onChanged={reload} />
-        </>
+        </Box>
       ) : null}
       <Hint>
         Limitación conocida: el alta de la empresa (onboarding) y la edición de sectores y productos
@@ -370,6 +396,27 @@ export function AdministrationPage() {
         title="Administración de usuarios"
         description="Usuarios del tenant activo con rol, estado y vigencia de prueba; los datos provienen del servidor."
       />
+      {rows.length > 0 ? (
+        <KpiRow
+          items={[
+            {
+              label: "Usuarios",
+              value: rows.length,
+              detail: `${rows.filter((user) => user.status === "Active").length} activos`,
+            },
+            {
+              label: "Activos",
+              value: rows.filter((user) => user.status === "Active").length,
+              detail: "Con acceso vigente",
+            },
+            {
+              label: "En prueba",
+              value: rows.filter((user) => user.isTrial).length,
+              detail: "Con vigencia de prueba",
+            },
+          ]}
+        />
+      ) : null}
       <DataState loading={loading} error={error} empty={!loading && !error && rows.length === 0} />
       {rows.length > 0 ? (
         <Section title="Usuarios del tenant">
@@ -405,7 +452,12 @@ export function AdministrationPage() {
                       {row.email}
                     </TableCell>
                     <TableCell>{label(ROLE_LABELS, row.role)}</TableCell>
-                    <TableCell>{label(STATUS_LABELS, row.status)}</TableCell>
+                    <TableCell>
+                      <StatusBadge
+                        tone={row.status === "Active" ? "success" : "neutral"}
+                        label={label(STATUS_LABELS, row.status)}
+                      />
+                    </TableCell>
                     <TableCell>{row.isTrial ? "Sí" : "No"}</TableCell>
                     <TableCell>{formatDate(row.trialEndsAtUtc)}</TableCell>
                   </TableRow>
@@ -446,6 +498,32 @@ export function CatalogsPage() {
         title="Catálogos y contenido"
         description="Catálogos compartidos de referencia, documentos, enlaces de interés y glosario del tenant activo."
       />
+      {data ? (
+        <KpiRow
+          items={[
+            {
+              label: "Catálogos compartidos",
+              value: data.catalogs.length,
+              detail: "Solo lectura",
+            },
+            {
+              label: "Documentos",
+              value: data.documents.length,
+              detail: `${data.documents.filter((entry) => entry.isActive).length} activos`,
+            },
+            {
+              label: "Enlaces de interés",
+              value: data.links.length,
+              detail: `${data.links.filter((link) => link.isActive).length} activos`,
+            },
+            {
+              label: "Glosario",
+              value: data.glossary.length,
+              detail: `${data.glossary.filter((entry) => entry.isActive).length} términos activos`,
+            },
+          ]}
+        />
+      ) : null}
       <DataState
         loading={loading}
         error={error}
@@ -517,7 +595,12 @@ export function CatalogsPage() {
                       <TableCell>{entry.contentType}</TableCell>
                       <TableCell>{formatBytes(entry.sizeBytes)}</TableCell>
                       <TableCell>{formatDate(entry.uploadedAtUtc)}</TableCell>
-                      <TableCell>{entry.isActive ? "Activo" : "Inactivo"}</TableCell>
+                      <TableCell>
+                        <StatusBadge
+                          tone={entry.isActive ? "success" : "neutral"}
+                          label={entry.isActive ? "Activo" : "Inactivo"}
+                        />
+                      </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -563,7 +646,12 @@ export function CatalogsPage() {
                             link.url
                           )}
                         </TableCell>
-                        <TableCell>{link.isActive ? "Activo" : "Inactivo"}</TableCell>
+                        <TableCell>
+                          <StatusBadge
+                            tone={link.isActive ? "success" : "neutral"}
+                            label={link.isActive ? "Activo" : "Inactivo"}
+                          />
+                        </TableCell>
                         <TableCell>{formatDate(link.updatedAt)}</TableCell>
                       </TableRow>
                     );
@@ -596,7 +684,12 @@ export function CatalogsPage() {
                         {entry.term}
                       </TableCell>
                       <TableCell>{entry.definition}</TableCell>
-                      <TableCell>{entry.isActive ? "Activo" : "Inactivo"}</TableCell>
+                      <TableCell>
+                        <StatusBadge
+                          tone={entry.isActive ? "success" : "neutral"}
+                          label={entry.isActive ? "Activo" : "Inactivo"}
+                        />
+                      </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>

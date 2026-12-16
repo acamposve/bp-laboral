@@ -1,8 +1,8 @@
-import Button from "@mui/material/Button";
-import Card from "@mui/material/Card";
-import CardContent from "@mui/material/CardContent";
+import Link from "@mui/material/Link";
 import Typography from "@mui/material/Typography";
 import { Link as RouterLink } from "react-router";
+
+import { EmptyState } from "../components/ui/EmptyState";
 
 /** 404 screen with a clear way back (WCAG 2.4.8 location / usability). */
 export function NotFoundPage() {
@@ -17,16 +17,14 @@ export function NotFoundPage() {
       >
         Página no encontrada
       </Typography>
-      <Card>
-        <CardContent>
-          <Typography variant="body1" sx={{ mb: 2 }}>
-            La dirección solicitada no existe en esta aplicación.
-          </Typography>
-          <Button variant="outlined" component={RouterLink} to="/panel">
-            Volver al panel principal
-          </Button>
-        </CardContent>
-      </Card>
+      <EmptyState
+        title="404"
+        hint="La dirección solicitada no existe en esta aplicación."
+        action={{ label: "Volver al panel principal", onClick: () => history.back() }}
+      />
+      <Link component={RouterLink} to="/panel" sx={{ display: "block", mt: 1 }}>
+        Volver al panel principal
+      </Link>
     </section>
   );
 }

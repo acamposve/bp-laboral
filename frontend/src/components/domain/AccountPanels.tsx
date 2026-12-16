@@ -1,10 +1,9 @@
-import { Button } from "../ui/Button";
 import { useState } from "react";
 
 import { changeAccountEmail, changeAccountPassword } from "../../api/commands";
 import type { AccountProfile } from "../../api/commands";
 import { useMutation } from "../../hooks/useMutation";
-import { Banner } from "../Status";
+import { MutationFeedback, SubmitButton as SharedSubmitButton } from "../ui/MutationFeedback";
 import { PasswordField, TextField } from "../forms/Fields";
 import { PanelCard } from "../ui/PanelCard";
 
@@ -35,20 +34,11 @@ function Panel({
 }
 
 function Feedback({ error, success }: { error: string | null; success: string | null }) {
-  return (
-    <>
-      {error ? <Banner tone="error">{error}</Banner> : null}
-      {success ? <Banner tone="info">{success}</Banner> : null}
-    </>
-  );
+  return <MutationFeedback error={error} success={success} />;
 }
 
 function SubmitButton({ pending, children }: { pending: boolean; children: ReactNode }) {
-  return (
-    <Button className="button" type="submit" disabled={pending} aria-busy={pending}>
-      {pending ? "Guardando…" : children}
-    </Button>
-  );
+  return <SharedSubmitButton pending={pending}>{children}</SharedSubmitButton>;
 }
 
 export function EmailChangePanel({
