@@ -67,14 +67,15 @@ describe("F5 band and result mutations", () => {
 
     const { container } = renderPage(<BandsPage />);
     await screen.findByText(/Categoría administrativa/);
+    await user.click(screen.getAllByRole("button", { name: "Editar parámetros" })[0]);
 
-    const minimumInputs = screen.getAllByLabelText(/Salario mínimo mensual/);
-    const annualInputs = screen.getAllByLabelText(/Salario mínimo anual/);
-    await user.clear(minimumInputs[0]);
-    await user.type(minimumInputs[0], "900");
-    await user.clear(annualInputs[0]);
-    await user.type(annualInputs[0], "10800");
-    await user.click(screen.getAllByRole("button", { name: "Guardar parámetros" })[0]);
+    const minimumInput = screen.getByLabelText(/Salario mínimo mensual/);
+    const annualInput = screen.getByLabelText(/Salario mínimo anual/);
+    await user.clear(minimumInput);
+    await user.type(minimumInput, "900");
+    await user.clear(annualInput);
+    await user.type(annualInput, "10800");
+    await user.click(screen.getByRole("button", { name: "Guardar parámetros" }));
 
     expect(await screen.findByText("Parámetros de bandas guardados.")).toBeInTheDocument();
     expect(csrf).toBe("synthetic-csrf-token");
@@ -91,9 +92,11 @@ describe("F5 band and result mutations", () => {
     expect((await runAxe(container)).violations).toEqual([]);
   });
 
-  it("marks the configured amount as required so a partial submit never leaves the browser", async () => {
+  it("marks the configured amount as required in the edit drawer", async () => {
+    const user = userEvent.setup();
     renderPage(<BandsPage />);
     await screen.findByText(/Categoría administrativa/);
+    await user.click(screen.getAllByRole("button", { name: "Editar parámetros" })[0]);
 
     // Native validation is the first gate; the panel's own field check is the second and only
     // runs when a value passes the browser but is not a decimal.
@@ -124,6 +127,7 @@ describe("F5 band and result mutations", () => {
 
     renderPage(<ResultsPage />);
     await screen.findByRole("table", { name: /Resultados por cargo/ });
+    await user.click(screen.getByRole("button", { name: "Editar ventas y presupuesto" }));
 
     const salesInput = screen.getByLabelText(/Ventas del periodo/);
     await user.clear(salesInput);
@@ -147,6 +151,7 @@ describe("F5 band and result mutations", () => {
 
     renderPage(<ResultsPage />);
     await screen.findByRole("table", { name: /Resultados por cargo/ });
+    await user.click(screen.getByRole("button", { name: "Editar ventas y presupuesto" }));
 
     await user.click(screen.getByRole("button", { name: "Guardar ventas y presupuesto" }));
 

@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { MemoryRouter } from "react-router";
@@ -229,6 +229,7 @@ describe("F7 staged imports", () => {
     });
 
     const { container } = renderPage(<ImportsPage />);
+    await user.click(screen.getByRole("tab", { name: /Beneficios/ }));
     const input = await screen.findByLabelText(/Archivo de beneficios/, { selector: "input" });
     await user.upload(
       input,
@@ -299,6 +300,7 @@ describe("F7 staged imports", () => {
     );
 
     const { container } = renderPage(<ImportsPage />);
+    await user.click(screen.getByRole("tab", { name: /Beneficios/ }));
     await screen.findByRole("button", { name: "Importar beneficios" });
     await user.click(screen.getByRole("button", { name: "Importar beneficios" }));
 
@@ -342,6 +344,7 @@ describe("F7 documents", () => {
     });
 
     const { container } = renderPage(<DocumentsPage />);
+    await user.click(await screen.findByRole("button", { name: "+ Subir documento" }));
     const input = await screen.findByLabelText(/Archivo del documento/, { selector: "input" });
     await user.upload(
       input,
@@ -374,10 +377,14 @@ describe("F7 documents", () => {
     );
 
     const { container } = renderPage(<DocumentsPage />);
-    await screen.findByRole("table", { name: /Documentos del tenant activo/ });
-    await user.selectOptions(screen.getByLabelText(/Documento a desactivar/), "200");
-    await user.click(screen.getByRole("button", { name: "Desactivar documento" }));
+    const table = await screen.findByRole("table", { name: /Documentos del tenant activo/ });
+    const row = within(table)
+      .getByRole("rowheader", { name: "documento-sintetico.pdf" })
+      .closest("tr");
+    await user.click(within(row as HTMLElement).getByRole("button", { name: "Desactivar" }));
+    await user.click(screen.getByRole("button", { name: "Confirmar desactivación" }));
 
+    await waitFor(() => expect(path).toBe("/api/v1/catalogs/documents/200/deactivate"));
     expect(await screen.findByText("Documento desactivado.")).toBeInTheDocument();
     expect(path).toBe("/api/v1/catalogs/documents/200/deactivate");
     expect(csrf).toBe("synthetic-csrf-token");
@@ -405,14 +412,11 @@ describe("F7 write authorization", () => {
     imports.unmount();
 
     const documents = renderPage(<DocumentsPage />);
-    const documentNotices = await documents.findAllByText(
-      /Las acciones de escritura están deshabilitadas/,
-    );
-    expect(documentNotices).toHaveLength(2);
+    await documents.findByText(/Contexto de referencia: solo lectura/);
     await documents.findByRole("table", { name: /Documentos del tenant activo/ });
-    expect(documents.queryByRole("button", { name: "Subir documento" })).not.toBeInTheDocument();
+    expect(documents.queryByRole("button", { name: "+ Subir documento" })).not.toBeInTheDocument();
     expect(
-      documents.queryByRole("button", { name: "Desactivar documento" }),
+      documents.queryByRole("button", { name: "Desactivar" }),
     ).not.toBeInTheDocument();
     expect((await runAxe(documents.container)).violations).toEqual([]);
   });

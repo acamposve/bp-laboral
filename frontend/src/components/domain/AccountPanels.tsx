@@ -3,7 +3,8 @@ import { useState } from "react";
 import { changeAccountEmail, changeAccountPassword } from "../../api/commands";
 import type { AccountProfile } from "../../api/commands";
 import { useMutation } from "../../hooks/useMutation";
-import { MutationFeedback, SubmitButton as SharedSubmitButton } from "../ui/MutationFeedback";
+import { FormDrawer } from "../ui/FormDrawer";
+import { Button } from "../ui/Button";
 import { PasswordField, TextField } from "../forms/Fields";
 import { PanelCard } from "../ui/PanelCard";
 
@@ -33,14 +34,6 @@ function Panel({
   );
 }
 
-function Feedback({ error, success }: { error: string | null; success: string | null }) {
-  return <MutationFeedback error={error} success={success} />;
-}
-
-function SubmitButton({ pending, children }: { pending: boolean; children: ReactNode }) {
-  return <SharedSubmitButton pending={pending}>{children}</SharedSubmitButton>;
-}
-
 export function EmailChangePanel({
   onChanged,
 }: {
@@ -48,10 +41,17 @@ export function EmailChangePanel({
   onChanged: (profile: AccountProfile) => void | Promise<void>;
 }) {
   const mutation = useMutation();
+  const [open, setOpen] = useState(false);
   const [currentPassword, setCurrentPassword] = useState("");
   const [email, setEmail] = useState("");
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [emailError, setEmailError] = useState<string | null>(null);
+
+  function close() {
+    setOpen(false);
+    setCurrentPassword("");
+    setPasswordError(null);
+  }
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -85,12 +85,25 @@ export function EmailChangePanel({
   }
 
   return (
-    <Panel
-      title="Cambio de correo electrónico"
-      description="El correo es la identidad visible de la cuenta. El servidor comprueba la contraseña actual, el formato del correo y que no esté ya asociado a otra cuenta; esta pantalla solo envía los valores."
-    >
-      <Feedback error={mutation.error} success={mutation.success} />
-      <form onSubmit={(event) => void submit(event)} noValidate>
+    <>
+      <Panel
+        title="Cambio de correo electrónico"
+        description="El correo es la identidad visible de la cuenta. El servidor comprueba la contraseña actual, el formato del correo y que no esté ya asociado a otra cuenta; esta pantalla solo envía los valores."
+      >
+        <Button className="button" type="button" onClick={() => setOpen(true)}>
+          Cambiar correo
+        </Button>
+      </Panel>
+      <FormDrawer
+        open={open}
+        title="Cambio de correo electrónico"
+        onClose={close}
+        onSubmit={(event) => void submit(event)}
+        pending={mutation.pending}
+        saveLabel="Cambiar correo"
+        error={mutation.error}
+        success={mutation.success}
+      >
         <PasswordField
           label="Contraseña actual"
           hint="Se comprueba en el servidor y no se muestra ni se guarda en el navegador."
@@ -113,19 +126,30 @@ export function EmailChangePanel({
           error={emailError ?? undefined}
           disabled={mutation.pending}
         />
-        <SubmitButton pending={mutation.pending}>Cambiar correo</SubmitButton>
-      </form>
-    </Panel>
+      </FormDrawer>
+    </>
   );
 }
 
 export function PasswordChangePanel() {
   const mutation = useMutation();
+  const [open, setOpen] = useState(false);
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [repeatPassword, setRepeatPassword] = useState("");
+  const [currentError, setCurrentError] = useState<string | null>(null);
   const [newError, setNewError] = useState<string | null>(null);
   const [repeatError, setRepeatError] = useState<string | null>(null);
+
+  function close() {
+    setOpen(false);
+    setCurrentPassword("");
+    setNewPassword("");
+    setRepeatPassword("");
+    setCurrentError(null);
+    setNewError(null);
+    setRepeatError(null);
+  }
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -133,6 +157,12 @@ export function PasswordChangePanel() {
     // robustness policy is never duplicated here; the server decides it and answers `weak_password`
     // or `same_password`, which the shared banner shows translated.
     let invalid = false;
+    if (currentPassword.length === 0) {
+      setCurrentError("Escriba su contraseña actual.");
+      invalid = true;
+    } else {
+      setCurrentError(null);
+    }
     if (newPassword.length === 0) {
       setNewError("Escriba la contraseña nueva.");
       invalid = true;
@@ -162,12 +192,25 @@ export function PasswordChangePanel() {
   }
 
   return (
-    <Panel
-      title="Cambio de contraseña"
-      description="La contraseña nueva debe ser distinta de la actual y cumplir la política del servidor. Esta pantalla solo comprueba que los dos campos coinciden y no están vacíos."
-    >
-      <Feedback error={mutation.error} success={mutation.success} />
-      <form onSubmit={(event) => void submit(event)} noValidate>
+    <>
+      <Panel
+        title="Cambio de contraseña"
+        description="La contraseña nueva debe ser distinta de la actual y cumplir la política del servidor. Esta pantalla solo comprueba que los dos campos coinciden y no están vacíos."
+      >
+        <Button className="button" type="button" onClick={() => setOpen(true)}>
+          Cambiar contraseña
+        </Button>
+      </Panel>
+      <FormDrawer
+        open={open}
+        title="Cambio de contraseña"
+        onClose={close}
+        onSubmit={(event) => void submit(event)}
+        pending={mutation.pending}
+        saveLabel="Cambiar contraseña"
+        error={mutation.error}
+        success={mutation.success}
+      >
         <PasswordField
           label="Contraseña actual"
           hint="Se comprueba en el servidor y no se muestra ni se guarda en el navegador."
@@ -175,6 +218,7 @@ export function PasswordChangePanel() {
           value={currentPassword}
           onChange={setCurrentPassword}
           required
+          error={currentError ?? undefined}
           disabled={mutation.pending}
         />
         <PasswordField
@@ -197,8 +241,7 @@ export function PasswordChangePanel() {
           error={repeatError ?? undefined}
           disabled={mutation.pending}
         />
-        <SubmitButton pending={mutation.pending}>Cambiar contraseña</SubmitButton>
-      </form>
-    </Panel>
+      </FormDrawer>
+    </>
   );
 }

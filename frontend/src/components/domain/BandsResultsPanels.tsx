@@ -6,7 +6,7 @@ import { saveResultInputs, saveSalaryBandParameters } from "../../api/commands";
 import type { CompensationResult, SalaryBand } from "../../api/domain";
 import { useMutation } from "../../hooks/useMutation";
 import { FormGrid, FormItem } from "../ui/FormGrid";
-import { MutationFeedback } from "../ui/MutationFeedback";
+import { FormDrawer } from "../ui/FormDrawer";
 import { NumberField, parseDecimalInput } from "../forms/Fields";
 
 import { WritePanel } from "./Mutations";
@@ -71,10 +71,6 @@ export function percentInputToFraction(value: string): string | null {
   return shifted === "" ? null : shifted;
 }
 
-function Feedback({ error, success }: { error: string | null; success: string | null }) {
-  return <MutationFeedback error={error} success={success} />;
-}
-
 export function SalaryBandParametersPanel({
   band,
   onSaved,
@@ -83,6 +79,7 @@ export function SalaryBandParametersPanel({
   onSaved: (updated: SalaryBand) => void;
 }) {
   const mutation = useMutation();
+  const [open, setOpen] = useState(false);
   const [amounts, setAmounts] = useState<Record<AmountKey, string>>({
     minimumSalary: String(band.minimumSalary),
     annualMinimumSalary: String(band.annualMinimumSalary),
@@ -137,12 +134,26 @@ export function SalaryBandParametersPanel({
   }
 
   return (
-    <WritePanel
-      title={`Parámetros de bandas · ${isWorkshop ? "taller" : "administrativa"}`}
-      description="BAN-4…BAN-7: los parámetros se guardan por categoría y el servidor recalcula todas las bandas. Los porcentajes se convierten a su tasa equivalente y el resultado se vuelve a leer del servidor."
-      permission="SalaryBands.Manage"
-    >
-      <form onSubmit={(event) => void submit(event)}>
+    <>
+      <WritePanel
+        title={`Parámetros de bandas · ${isWorkshop ? "taller" : "administrativa"}`}
+        description="BAN-4…BAN-7: los parámetros se guardan por categoría y el servidor recalcula todas las bandas. Los porcentajes se convierten a su tasa equivalente y el resultado se vuelve a leer del servidor."
+        permission="SalaryBands.Manage"
+      >
+        <Button className="button" type="button" onClick={() => setOpen(true)}>
+          Editar parámetros
+        </Button>
+      </WritePanel>
+      <FormDrawer
+        open={open}
+        title={`Parámetros de bandas · ${isWorkshop ? "taller" : "administrativa"}`}
+        onClose={() => setOpen(false)}
+        onSubmit={(event) => void submit(event)}
+        pending={mutation.pending}
+        saveLabel="Guardar parámetros"
+        error={mutation.error}
+        success={mutation.success}
+      >
         <FormGrid columns={2}>
           <FormItem>
             <NumberField
@@ -179,17 +190,8 @@ export function SalaryBandParametersPanel({
           ))}
         </FormGrid>
         {fieldError ? <FieldError role="alert">{fieldError}</FieldError> : null}
-        <Feedback error={mutation.error} success={mutation.success} />
-        <Button
-          className="button"
-          type="submit"
-          disabled={mutation.pending}
-          aria-busy={mutation.pending}
-        >
-          {mutation.pending ? "Guardando…" : "Guardar parámetros"}
-        </Button>
-      </form>
-    </WritePanel>
+      </FormDrawer>
+    </>
   );
 }
 
@@ -203,6 +205,7 @@ export function ResultInputsPanel({
   onSaved: (updated: CompensationResult) => void;
 }) {
   const mutation = useMutation();
+  const [open, setOpen] = useState(false);
   const [sales, setSales] = useState(result.sales === null ? "" : String(result.sales));
   const [budget, setBudget] = useState(result.budget === null ? "" : String(result.budget));
   const [fieldError, setFieldError] = useState<string | null>(null);
@@ -225,12 +228,26 @@ export function ResultInputsPanel({
   }
 
   return (
-    <WritePanel
-      title="Ventas y presupuesto del periodo"
-      description="RES-5/RES-7: sólo se configuran las ventas y el presupuesto. Las diferencias, el compa-ratio y los rangos los calcula el servidor y vuelven en la misma vista de resultados."
-      permission="Results.Manage"
-    >
-      <form onSubmit={(event) => void submit(event)}>
+    <>
+      <WritePanel
+        title="Ventas y presupuesto del periodo"
+        description="RES-5/RES-7: sólo se configuran las ventas y el presupuesto. Las diferencias, el compa-ratio y los rangos los calcula el servidor y vuelven en la misma vista de resultados."
+        permission="Results.Manage"
+      >
+        <Button className="button" type="button" onClick={() => setOpen(true)}>
+          Editar ventas y presupuesto
+        </Button>
+      </WritePanel>
+      <FormDrawer
+        open={open}
+        title="Ventas y presupuesto del periodo"
+        onClose={() => setOpen(false)}
+        onSubmit={(event) => void submit(event)}
+        pending={mutation.pending}
+        saveLabel="Guardar ventas y presupuesto"
+        error={mutation.error}
+        success={mutation.success}
+      >
         <FormGrid columns={2}>
           <FormItem>
             <NumberField
@@ -253,16 +270,7 @@ export function ResultInputsPanel({
           </FormItem>
         </FormGrid>
         {fieldError ? <FieldError role="alert">{fieldError}</FieldError> : null}
-        <Feedback error={mutation.error} success={mutation.success} />
-        <Button
-          className="button"
-          type="submit"
-          disabled={mutation.pending}
-          aria-busy={mutation.pending}
-        >
-          {mutation.pending ? "Guardando…" : "Guardar ventas y presupuesto"}
-        </Button>
-      </form>
-    </WritePanel>
+      </FormDrawer>
+    </>
   );
 }

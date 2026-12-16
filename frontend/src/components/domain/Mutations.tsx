@@ -25,8 +25,8 @@ import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 
 import { Banner } from "../Status";
-import { AlertBanner } from "../ui/AlertBanner";
 import { FormGrid, FormItem } from "../ui/FormGrid";
+import { FormDrawer } from "../ui/FormDrawer";
 import { MutationFeedback, SubmitButton as SharedSubmitButton } from "../ui/MutationFeedback";
 import {
   CheckboxField,
@@ -107,16 +107,14 @@ export function jobOptions(
 // ---------------------------------------------------------------- departments
 
 export function DepartmentPanel({
-  departments,
   onChanged,
 }: {
-  departments: OrganizationDepartment[];
   onChanged: () => void;
 }) {
   const mutation = useMutation();
+  const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [category, setCategory] = useState("1");
-  const [target, setTarget] = useState("");
   const [nameError, setNameError] = useState<string | null>(null);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
@@ -136,90 +134,52 @@ export function DepartmentPanel({
     }
   }
 
-  async function deactivate() {
-    const id = parseIntInput(target);
-    if (id === null) return;
-    const result = await mutation.run(() => deactivateDepartment(id), "Departamento desactivado.");
-    if (result) {
-      setTarget("");
-      onChanged();
-    }
-  }
-
   return (
-    <WritePanel
-      title="Alta de departamentos"
-      description="Alta y desactivación de departamentos del tenant activo. La categoría es inmutable después del alta."
-      permission="Departments.Manage"
-    >
-      <Feedback error={mutation.error} success={mutation.success} />
-      <Box
-        sx={{
-          display: "grid",
-          gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" },
-          gap: 3,
-          alignItems: "start",
-        }}
+    <>
+      <WritePanel
+        title="Alta de departamentos"
+        description="La categoría queda inmutable después del alta."
+        permission="Departments.Manage"
       >
-        <Box component="form" onSubmit={submit} noValidate>
-          <FormGrid columns={2}>
-            <FormItem span={2}>
-              <TextField
-                label="Nombre del departamento"
-                value={name}
-                onChange={setName}
-                required
-                maxLength={200}
-                error={nameError ?? undefined}
-                disabled={mutation.pending}
-              />
-            </FormItem>
-            <FormItem span={2}>
-              <SelectField
-                label="Categoría"
-                value={category}
-                onChange={setCategory}
-                options={CATEGORY_OPTIONS}
-                required
-                disabled={mutation.pending}
-              />
-            </FormItem>
-          </FormGrid>
-          <SubmitButton pending={mutation.pending}>Crear departamento</SubmitButton>
-        </Box>
-        <Box
-          component="form"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void deactivate();
-          }}
-        >
-          <AlertBanner tone="warn">
-            Desactivar no borra el departamento: conserva su historial de cargos y valoraciones.
-          </AlertBanner>
-          <SelectField
-            label="Desactivar departamento"
-            value={target}
-            onChange={setTarget}
-            options={[
-              { value: "", label: "Seleccione un departamento" },
-              ...departments.map((department) => ({
-                value: String(department.id),
-                label: department.name,
-              })),
-            ]}
-            disabled={mutation.pending || departments.length === 0}
-          />
-          <Button
-            className="button button-secondary"
-            type="submit"
-            disabled={mutation.pending || target === ""}
-          >
-            Desactivar
-          </Button>
-        </Box>
-      </Box>
-    </WritePanel>
+        <Button className="button" type="button" onClick={() => setOpen(true)}>
+          + Nuevo departamento
+        </Button>
+      </WritePanel>
+      <FormDrawer
+        open={open}
+        title="Nuevo departamento"
+        onClose={() => setOpen(false)}
+        onSubmit={(event) => void submit(event)}
+        pending={mutation.pending}
+        saveLabel="Crear departamento"
+        error={mutation.error}
+        success={mutation.success}
+      >
+        <FormGrid columns={2}>
+          <FormItem span={2}>
+            <TextField
+              label="Nombre del departamento"
+              value={name}
+              onChange={setName}
+              required
+              maxLength={200}
+              error={nameError ?? undefined}
+              disabled={mutation.pending}
+            />
+          </FormItem>
+          <FormItem span={2}>
+            <SelectField
+              label="Categoría"
+              value={category}
+              onChange={setCategory}
+              options={CATEGORY_OPTIONS}
+              required
+              disabled={mutation.pending}
+            />
+          </FormItem>
+        </FormGrid>
+      </FormDrawer>
+    </>
   );
 }
 
@@ -233,6 +193,7 @@ export function JobPanel({
   onChanged: () => void;
 }) {
   const mutation = useMutation();
+  const [open, setOpen] = useState(false);
   const [departmentId, setDepartmentId] = useState("");
   const [name, setName] = useState("");
   const [score, setScore] = useState("");
@@ -240,7 +201,6 @@ export function JobPanel({
   const [errors, setErrors] = useState<{ departmentId?: string; name?: string; score?: string }>(
     {},
   );
-  const [target, setTarget] = useState("");
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -271,113 +231,258 @@ export function JobPanel({
     }
   }
 
+  return (
+    <>
+      <WritePanel
+        title="Alta de cargos"
+        description="El grado canónico se deriva en el servidor (D-02); el grado escrito aquí es solo procedencia."
+        permission="Jobs.Manage"
+      >
+        <Button className="button" type="button" onClick={() => setOpen(true)}>
+          + Nuevo cargo
+        </Button>
+      </WritePanel>
+      <FormDrawer
+        open={open}
+        title="Nuevo cargo"
+        onClose={() => setOpen(false)}
+        onSubmit={(event) => void submit(event)}
+        pending={mutation.pending}
+        saveLabel="Crear cargo"
+        error={mutation.error}
+        success={mutation.success}
+      >
+        <FormGrid columns={2}>
+          <FormItem span={2}>
+            <SelectField
+              label="Departamento"
+              value={departmentId}
+              onChange={setDepartmentId}
+              options={[
+                { value: "", label: "Seleccione un departamento" },
+                ...departments.map((department) => ({
+                  value: String(department.id),
+                  label: department.name,
+                })),
+              ]}
+              required
+              error={errors.departmentId}
+              disabled={mutation.pending || departments.length === 0}
+            />
+          </FormItem>
+          <FormItem span={2}>
+            <TextField
+              label="Nombre del cargo"
+              value={name}
+              onChange={setName}
+              required
+              maxLength={200}
+              error={errors.name}
+              disabled={mutation.pending}
+            />
+          </FormItem>
+          <FormItem>
+            <NumberField
+              label="Puntaje (opcional)"
+              hint="Entero entre 0 y 1000."
+              value={score}
+              onChange={setScore}
+              min={0}
+              max={1000}
+              step="1"
+              error={errors.score}
+              disabled={mutation.pending}
+            />
+          </FormItem>
+          <FormItem>
+            <TextField
+              label="Grado de procedencia (opcional)"
+              value={grade}
+              onChange={setGrade}
+              maxLength={50}
+              disabled={mutation.pending}
+            />
+          </FormItem>
+        </FormGrid>
+      </FormDrawer>
+    </>
+  );
+}
+
+export function DepartmentRowActions({
+  department,
+  onChanged,
+}: {
+  department: OrganizationDepartment;
+  onChanged: () => void;
+}) {
+  const mutation = useMutation();
+  const { session } = useSession();
+
   async function deactivate() {
-    const id = parseIntInput(target);
-    if (id === null) return;
-    const result = await mutation.run(() => deactivateJob(id), "Cargo desactivado.");
-    if (result) {
-      setTarget("");
-      onChanged();
+    const result = await mutation.run(
+      () => deactivateDepartment(Number(department.id)),
+      "Departamento desactivado.",
+    );
+    if (result) onChanged();
+  }
+
+  if (!canWrite(session, "Departments.Manage")) return null;
+  return (
+    <Box sx={{ display: "flex", gap: 1, alignItems: "center", flexWrap: "wrap" }}>
+      {department.isActive ? (
+        <Button
+          className="button button-secondary"
+          type="button"
+          disabled={mutation.pending}
+          aria-busy={mutation.pending}
+          onClick={() => void deactivate()}
+        >
+          Desactivar
+        </Button>
+      ) : null}
+      <Feedback error={mutation.error} success={mutation.success} />
+    </Box>
+  );
+}
+
+export function JobRowActions({
+  job,
+  departments,
+  onChanged,
+}: {
+  job: OrganizationDepartment["jobs"][number];
+  departments: OrganizationDepartment[];
+  onChanged: () => void;
+}) {
+  const mutation = useMutation();
+  const { session } = useSession();
+  const [mode, setMode] = useState<"edit" | "report" | null>(null);
+  const [name, setName] = useState(job.name);
+  const [score, setScore] = useState(job.score === null ? "" : String(job.score));
+  const [parent, setParent] = useState(
+    job.parentJobId === null ? "" : String(job.parentJobId),
+  );
+  const [fieldError, setFieldError] = useState<string | null>(null);
+  const allowed = canWrite(session, "Jobs.Manage");
+
+  function open(modeToOpen: "edit" | "report") {
+    setName(job.name);
+    setScore(job.score === null ? "" : String(job.score));
+    setParent(job.parentJobId === null ? "" : String(job.parentJobId));
+    setFieldError(null);
+    setMode(modeToOpen);
+  }
+
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (mode === "edit") {
+      const parsedScore = score.trim() === "" ? undefined : parseIntInput(score);
+      if (score.trim() !== "" && parsedScore === null) {
+        setFieldError("El puntaje debe ser un número entero.");
+        return;
+      }
+      const updated = await mutation.run(
+        () =>
+          updateJob(Number(job.id), {
+            name: name.trim() === "" ? undefined : name.trim(),
+            score: parsedScore,
+          }),
+        "Cargo actualizado.",
+      );
+      if (updated) onChanged();
+      return;
+    }
+
+    if (mode === "report") {
+      const parentId = parent === "" ? null : parseIntInput(parent);
+      if (parent !== "" && parentId === null) {
+        setFieldError("Seleccione un cargo superior válido.");
+        return;
+      }
+      const updated = await mutation.run(
+        () => assignReportingLine(Number(job.id), parentId),
+        "Línea de reporte actualizada.",
+      );
+      if (updated) onChanged();
     }
   }
 
+  async function deactivate() {
+    const result = await mutation.run(() => deactivateJob(Number(job.id)), "Cargo desactivado.");
+    if (result) onChanged();
+  }
+
+  if (!allowed) return null;
   return (
-    <WritePanel
-      title="Alta de cargos"
-      description="Alta y desactivación de cargos. El grado canónico se deriva en el servidor (D-02); el grado escrito aquí es solo procedencia."
-      permission="Jobs.Manage"
-    >
-      <Feedback error={mutation.error} success={mutation.success} />
-      <Box
-        sx={{
-          display: "grid",
-          gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" },
-          gap: 3,
-          alignItems: "start",
-        }}
+    <>
+      <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
+        <Button className="button button-secondary" type="button" onClick={() => open("edit")}>
+          Editar
+        </Button>
+        {job.isActive ? (
+          <Button
+            className="button button-secondary"
+            type="button"
+            disabled={mutation.pending}
+            onClick={() => void deactivate()}
+          >
+            Desactivar
+          </Button>
+        ) : null}
+        <Button className="button button-secondary" type="button" onClick={() => open("report")}>
+          Línea de reporte
+        </Button>
+      </Box>
+      <FormDrawer
+        open={mode !== null}
+        title={mode === "report" ? `Línea de reporte · ${job.name}` : `Editar cargo · ${job.name}`}
+        onClose={() => setMode(null)}
+        onSubmit={(event) => void submit(event)}
+        pending={mutation.pending}
+        error={mutation.error}
+        success={mutation.success}
       >
-        <Box component="form" onSubmit={submit} noValidate>
+        {mode === "edit" ? (
           <FormGrid columns={2}>
-            <FormItem span={2}>
-              <SelectField
-                label="Departamento"
-                value={departmentId}
-                onChange={setDepartmentId}
-                options={[
-                  { value: "", label: "Seleccione un departamento" },
-                  ...departments.map((department) => ({
-                    value: String(department.id),
-                    label: department.name,
-                  })),
-                ]}
-                required
-                error={errors.departmentId}
-                disabled={mutation.pending || departments.length === 0}
-              />
-            </FormItem>
             <FormItem span={2}>
               <TextField
                 label="Nombre del cargo"
                 value={name}
                 onChange={setName}
-                required
                 maxLength={200}
-                error={errors.name}
                 disabled={mutation.pending}
               />
             </FormItem>
             <FormItem>
               <NumberField
-                label="Puntaje (opcional)"
-                hint="Entero entre 0 y 1000."
+                label="Puntaje"
                 value={score}
                 onChange={setScore}
                 min={0}
                 max={1000}
                 step="1"
-                error={errors.score}
-                disabled={mutation.pending}
-              />
-            </FormItem>
-            <FormItem>
-              <TextField
-                label="Grado de procedencia (opcional)"
-                value={grade}
-                onChange={setGrade}
-                maxLength={50}
+                error={fieldError ?? undefined}
                 disabled={mutation.pending}
               />
             </FormItem>
           </FormGrid>
-          <SubmitButton pending={mutation.pending}>Crear cargo</SubmitButton>
-        </Box>
-        <Box
-          component="form"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void deactivate();
-          }}
-        >
-          <AlertBanner tone="warn">
-            Desactivar no borra el cargo: conserva su historial en valoraciones y nómina.
-          </AlertBanner>
+        ) : (
           <SelectField
-            label="Desactivar cargo"
-            value={target}
-            onChange={setTarget}
-            options={[{ value: "", label: "Seleccione un cargo" }, ...jobOptions(departments)]}
+            label="Cargo superior"
+            hint="Deje «Sin cargo superior» para dejar el cargo en la raíz."
+            value={parent}
+            onChange={setParent}
+            options={[
+              { value: "", label: "Sin cargo superior" },
+              ...jobOptions(departments).filter((option) => option.value !== String(job.id)),
+            ]}
             disabled={mutation.pending}
+            error={fieldError ?? undefined}
           />
-          <Button
-            className="button button-secondary"
-            type="submit"
-            disabled={mutation.pending || target === ""}
-          >
-            Desactivar
-          </Button>
-        </Box>
-      </Box>
-    </WritePanel>
+        )}
+      </FormDrawer>
+    </>
   );
 }
 
@@ -386,12 +491,16 @@ export function JobPanel({
 export function DescriptionPanel({
   departments,
   onChanged,
+  initialJobId = "",
 }: {
   departments: OrganizationDepartment[];
   onChanged: () => void;
+  initialJobId?: string;
 }) {
   const mutation = useMutation();
-  const [jobId, setJobId] = useState("");
+  const { session } = useSession();
+  const [open, setOpen] = useState(false);
+  const [jobId, setJobId] = useState(initialJobId);
   const [section, setSection] = useState("1");
   const [items, setItems] = useState("");
   const [linesError, setLinesError] = useState<string | null>(null);
@@ -436,20 +545,28 @@ export function DescriptionPanel({
   }
 
   return (
-    <WritePanel
-      title="Descripciones de cargo"
-      description="Cada sección se reemplaza de forma atómica. El estado borrador/completo es explícito y nunca se deduce."
-      permission="Jobs.Manage"
-    >
-      <Feedback error={mutation.error} success={mutation.success} />
-      <Box component="form" onSubmit={submit} noValidate>
+    <>
+      {canWrite(session, "Jobs.Manage") ? (
+        <Button className="button button-secondary" type="button" onClick={() => setOpen(true)}>
+          Editar descripción
+        </Button>
+      ) : null}
+      <FormDrawer
+        open={open}
+        title="Descripción de cargo"
+        onClose={() => setOpen(false)}
+        onSubmit={(event) => void submit(event)}
+        pending={mutation.pending}
+        error={mutation.error}
+        success={mutation.success}
+      >
         <SelectField
           label="Cargo"
           value={jobId}
           onChange={setJobId}
           options={[{ value: "", label: "Seleccione un cargo" }, ...jobOptions(departments)]}
           required
-          disabled={mutation.pending}
+          disabled={mutation.pending || initialJobId !== ""}
         />
         <SelectField
           label="Sección"
@@ -469,27 +586,26 @@ export function DescriptionPanel({
           disabled={mutation.pending}
           onChange={setItems}
         />
-        <SubmitButton pending={mutation.pending}>Guardar sección</SubmitButton>
-      </Box>
-      <Box sx={{ mt: 2 }}>
-        <Button
-          className="button button-secondary"
-          type="button"
-          disabled={mutation.pending || jobId === ""}
-          onClick={() => void setStatus("complete")}
-        >
-          Marcar completa
-        </Button>{" "}
-        <Button
-          className="button button-secondary"
-          type="button"
-          disabled={mutation.pending || jobId === ""}
-          onClick={() => void setStatus("draft")}
-        >
-          Volver a borrador
-        </Button>
-      </Box>
-    </WritePanel>
+        <Box sx={{ mt: 2, display: "flex", gap: 1, flexWrap: "wrap" }}>
+          <Button
+            className="button button-secondary"
+            type="button"
+            disabled={mutation.pending || jobId === ""}
+            onClick={() => void setStatus("complete")}
+          >
+            Marcar completa
+          </Button>
+          <Button
+            className="button button-secondary"
+            type="button"
+            disabled={mutation.pending || jobId === ""}
+            onClick={() => void setStatus("draft")}
+          >
+            Volver a borrador
+          </Button>
+        </Box>
+      </FormDrawer>
+    </>
   );
 }
 
@@ -746,6 +862,215 @@ export function ValuationPanel({
         </Button>
       </Box>
     </WritePanel>
+  );
+}
+
+export function ValuationRowActions({
+  row,
+  onChanged,
+}: {
+  row: ValuationRow;
+  onChanged: () => void;
+}) {
+  const mutation = useMutation();
+  const { session } = useSession();
+  const [mode, setMode] = useState<"value" | "recalculate" | null>(null);
+  const [method, setMethod] = useState<"direct" | "factors">("direct");
+  const [score, setScore] = useState(row.score === null ? "" : String(row.score));
+  const [acreditacion, setAcreditacion] = useState(false);
+  const [factorNames, setFactorNames] = useState<string[]>([]);
+  const [factorValues, setFactorValues] = useState<Record<string, string>>({});
+  const [fieldError, setFieldError] = useState<string | null>(null);
+  const [factorsLoading, setFactorsLoading] = useState(false);
+  const allowed = canWrite(session, "Valuation.Manage");
+
+  async function selectMethod(value: string) {
+    setMethod(value === "factors" ? "factors" : "direct");
+    setFieldError(null);
+    if (value !== "factors") return;
+    setFactorsLoading(true);
+    try {
+      const names = await getValuationFactors(row.category === "Workshop" ? 2 : 1);
+      setFactorNames(names);
+      setFactorValues(Object.fromEntries(names.map((name) => [name, ""])));
+    } catch (cause) {
+      setFieldError(cause instanceof Error ? cause.message : "No se pudieron cargar los factores.");
+    } finally {
+      setFactorsLoading(false);
+    }
+  }
+
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (factorsLoading) return;
+    if (mode === "recalculate") {
+      if (row.valuationId === null || row.valuationId === undefined) return;
+      const updated = await mutation.run(
+        () => recalculateValuationGrade(Number(row.valuationId)),
+        "Grado recalculado contra la escala vigente.",
+      );
+      if (updated) onChanged();
+      return;
+    }
+
+    if (method === "direct") {
+      const parsedScore = parseIntInput(score);
+      if (parsedScore === null || parsedScore < 0 || parsedScore > 1000) {
+        setFieldError("El puntaje debe ser un número entero entre 0 y 1000.");
+        return;
+      }
+      setFieldError(null);
+      const updated = await mutation.run(
+        () => saveDirectValuation(Number(row.jobRoleId), { score: parsedScore, acreditacion }),
+        "Valoración directa guardada; el grado lo derivó el servidor.",
+      );
+      if (updated) onChanged();
+      return;
+    }
+
+    if (factorNames.length === 0) {
+      setFieldError("No hay factores cargados para esta categoría.");
+      return;
+    }
+
+    const factors: Record<string, number | null> = {};
+    for (const name of factorNames) {
+      const raw = factorValues[name] ?? "";
+      const parsed = raw.trim() === "" ? null : parseIntInput(raw);
+      if (raw.trim() !== "" && (parsed === null || parsed < 0 || parsed > 100)) {
+        setFieldError(`El factor «${name}» debe ser un entero entre 0 y 100.`);
+        return;
+      }
+      factors[name] = parsed;
+    }
+    setFieldError(null);
+    const updated = await mutation.run(
+      () => saveDetailedValuation(Number(row.jobRoleId), { factors, acreditacion }),
+      "Valoración detallada guardada con el puntaje canónico del servidor.",
+    );
+    if (updated) onChanged();
+  }
+
+  if (!allowed) return null;
+  return (
+    <>
+      <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
+        <Button
+          className="button button-secondary"
+          type="button"
+          onClick={() => {
+            setScore(row.score === null ? "" : String(row.score));
+            setMethod("direct");
+            setFactorNames([]);
+            setFieldError(null);
+            setMode("value");
+          }}
+        >
+          Valorar
+        </Button>
+        {row.isStale && row.valuationId !== null ? (
+          <Button
+            className="button button-secondary"
+            type="button"
+            onClick={() => {
+              setFieldError(null);
+              setMode("recalculate");
+            }}
+          >
+            Recalcular grado
+          </Button>
+        ) : null}
+      </Box>
+      <FormDrawer
+        open={mode !== null}
+        title={
+          mode === "recalculate"
+            ? `Recalcular grado · ${row.jobName}`
+            : `Valorar cargo · ${row.jobName}`
+        }
+        onClose={() => setMode(null)}
+        onSubmit={(event) => void submit(event)}
+        pending={mutation.pending || factorsLoading}
+        saveLabel={mode === "recalculate" ? "Recalcular grado" : "Guardar valoración"}
+        error={mutation.error}
+        success={mutation.success}
+      >
+        {mode === "recalculate" ? (
+          <Hint>
+            Se volverá a derivar el grado de esta valoración contra la escala salarial vigente.
+          </Hint>
+        ) : (
+          <>
+            <SelectField
+              label="Método de valoración"
+              value={method}
+              onChange={(value) => void selectMethod(value)}
+              options={[
+                { value: "direct", label: "Puntaje directo" },
+                { value: "factors", label: "Por factores" },
+              ]}
+              disabled={mutation.pending}
+            />
+            {method === "direct" ? (
+              <>
+                <NumberField
+                  label="Puntaje directo"
+                  hint={`Categoría ${row.category === "Workshop" ? "taller" : "administrativa"}; entero entre 0 y 1000.`}
+                  value={score}
+                  onChange={setScore}
+                  min={0}
+                  max={1000}
+                  step="1"
+                  required
+                  disabled={mutation.pending}
+                />
+                <CheckboxField
+                  label="Acreditación"
+                  checked={acreditacion}
+                  onChange={setAcreditacion}
+                  hint="Indicador booleano separado del puntaje."
+                  disabled={mutation.pending}
+                />
+              </>
+            ) : factorNames.length > 0 ? (
+              <>
+                <Hint>
+                  Deje un factor vacío para no incluirlo en el puntaje. El cálculo canónico lo
+                  realiza el servidor.
+                </Hint>
+                <FormGrid columns={2}>
+                  {factorNames.map((name) => (
+                    <FormItem key={name}>
+                      <NumberField
+                        label={name}
+                        value={factorValues[name] ?? ""}
+                        onChange={(value) =>
+                          setFactorValues((current) => ({ ...current, [name]: value }))
+                        }
+                        min={0}
+                        max={100}
+                        step="1"
+                        disabled={mutation.pending}
+                      />
+                    </FormItem>
+                  ))}
+                </FormGrid>
+                <CheckboxField
+                  label="Acreditación"
+                  checked={acreditacion}
+                  onChange={setAcreditacion}
+                  hint="Indicador booleano separado del puntaje."
+                  disabled={mutation.pending}
+                />
+              </>
+            ) : (
+              <Hint>Cargando factores de valoración…</Hint>
+            )}
+          </>
+        )}
+        {fieldError ? <Banner tone="error">{fieldError}</Banner> : null}
+      </FormDrawer>
+    </>
   );
 }
 

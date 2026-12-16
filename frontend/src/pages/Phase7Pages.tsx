@@ -1,12 +1,16 @@
+import { useSearchParams } from "react-router";
+import { useState } from "react";
 import { Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from "@mui/material";
-import Box from "@mui/material/Box";
 import { getDocuments, getOnboardingOptions } from "../api/workspace";
 import { DataState, PageHeader, Section, useDomainData } from "../components/domain/DomainUI";
+import { MutationFeedback } from "../components/ui/MutationFeedback";
+import { ReadOnlyBanner } from "../components/ui/ReadOnlyBanner";
 import { StatusBadge } from "../components/ui/StatusBadge";
-import { DeactivateDocumentPanel, UploadDocumentPanel } from "../components/domain/DocumentPanels";
+import { DocumentRowActions, UploadDocumentPanel } from "../components/domain/DocumentPanels";
 import { BenefitsImportPanel, Slice2ImportPanel } from "../components/domain/ImportPanels";
 import { OnboardingPanel } from "../components/domain/OnboardingPanel";
 import { formatBytes, formatDate } from "../lib/format";
+import { SubmoduleTabPanel, SubmoduleTabs } from "../components/ui/SubmoduleTabs";
 
 /**
  * F7 screens: company onboarding, the two staged imports and the document section. Every screen
@@ -39,23 +43,44 @@ export function OnboardingPage() {
 
 /** `/importaciones`: las dos tuberías de importación por etapas (Slice 2 y beneficios). */
 export function ImportsPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeTab = searchParams.get("tab") === "beneficios" ? "beneficios" : "slice2";
   return (
     <>
       <PageHeader
         title="Importaciones"
         description="Carga de archivos a las tablas de preparación de cada tubería. Ninguna importación escribe las tablas vivas ni lee datos de producción o archivos de Legacy/."
       />
-      <Box
-        sx={{
-          display: "grid",
-          gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" },
-          gap: 2.5,
-          alignItems: "start",
+      <SubmoduleTabs
+        id="imports-tabs"
+        tabs={[
+          { id: "slice2", label: "Slice 2" },
+          { id: "beneficios", label: "Beneficios" },
+        ]}
+        value={activeTab}
+        syncSearchParam={false}
+        onChange={(tabId) => {
+          const next = new URLSearchParams(searchParams);
+          next.set("tab", tabId);
+          setSearchParams(next);
         }}
+      />
+      <SubmoduleTabPanel
+        tabsId="imports-tabs"
+        tabId="slice2"
+        activeTabId={activeTab}
+        keepMounted
       >
         <Slice2ImportPanel />
+      </SubmoduleTabPanel>
+      <SubmoduleTabPanel
+        tabsId="imports-tabs"
+        tabId="beneficios"
+        activeTabId={activeTab}
+        keepMounted
+      >
         <BenefitsImportPanel />
-      </Box>
+      </SubmoduleTabPanel>
     </>
   );
 }
@@ -63,18 +88,22 @@ export function ImportsPage() {
 /** `/documentos`: documentos del tenant, su descarga y las dos mutaciones autorizadas. */
 export function DocumentsPage() {
   const { data, loading, error, reload } = useDomainData(getDocuments);
+  const [deactivationSuccess, setDeactivationSuccess] = useState<string | null>(null);
   const rows = data ?? [];
   return (
     <>
       <PageHeader
         title="Documentos"
         description="Documentos cargados en el tenant activo. El tamaño, el tipo y la fecha los informa el servidor; el nombre guardado y la ruta de almacenamiento nunca se exponen."
+        actions={<UploadDocumentPanel onChanged={reload} />}
       />
+      <ReadOnlyBanner />
+      <MutationFeedback error={null} success={deactivationSuccess} />
       <DataState loading={loading} error={error} empty={false} />
       {!loading && !error && rows.length === 0 ? (
         <p role="status">No hay documentos cargados en el tenant activo.</p>
       ) : null}
-      {rows.length > 0 ? (
+      {!loading && !error ? (
         <Section title="Documentos del tenant">
           <TableContainer sx={{ mb: 2 }}>
             <Table size="small">
@@ -102,6 +131,9 @@ export function DocumentsPage() {
                   <TableCell component="th" scope="col">
                     Descarga
                   </TableCell>
+                  <TableCell component="th" scope="col">
+                    Acciones
+                  </TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -124,6 +156,15 @@ export function DocumentsPage() {
                         Descargar {row.originalName}
                       </a>
                     </TableCell>
+                    <TableCell>
+                      <DocumentRowActions
+                        document={row}
+                        onChanged={() => {
+                          setDeactivationSuccess("Documento desactivado.");
+                          reload();
+                        }}
+                      />
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -131,17 +172,6 @@ export function DocumentsPage() {
           </TableContainer>
         </Section>
       ) : null}
-      <Box
-        sx={{
-          display: "grid",
-          gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" },
-          gap: 2.5,
-          alignItems: "start",
-        }}
-      >
-        <UploadDocumentPanel onChanged={reload} />
-        <DeactivateDocumentPanel documents={rows} onChanged={reload} />
-      </Box>
     </>
   );
 }

@@ -2,25 +2,33 @@ import { Hint } from "../components/ui/Text";
 import { Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from "@mui/material";
 import Box from "@mui/material/Box";
 import { useState } from "react";
+import { useEffect } from "react";
+import { useLocation, useNavigate, useSearchParams } from "react-router";
 
 import { Banner, Loading } from "../components/Status";
 import { DetailList } from "../components/ui/DetailList";
 import { KpiRow } from "../components/ui/KpiRow";
 import { ReadOnlyBanner } from "../components/ui/ReadOnlyBanner";
 import { StatusBadge } from "../components/ui/StatusBadge";
+import { SubmoduleTabPanel, SubmoduleTabs } from "../components/ui/SubmoduleTabs";
 import { DataState, PageHeader, Section, useDomainData } from "../components/domain/DomainUI";
 import { EmailChangePanel, PasswordChangePanel } from "../components/domain/AccountPanels";
 import {
-  CatalogWritePanel,
   CompanyNamePanel,
   CompanyScalePanel,
   UserAdminPanel,
+  UserRowActions,
 } from "../components/domain/WorkspaceMutations";
+import {
+  GlossaryCreatePanel,
+  GlossaryRowActions,
+  LinkCreatePanel,
+  LinkRowActions,
+} from "../components/domain/CatalogMutations";
 import { getAccountProfile } from "../api/commands";
 import type { AccountProfile } from "../api/commands";
 import {
   getCompany,
-  getDocuments,
   getGlossary,
   getInterestLinks,
   getSharedCatalog,
@@ -29,7 +37,7 @@ import {
 import { isReadOnly } from "../session/access";
 import { useSession } from "../session/SessionContext";
 import type { ApiSession } from "../api/session";
-import { catalogTypeLabel, formatBytes, formatDate } from "../lib/format";
+import { catalogTypeLabel, formatDate } from "../lib/format";
 
 /**
  * F5 read screens that were still Razor-only: account summary, company, user administration and
@@ -214,6 +222,13 @@ function ProfileSummary({ profile }: { profile: AccountProfile }) {
 
 export function AccountPage() {
   const { session, loading, error, refresh } = useSession();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeTab = searchParams.get("tab") === "seguridad" ? "seguridad" : "perfil";
+  const setActiveTab = (tabId: string) => {
+    const next = new URLSearchParams(searchParams);
+    next.set("tab", tabId);
+    setSearchParams(next, { replace: false });
+  };
   const [profileAfterChange, setProfileAfterChange] = useState<AccountProfile | null>(null);
   const {
     data: loadedProfile,
@@ -252,23 +267,36 @@ export function AccountPage() {
           No hay una sesión iniciada. Inicie sesión para consultar los datos de su cuenta.
         </p>
       ) : null}
-      {session ? <AccountSummary session={session} /> : null}
       {session ? (
         <>
           {profileLoading ? <Loading label="Cargando el perfil…" /> : null}
           {!profileLoading && profileError ? <Banner tone="error">{profileError}</Banner> : null}
-          {profile ? <ProfileSummary profile={profile} /> : null}
-          <Box
-            sx={{
-              display: "grid",
-              gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" },
-              gap: 2.5,
-              alignItems: "start",
-            }}
-          >
-            <EmailChangePanel onChanged={handleProfileChanged} />
-            <PasswordChangePanel />
-          </Box>
+          <SubmoduleTabs
+            id="cuenta-tabs"
+            tabs={[
+              { id: "perfil", label: "Perfil" },
+              { id: "seguridad", label: "Seguridad" },
+            ]}
+            value={activeTab}
+            onChange={setActiveTab}
+          />
+          <SubmoduleTabPanel tabsId="cuenta-tabs" tabId="perfil" activeTabId={activeTab}>
+            <AccountSummary session={session} />
+            {profile ? <ProfileSummary profile={profile} /> : null}
+          </SubmoduleTabPanel>
+          <SubmoduleTabPanel tabsId="cuenta-tabs" tabId="seguridad" activeTabId={activeTab}>
+            <Box
+              sx={{
+                display: "grid",
+                gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" },
+                gap: 2.5,
+                alignItems: "start",
+              }}
+            >
+              <EmailChangePanel onChanged={handleProfileChanged} />
+              <PasswordChangePanel />
+            </Box>
+          </SubmoduleTabPanel>
         </>
       ) : null}
     </>
@@ -279,6 +307,13 @@ export function CompanyPage() {
   const { data, loading, error, reload } = useDomainData(getCompany);
   const scales = data?.scales ?? [];
   const empty = !loading && !error && data === null;
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeTab = searchParams.get("tab") === "escalas" ? "escalas" : "datos";
+  const setActiveTab = (tabId: string) => {
+    const next = new URLSearchParams(searchParams);
+    next.set("tab", tabId);
+    setSearchParams(next, { replace: false });
+  };
   return (
     <>
       <PageHeader
@@ -305,78 +340,74 @@ export function CompanyPage() {
       <DataState loading={loading} error={error} empty={empty} />
       {empty ? <Hint>La empresa de este tenant todavía no está configurada.</Hint> : null}
       {data ? (
-        <Section title="Datos de la empresa">
-          <DetailList
-            items={[
-              { label: "Nombre", value: data.name },
-              {
-                label: "Sectores",
-                value:
-                  data.sectors.length > 0 ? data.sectors.join(", ") : "Sin sectores registrados",
-              },
-              {
-                label: "Productos y servicios",
-                value:
-                  data.productServices.length > 0
-                    ? data.productServices.join(", ")
-                    : "Sin productos ni servicios registrados",
-              },
+        <>
+          <SubmoduleTabs
+            id="empresa-tabs"
+            tabs={[
+              { id: "datos", label: "Datos" },
+              { id: "escalas", label: "Escalas", badge: scales.length },
             ]}
+            value={activeTab}
+            onChange={setActiveTab}
           />
-        </Section>
-      ) : null}
-      {scales.length > 0 ? (
-        <Section title="Escalas salariales">
-          <TableContainer sx={{ mb: 2 }}>
-            <Table size="small">
-              <caption>
-                Escalas salariales configuradas para la empresa; tramos y rango de puntos según el
-                servidor.
-              </caption>
-              <TableHead>
-                <TableRow>
-                  <TableCell component="th" scope="col">
-                    Categoría
-                  </TableCell>
-                  <TableCell component="th" scope="col">
-                    Tramos
-                  </TableCell>
-                  <TableCell component="th" scope="col">
-                    Desde
-                  </TableCell>
-                  <TableCell component="th" scope="col">
-                    Hasta
-                  </TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {scales.map((scale, index) => (
-                  <TableRow key={`${scale.category}-${index}`}>
-                    <TableCell component="th" scope="row">
-                      {label(CATEGORY_LABELS, scale.category)}
-                    </TableCell>
-                    <TableCell>{String(scale.bandCount)}</TableCell>
-                    <TableCell>{String(scale.fromPoints)}</TableCell>
-                    <TableCell>{String(scale.toPoints)}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </TableContainer>
-        </Section>
-      ) : null}
-      {data ? (
-        <Box
-          sx={{
-            display: "grid",
-            gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" },
-            gap: 2.5,
-            alignItems: "start",
-          }}
-        >
-          <CompanyNamePanel profile={data} onChanged={reload} />
-          <CompanyScalePanel profile={data} onChanged={reload} />
-        </Box>
+          <SubmoduleTabPanel tabsId="empresa-tabs" tabId="datos" activeTabId={activeTab}>
+            <Section title="Datos de la empresa">
+              <DetailList
+                items={[
+                  { label: "Nombre", value: data.name },
+                  {
+                    label: "Sectores",
+                    value:
+                      data.sectors.length > 0 ? data.sectors.join(", ") : "Sin sectores registrados",
+                  },
+                  {
+                    label: "Productos y servicios",
+                    value:
+                      data.productServices.length > 0
+                        ? data.productServices.join(", ")
+                        : "Sin productos ni servicios registrados",
+                  },
+                ]}
+              />
+              <CompanyNamePanel profile={data} onChanged={reload} />
+            </Section>
+          </SubmoduleTabPanel>
+          <SubmoduleTabPanel tabsId="empresa-tabs" tabId="escalas" activeTabId={activeTab}>
+            <Section title="Escalas salariales">
+              {scales.length > 0 ? (
+                <TableContainer sx={{ mb: 2 }}>
+                  <Table size="small">
+                    <caption>
+                      Escalas salariales configuradas para la empresa; tramos y rango de puntos
+                      según el servidor.
+                    </caption>
+                    <TableHead>
+                      <TableRow>
+                        <TableCell component="th" scope="col">Categoría</TableCell>
+                        <TableCell component="th" scope="col">Tramos</TableCell>
+                        <TableCell component="th" scope="col">Desde</TableCell>
+                        <TableCell component="th" scope="col">Hasta</TableCell>
+                      </TableRow>
+                    </TableHead>
+                    <TableBody>
+                      {scales.map((scale, index) => (
+                        <TableRow key={`${scale.category}-${index}`}>
+                          <TableCell component="th" scope="row">
+                            {label(CATEGORY_LABELS, scale.category)}
+                          </TableCell>
+                          <TableCell>{String(scale.bandCount)}</TableCell>
+                          <TableCell>{String(scale.fromPoints)}</TableCell>
+                          <TableCell>{String(scale.toPoints)}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </TableContainer>
+              ) : <Hint>No hay escalas salariales configuradas.</Hint>}
+              <CompanyScalePanel profile={data} onChanged={reload} />
+            </Section>
+          </SubmoduleTabPanel>
+        </>
       ) : null}
       <Hint>
         Limitación conocida: el alta de la empresa (onboarding) y la edición de sectores y productos
@@ -395,6 +426,7 @@ export function AdministrationPage() {
       <PageHeader
         title="Administración de usuarios"
         description="Usuarios del tenant activo con rol, estado y vigencia de prueba; los datos provienen del servidor."
+        actions={<UserAdminPanel onChanged={reload} />}
       />
       {rows.length > 0 ? (
         <KpiRow
@@ -417,6 +449,7 @@ export function AdministrationPage() {
           ]}
         />
       ) : null}
+      <ReadOnlyBanner />
       <DataState loading={loading} error={error} empty={!loading && !error && rows.length === 0} />
       {rows.length > 0 ? (
         <Section title="Usuarios del tenant">
@@ -443,6 +476,9 @@ export function AdministrationPage() {
                   <TableCell component="th" scope="col">
                     Fin de prueba
                   </TableCell>
+                  <TableCell component="th" scope="col">
+                    Acciones
+                  </TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -460,6 +496,9 @@ export function AdministrationPage() {
                     </TableCell>
                     <TableCell>{row.isTrial ? "Sí" : "No"}</TableCell>
                     <TableCell>{formatDate(row.trialEndsAtUtc)}</TableCell>
+                    <TableCell>
+                      <UserRowActions user={row} onChanged={reload} />
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -467,7 +506,6 @@ export function AdministrationPage() {
           </TableContainer>
         </Section>
       ) : null}
-      <UserAdminPanel users={rows} onChanged={reload} />
       <Hint>
         Limitación conocida: no hay comando <code>/api/v1</code> para restaurar una cuenta
         desactivada ni para ajustar la vigencia de la prueba. La desactivación no borra el usuario:
@@ -479,24 +517,28 @@ export function AdministrationPage() {
 
 export function CatalogsPage() {
   const { data, loading, error, reload } = useDomainData(async () => {
-    const [catalogs, documents, links, glossary] = await Promise.all([
+    const [catalogs, links, glossary] = await Promise.all([
       getSharedCatalog(),
-      getDocuments(),
       getInterestLinks(),
       getGlossary(),
     ]);
-    return { catalogs, documents, links, glossary };
+    return { catalogs, links, glossary };
   }, []);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const activeTab = location.pathname === "/catalogos/glosario" ? "glosario" : "enlaces";
+  useEffect(() => {
+    if (location.pathname === "/catalogos") navigate("/catalogos/enlaces", { replace: true });
+  }, [location.pathname, navigate]);
   const total =
     (data?.catalogs.length ?? 0) +
-    (data?.documents.length ?? 0) +
     (data?.links.length ?? 0) +
     (data?.glossary.length ?? 0);
   return (
     <>
       <PageHeader
-        title="Catálogos y contenido"
-        description="Catálogos compartidos de referencia, documentos, enlaces de interés y glosario del tenant activo."
+        title="Catálogos"
+        description="Catálogos compartidos de referencia, enlaces y glosario del tenant activo."
       />
       {data ? (
         <KpiRow
@@ -505,11 +547,6 @@ export function CatalogsPage() {
               label: "Catálogos compartidos",
               value: data.catalogs.length,
               detail: "Solo lectura",
-            },
-            {
-              label: "Documentos",
-              value: data.documents.length,
-              detail: `${data.documents.filter((entry) => entry.isActive).length} activos`,
             },
             {
               label: "Enlaces de interés",
@@ -524,6 +561,7 @@ export function CatalogsPage() {
           ]}
         />
       ) : null}
+      <ReadOnlyBanner />
       <DataState
         loading={loading}
         error={error}
@@ -561,151 +599,103 @@ export function CatalogsPage() {
               </Table>
             </TableContainer>
           </Section>
-          <Section title="Documentos">
-            <TableContainer sx={{ mb: 2 }}>
-              <Table size="small">
-                <caption>
-                  Documentos cargados en el tenant, con tamaño en bytes informado por el servidor.
-                </caption>
-                <TableHead>
-                  <TableRow>
-                    <TableCell component="th" scope="col">
-                      Nombre
-                    </TableCell>
-                    <TableCell component="th" scope="col">
-                      Tipo
-                    </TableCell>
-                    <TableCell component="th" scope="col">
-                      Tamaño
-                    </TableCell>
-                    <TableCell component="th" scope="col">
-                      Cargado
-                    </TableCell>
-                    <TableCell component="th" scope="col">
-                      Estado
-                    </TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {data.documents.map((entry) => (
-                    <TableRow key={String(entry.id)}>
-                      <TableCell component="th" scope="row">
-                        {entry.originalName}
-                      </TableCell>
-                      <TableCell>{entry.contentType}</TableCell>
-                      <TableCell>{formatBytes(entry.sizeBytes)}</TableCell>
-                      <TableCell>{formatDate(entry.uploadedAtUtc)}</TableCell>
-                      <TableCell>
-                        <StatusBadge
-                          tone={entry.isActive ? "success" : "neutral"}
-                          label={entry.isActive ? "Activo" : "Inactivo"}
-                        />
-                      </TableCell>
+          <SubmoduleTabs
+            id="catalogos-tabs"
+            tabs={[
+              { id: "enlaces", label: "Enlaces", badge: data.links.length },
+              { id: "glosario", label: "Glosario", badge: data.glossary.length },
+            ]}
+            value={activeTab}
+            syncSearchParam={false}
+            onChange={(tabId) =>
+              navigate(tabId === "glosario" ? "/catalogos/glosario" : "/catalogos/enlaces")
+            }
+          />
+          <SubmoduleTabPanel tabsId="catalogos-tabs" tabId="enlaces" activeTabId={activeTab}>
+            <Box sx={{ display: "flex", justifyContent: "flex-end", mb: 1.5 }}>
+              <LinkCreatePanel onChanged={reload} />
+            </Box>
+            <Section title="Enlaces de interés">
+              <TableContainer sx={{ mb: 2 }}>
+                <Table size="small">
+                  <caption>Enlaces del tenant, con acciones de edición y desactivación por fila.</caption>
+                  <TableHead>
+                    <TableRow>
+                      <TableCell component="th" scope="col">Título</TableCell>
+                      <TableCell component="th" scope="col">URL</TableCell>
+                      <TableCell component="th" scope="col">Estado</TableCell>
+                      <TableCell component="th" scope="col">Actualizado</TableCell>
+                      <TableCell component="th" scope="col">Acciones</TableCell>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </TableContainer>
-          </Section>
-          <Section title="Enlaces de interés">
-            <TableContainer sx={{ mb: 2 }}>
-              <Table size="small">
-                <caption>
-                  Enlaces de interés del tenant; la dirección la entrega el servidor.
-                </caption>
-                <TableHead>
-                  <TableRow>
-                    <TableCell component="th" scope="col">
-                      Título
-                    </TableCell>
-                    <TableCell component="th" scope="col">
-                      URL
-                    </TableCell>
-                    <TableCell component="th" scope="col">
-                      Estado
-                    </TableCell>
-                    <TableCell component="th" scope="col">
-                      Actualizado
-                    </TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {data.links.map((link) => {
-                    const href = safeHref(link.url);
-                    return (
-                      <TableRow key={String(link.id)}>
-                        <TableCell component="th" scope="row">
-                          {link.title}
-                        </TableCell>
-                        <TableCell>
-                          {href ? (
-                            <a href={href} rel="noreferrer noopener">
-                              {link.url}
-                            </a>
-                          ) : (
-                            link.url
-                          )}
-                        </TableCell>
+                  </TableHead>
+                  <TableBody>
+                    {data.links.map((link) => {
+                      const href = safeHref(link.url);
+                      return (
+                        <TableRow key={String(link.id)}>
+                          <TableCell component="th" scope="row">{link.title}</TableCell>
+                          <TableCell>
+                            {href ? <a href={href} rel="noreferrer noopener">{link.url}</a> : link.url}
+                          </TableCell>
+                          <TableCell>
+                            <StatusBadge
+                              tone={link.isActive ? "success" : "neutral"}
+                              label={link.isActive ? "Activo" : "Inactivo"}
+                            />
+                          </TableCell>
+                          <TableCell>{formatDate(link.updatedAt)}</TableCell>
+                          <TableCell>
+                            <LinkRowActions link={link} onChanged={reload} />
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </TableContainer>
+              {data.links.length === 0 ? <p role="status">No hay enlaces registrados.</p> : null}
+            </Section>
+          </SubmoduleTabPanel>
+          <SubmoduleTabPanel tabsId="catalogos-tabs" tabId="glosario" activeTabId={activeTab}>
+            <Box sx={{ display: "flex", justifyContent: "flex-end", mb: 1.5 }}>
+              <GlossaryCreatePanel onChanged={reload} />
+            </Box>
+            <Section title="Glosario">
+              <TableContainer sx={{ mb: 2 }}>
+                <Table size="small">
+                  <caption>Términos y definiciones del tenant con acciones directas por fila.</caption>
+                  <TableHead>
+                    <TableRow>
+                      <TableCell component="th" scope="col">Término</TableCell>
+                      <TableCell component="th" scope="col">Definición</TableCell>
+                      <TableCell component="th" scope="col">Estado</TableCell>
+                      <TableCell component="th" scope="col">Acciones</TableCell>
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {data.glossary.map((entry) => (
+                      <TableRow key={String(entry.id)}>
+                        <TableCell component="th" scope="row">{entry.term}</TableCell>
+                        <TableCell>{entry.definition}</TableCell>
                         <TableCell>
                           <StatusBadge
-                            tone={link.isActive ? "success" : "neutral"}
-                            label={link.isActive ? "Activo" : "Inactivo"}
+                            tone={entry.isActive ? "success" : "neutral"}
+                            label={entry.isActive ? "Activo" : "Inactivo"}
                           />
                         </TableCell>
-                        <TableCell>{formatDate(link.updatedAt)}</TableCell>
+                        <TableCell>
+                          <GlossaryRowActions entry={entry} onChanged={reload} />
+                        </TableCell>
                       </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            </TableContainer>
-          </Section>
-          <Section title="Glosario">
-            <TableContainer sx={{ mb: 2 }}>
-              <Table size="small">
-                <caption>Términos del glosario del tenant con su definición registrada.</caption>
-                <TableHead>
-                  <TableRow>
-                    <TableCell component="th" scope="col">
-                      Término
-                    </TableCell>
-                    <TableCell component="th" scope="col">
-                      Definición
-                    </TableCell>
-                    <TableCell component="th" scope="col">
-                      Estado
-                    </TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {data.glossary.map((entry) => (
-                    <TableRow key={String(entry.id)}>
-                      <TableCell component="th" scope="row">
-                        {entry.term}
-                      </TableCell>
-                      <TableCell>{entry.definition}</TableCell>
-                      <TableCell>
-                        <StatusBadge
-                          tone={entry.isActive ? "success" : "neutral"}
-                          label={entry.isActive ? "Activo" : "Inactivo"}
-                        />
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </TableContainer>
-          </Section>
-          <CatalogWritePanel links={data.links} glossary={data.glossary} onChanged={reload} />
+                    ))}
+                  </TableBody>
+                </Table>
+              </TableContainer>
+              {data.glossary.length === 0 ? <p role="status">No hay términos registrados.</p> : null}
+            </Section>
+          </SubmoduleTabPanel>
         </>
       ) : null}
-      <Hint>
-        Limitación conocida: la carga de documentos no se ofrece en esta pantalla porque el comando
-        de carga es multipart y la aplicación todavía no lo expone. Nota de trazabilidad: en F5 la
-        limitación declarada era «Cargar documentos, editar enlaces y editar el glosario»; los
-        enlaces de interés y el glosario ya se editan aquí y solo queda pendiente la carga de
-        documentos.
-      </Hint>
     </>
   );
 }

@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, useLocation } from "react-router";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { AccountPage, AdministrationPage, CatalogsPage, CompanyPage } from "./WorkspacePages";
@@ -11,10 +12,18 @@ import { setSyntheticSessionOverrides, setSyntheticSignedIn } from "../test/mock
 
 const base = "http://localhost:3000";
 
-function renderPage(page: React.ReactNode) {
+function CurrentPath() {
+  const { pathname } = useLocation();
+  return <output data-testid="current-path">{pathname}</output>;
+}
+
+function renderPage(page: React.ReactNode, initialPath = "/") {
   return render(
-    <MemoryRouter>
-      <SessionProvider>{page}</SessionProvider>
+    <MemoryRouter initialEntries={[initialPath]}>
+      <SessionProvider>
+        <CurrentPath />
+        {page}
+      </SessionProvider>
     </MemoryRouter>,
   );
 }
@@ -28,6 +37,7 @@ describe("F5 workspace pages", () => {
   beforeEach(() => setSyntheticSignedIn(true));
 
   it("renders the account summary with the effective permissions of the session", async () => {
+    const user = userEvent.setup();
     const { container } = renderPage(<AccountPage />);
 
     // The header renders before the session resolves, so the first await must wait for session
@@ -43,9 +53,8 @@ describe("F5 workspace pages", () => {
     expect(screen.getByText("Gestionar los departamentos.")).toBeInTheDocument();
     // R-ACC: the account screen now reads the server profile and offers the two credential forms.
     expect(await screen.findByText("usuario@example.invalid")).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", { level: 2, name: "Cambio de correo electrónico" }),
-    ).toBeInTheDocument();
+    await user.click(screen.getByRole("tab", { name: "Seguridad" }));
+    expect(screen.getByRole("heading", { level: 2, name: "Cambio de correo electrónico" })).toBeInTheDocument();
     expect(
       screen.getByRole("heading", { level: 2, name: "Cambio de contraseña" }),
     ).toBeInTheDocument();
@@ -63,11 +72,13 @@ describe("F5 workspace pages", () => {
   });
 
   it("renders the company profile and its salary scales", async () => {
+    const user = userEvent.setup();
     const { container } = renderPage(<CompanyPage />);
 
     expect(await screen.findByText("Empresa sintética")).toBeInTheDocument();
     expect(screen.getByText("Sector sintético")).toBeInTheDocument();
     expect(screen.getByText("Producto sintético")).toBeInTheDocument();
+    await user.click(screen.getByRole("tab", { name: /Escalas/ }));
     expect(
       screen.getByRole("table", { name: /Escalas salariales configuradas/ }),
     ).toBeInTheDocument();
@@ -116,6 +127,7 @@ describe("F5 workspace pages", () => {
       "Estado",
       "Prueba",
       "Fin de prueba",
+      "Acciones",
     ]);
     expect(screen.getByText("Administrador del tenant")).toBeInTheDocument();
     expect(screen.getByRole("cell", { name: "Prueba" })).toBeInTheDocument();
@@ -138,36 +150,32 @@ describe("F5 workspace pages", () => {
     expect((await runAxe(container)).violations).toEqual([]);
   });
 
-  it("renders the four catalog and content sections", async () => {
-    const { container } = renderPage(<CatalogsPage />);
+  it("renders catalog tabs synchronized with their routes and shared catalogs above them", async () => {
+    const user = userEvent.setup();
+    const { container } = renderPage(<CatalogsPage />, "/catalogos/enlaces");
 
     expect(
-      await screen.findByRole("heading", { level: 1, name: "Catálogos y contenido" }),
+      await screen.findByRole("heading", { level: 1, name: "Catálogos" }),
     ).toBeInTheDocument();
     expect(
       await screen.findByRole("table", { name: /Catálogos compartidos de solo lectura/ }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("table", { name: /Documentos cargados en el tenant/ }),
+      screen.getByRole("table", { name: /Enlaces del tenant, con acciones/ }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("table", { name: /Enlaces de interés del tenant/ }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("table", { name: /Términos del glosario/ })).toBeInTheDocument();
-
     expect(screen.getByRole("rowheader", { name: "Competencia sintética" })).toBeInTheDocument();
     expect(screen.getByText("Productos y servicios")).toBeInTheDocument();
-    expect(screen.getByRole("rowheader", { name: "documento-sintetico.pdf" })).toBeInTheDocument();
-    expect(screen.getByRole("cell", { name: /2[.,]?048 B/ })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "https://example.invalid/recurso" })).toHaveAttribute(
       "href",
       "https://example.invalid/recurso",
     );
+    expect(screen.queryByRole("rowheader", { name: "documento-sintetico.pdf" })).not.toBeInTheDocument();
+    expect(screen.getByTestId("current-path")).toHaveTextContent("/catalogos/enlaces");
+    await user.click(screen.getByRole("tab", { name: /Glosario/ }));
+    expect(screen.getByTestId("current-path")).toHaveTextContent("/catalogos/glosario");
+    expect(screen.getByRole("table", { name: /Términos y definiciones del tenant/ })).toBeInTheDocument();
     expect(screen.getByRole("rowheader", { name: "Término sintético" })).toBeInTheDocument();
     expect(screen.getByText("Definición sintética.")).toBeInTheDocument();
-    expect(
-      screen.getByText(/Cargar documentos, editar enlaces y editar el glosario/),
-    ).toBeInTheDocument();
     expect((await runAxe(container)).violations).toEqual([]);
   });
 
@@ -190,7 +198,7 @@ describe("F5 workspace pages", () => {
       ),
     );
 
-    const { container } = renderPage(<CatalogsPage />);
+    const { container } = renderPage(<CatalogsPage />, "/catalogos/enlaces");
 
     expect(
       await screen.findByRole("rowheader", { name: "Enlace no seguro sintético" }),
